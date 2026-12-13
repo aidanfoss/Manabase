@@ -22,9 +22,14 @@ export default function IouForm({ friend, onClose }) {
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const amountRef = useRef(null);
+  const mountedRef = useRef(false);
 
   useEffect(() => {
+    mountedRef.current = true;
     amountRef.current?.focus();
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   // Suggest cards while typing. A free-text name is fine too, so failures stay quiet.
@@ -77,7 +82,9 @@ export default function IouForm({ friend, onClose }) {
         notes: notes.trim() || null,
       });
       addSentMessage(res.message);
-      onClose();
+      window.dispatchEvent(new Event("iousChanged"));
+      // A late response must not close a form opened since for someone else.
+      if (mountedRef.current) onClose();
     } catch (err) {
       showToast(err.message || "Failed to log IOU.", "error");
       setSaving(false);
@@ -89,7 +96,11 @@ export default function IouForm({ friend, onClose }) {
       className="iou-form"
       aria-label={`Log IOU with ${friend.username}`}
       onSubmit={handleSubmit}
-      onKeyDown={(e) => e.key === "Escape" && onClose()}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        if (suggestions.length > 0) setSuggestions([]);
+        else onClose();
+      }}
     >
       <div className="iou-form-header">
         <strong>Log IOU</strong>
@@ -98,12 +109,14 @@ export default function IouForm({ friend, onClose }) {
         </button>
       </div>
 
-      <div className="iou-direction" role="group" aria-label="Who gave the card">
+      <div className="iou-direction" role="group" aria-label="IOU direction">
         <button type="button" aria-pressed={direction === "given"} onClick={() => setDirection("given")}>
           I gave a card
+          <small>{friend.username} owes me</small>
         </button>
         <button type="button" aria-pressed={direction === "received"} onClick={() => setDirection("received")}>
           I got a card
+          <small>I owe {friend.username}</small>
         </button>
       </div>
 

@@ -1,6 +1,7 @@
 // frontend/src/components/chat/IouActions.jsx
 import React, { useState } from "react";
 import { api } from "../../api/client";
+import { useChat } from "../../context/ChatContext";
 import { useToast } from "../../context/ToastContext";
 import { getIouActions } from "../../utils/iou";
 import "../../styles/iou.css";
@@ -8,8 +9,9 @@ import "../../styles/iou.css";
 const LABELS = { confirm: "Confirm", decline: "Decline", cancel: "Cancel IOU", settle: "Mark settled" };
 
 // Action buttons for one IOU. Renders nothing when the user has no available action.
-export default function IouActions({ iouId, status, isCreator, owedToMe, onUpdated }) {
+export default function IouActions({ iouId, status, isCreator, owedToMe }) {
   const { showToast } = useToast();
+  const { applyMessageUpdate } = useChat();
   const [busy, setBusy] = useState(false);
   const [confirmingSettle, setConfirmingSettle] = useState(false);
 
@@ -20,8 +22,10 @@ export default function IouActions({ iouId, status, isCreator, owedToMe, onUpdat
     setBusy(true);
     try {
       const res = await api.iouAction(iouId, action);
-      onUpdated?.(res);
+      // Update directly too, in case the WebSocket is reconnecting.
+      if (res?.message) applyMessageUpdate(res.message);
       window.dispatchEvent(new Event("refreshAlerts"));
+      window.dispatchEvent(new Event("iousChanged"));
     } catch (err) {
       showToast(err.message || "Failed to update IOU.", "error");
     } finally {
@@ -32,7 +36,7 @@ export default function IouActions({ iouId, status, isCreator, owedToMe, onUpdat
 
   if (confirmingSettle) {
     return (
-      <div className="iou-settle-confirm">
+      <div className="iou-settle-confirm" role="group" aria-label="Confirm settling this IOU">
         <p>
           Settle only if this was repaid outside of a logged trade. Logged trades already count toward your balance.
         </p>
@@ -40,7 +44,7 @@ export default function IouActions({ iouId, status, isCreator, owedToMe, onUpdat
           <button type="button" className="iou-btn primary" disabled={busy} onClick={() => run("settle")}>
             Yes, settle it
           </button>
-          <button type="button" className="iou-btn" disabled={busy} onClick={() => setConfirmingSettle(false)}>
+          <button type="button" className="iou-btn" autoFocus disabled={busy} onClick={() => setConfirmingSettle(false)}>
             Back
           </button>
         </div>

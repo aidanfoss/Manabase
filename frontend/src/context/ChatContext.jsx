@@ -147,7 +147,11 @@ export function ChatProvider({ children }) {
 
   // Replace a message whose contents changed (e.g. an IOU was confirmed)
   const applyMessageUpdate = useCallback((msg) => {
-    setActiveMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, metadata: msg.metadata } : m)));
+    setActiveMessages((prev) =>
+      prev.some((m) => m.id === msg.id)
+        ? prev.map((m) => (m.id === msg.id ? { ...m, metadata: msg.metadata } : m))
+        : prev
+    );
   }, []);
 
   // Handle incoming WS events

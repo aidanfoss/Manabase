@@ -1828,7 +1828,7 @@ export default function TradelistManager() {
                             <li key={iou.id} className="ledger-iou-row">
                               <div className="ledger-iou-summary">
                                 <span>
-                                  {iou.owed_to_me ? "Owed to you" : "You owe"}: <strong>{formatIouAmount(iou.amount)}</strong>
+                                  {iou.owed_to_me ? `${userLedger.partner_username} owes you` : `You owe ${userLedger.partner_username}`} <strong>{formatIouAmount(iou.amount)}</strong>
                                   {iou.card_name ? ` for ${iou.card_name}` : ""}
                                 </span>
                                 <span className={`iou-status ${iou.status}`}>
@@ -1841,7 +1841,6 @@ export default function TradelistManager() {
                                 status={iou.status}
                                 isCreator={iou.is_creator}
                                 owedToMe={iou.owed_to_me}
-                                onUpdated={loadHistoryAndLedger}
                               />
                             </li>
                           ))}

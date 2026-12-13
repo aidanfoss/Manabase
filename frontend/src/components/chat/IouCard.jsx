@@ -1,7 +1,6 @@
 // frontend/src/components/chat/IouCard.jsx
 import React from "react";
 import { BanknotesIcon } from "@heroicons/react/24/solid";
-import { useChat } from "../../context/ChatContext";
 import { formatIouAmount } from "../../utils/iou";
 import IouActions from "./IouActions";
 
@@ -14,7 +13,6 @@ const STATUS_LABELS = {
 };
 
 export default function IouCard({ iou, isCreator, currentUserId, partnerName }) {
-  const { applyMessageUpdate } = useChat();
   const owedToMe = iou.creditor_id === currentUserId;
 
   return (
@@ -50,7 +48,6 @@ export default function IouCard({ iou, isCreator, currentUserId, partnerName }) 
         status={iou.status}
         isCreator={isCreator}
         owedToMe={owedToMe}
-        onUpdated={(res) => res?.message && applyMessageUpdate(res.message)}
       />
     </div>
   );

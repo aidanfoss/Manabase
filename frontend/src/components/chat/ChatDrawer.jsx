@@ -35,19 +35,36 @@ export default function ChatDrawer() {
   const [showIouForm, setShowIouForm] = useState(false);
   const messagesEndRef = useRef(null);
   const typingTimerRef = useRef(null);
+  const logIouButtonRef = useRef(null);
+  const restoreIouFocusRef = useRef(false);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
+  // Keyed on the newest message so edits to older ones do not move the view.
+  const lastMessageId = activeMessages[activeMessages.length - 1]?.id;
   useEffect(() => {
     scrollToBottom();
-  }, [activeMessages, isPartnerTyping]);
+  }, [lastMessageId, loadingMessages, isPartnerTyping]);
 
   // An IOU draft belongs to one friend, so drop it when the conversation changes.
   useEffect(() => {
     setShowIouForm(false);
   }, [activeChatFriend?.id]);
+
+  // Return keyboard focus to the button that opened the form.
+  useEffect(() => {
+    if (!showIouForm && restoreIouFocusRef.current) {
+      restoreIouFocusRef.current = false;
+      logIouButtonRef.current?.focus();
+    }
+  }, [showIouForm]);
+
+  const closeIouForm = () => {
+    restoreIouFocusRef.current = true;
+    setShowIouForm(false);
+  };
 
   if (!activeChatFriend) return null;
 
@@ -109,7 +126,7 @@ export default function ChatDrawer() {
         width: "380px",
         maxWidth: "calc(100vw - 2rem)",
         height: "540px",
-        maxHeight: "calc(100vh - 5rem)",
+        maxHeight: "calc(100dvh - 5rem)",
         backgroundColor: "#0f172a",
         border: "1px solid #334155",
         borderRadius: "12px",
@@ -205,6 +222,8 @@ export default function ChatDrawer() {
 
       {/* Messages Stream */}
       <div
+        role="log"
+        aria-label={`Conversation with ${activeChatFriend.username}`}
         style={{
           flex: 1,
           overflowY: "auto",
@@ -323,10 +342,10 @@ export default function ChatDrawer() {
       </div>
 
       {showIouForm ? (
-        <IouForm key={activeChatFriend.id} friend={activeChatFriend} onClose={() => setShowIouForm(false)} />
+        <IouForm key={activeChatFriend.id} friend={activeChatFriend} onClose={closeIouForm} />
       ) : (
         <div className="chat-quick-actions">
-          <button type="button" className="iou-btn" onClick={() => setShowIouForm(true)}>
+          <button ref={logIouButtonRef} type="button" className="iou-btn" onClick={() => setShowIouForm(true)}>
             <BanknotesIcon aria-hidden="true" /> Log IOU
           </button>
           <button type="button" className="iou-btn" onClick={handleStartTrade}>
@@ -335,11 +354,11 @@ export default function ChatDrawer() {
         </div>
       )}
 
-      {/* Input Footer */}
+      {/* Input Footer: hidden while logging an IOU to leave room for the form */}
       <form
         onSubmit={handleSend}
         style={{
-          display: "flex",
+          display: showIouForm ? "none" : "flex",
           alignItems: "center",
           gap: "0.5rem",
           padding: "0.75rem",

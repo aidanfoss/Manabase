@@ -35,6 +35,13 @@ function cleanImageUrl(value) {
   }
 }
 
+function isBlockedPair(a, b) {
+  return db("blocked_users")
+    .where({ user_id: a, blocked_id: b })
+    .orWhere({ user_id: b, blocked_id: a })
+    .first();
+}
+
 // POST /api/trade/ious - Log a new IOU
 router.post("/", requireAuth, async (req, res) => {
   const { partnerId, direction, amount } = req.body;
@@ -62,13 +69,7 @@ router.post("/", requireAuth, async (req, res) => {
   const notes = cleanText(req.body.notes, 500);
 
   try {
-    const isBlocked = await db("blocked_users")
-      .where(function () {
-        this.where({ user_id: me, blocked_id: partnerId })
-          .orWhere({ user_id: partnerId, blocked_id: me });
-      })
-      .first();
-    if (isBlocked) {
+    if (await isBlockedPair(me, partnerId)) {
       return res.status(403).json({ error: "Communication blocked." });
     }
 
@@ -177,8 +178,10 @@ router.post("/:id/action", requireAuth, async (req, res) => {
 
     if (result.message) {
       const event = { type: "message_updated", message: result.message };
-      sendToUser(iou.creditor_id, event);
-      sendToUser(iou.debtor_id, event);
+      sendToUser(me, event);
+      // Existing debts can still be resolved after a block, but without contacting the other user.
+      const partnerId = iou.creditor_id === me ? iou.debtor_id : iou.creditor_id;
+      if (!(await isBlockedPair(me, partnerId))) sendToUser(partnerId, event);
     }
 
     res.json({ success: true, status: transition.to, message: result.message });
