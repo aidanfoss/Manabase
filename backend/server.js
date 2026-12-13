@@ -32,6 +32,7 @@ import archidektRouter from "./routes/archidekt.js";
 import moxfieldRouter from "./routes/moxfield.js";
 import deckUpdaterRouter from "./routes/deckUpdater.js";
 import trendingRouter from "./routes/trending.js";
+import tradeIousRouter from "./routes/tradeIous.js";
 
 import ownedRouter from "./routes/owned.js";
 import wishlistRouter from "./routes/wishlist.js";
@@ -117,6 +118,7 @@ app.use("/api/friends", friendsRouter);
 app.use("/api/blocks", blocksRouter);
 app.use("/api/messages", messagesRouter);
 app.use("/api/lists", listsRouter);
+app.use("/api/trade/ious", tradeIousRouter);
 app.use("/api/trade", tradeRouter);
 app.use("/api/pricing", pricingRouter);
 app.use("/api/admin", adminRouter);

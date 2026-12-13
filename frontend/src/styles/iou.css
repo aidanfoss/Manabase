@@ -1,0 +1,300 @@
+/* IOU form, chat card and ledger rows */
+
+.chat-quick-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #1e293b;
+  border-top: 1px solid #334155;
+}
+
+.chat-quick-actions .iou-btn {
+  flex: 1;
+}
+
+.iou-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.iou-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.iou-btn:hover:not(:disabled) {
+  border-color: #818cf8;
+}
+
+.iou-btn.primary {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #ffffff;
+}
+
+.iou-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.iou-btn:focus-visible,
+.iou-icon-btn:focus-visible,
+.iou-direction button:focus-visible,
+.iou-suggestions button:focus-visible,
+.iou-field input:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 1px;
+}
+
+.iou-muted {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+/* Form */
+
+.iou-form {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0.6rem;
+  max-height: 75%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  background: #1e293b;
+  border-top: 1px solid #334155;
+  color: #f1f5f9;
+  font-size: 0.85rem;
+}
+
+.iou-form-header,
+.iou-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.iou-icon-btn {
+  display: inline-flex;
+  padding: 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.iou-icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.iou-direction {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #0f172a;
+}
+
+.iou-direction button {
+  padding: 0.4rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.iou-direction button[aria-pressed="true"] {
+  background: #4f46e5;
+  color: #ffffff;
+}
+
+.iou-field {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  color: #cbd5e1;
+  font-size: 0.8rem;
+}
+
+.iou-field input {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #f8fafc;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.iou-suggestions {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #0f172a;
+  list-style: none;
+  overflow: hidden;
+}
+
+.iou-suggestions button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: none;
+  background: transparent;
+  color: #f1f5f9;
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.iou-suggestions button:hover {
+  background: #334155;
+}
+
+/* Chat card */
+
+.iou-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 260px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  border: 1px solid #475569;
+  border-radius: 12px;
+  background: #1e293b;
+  color: #f1f5f9;
+  font-size: 0.84rem;
+}
+
+.iou-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+
+.iou-card-title svg {
+  width: 16px;
+  height: 16px;
+  color: #34d399;
+}
+
+.iou-card-body {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.iou-card-body img {
+  width: 52px;
+  height: 73px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.iou-card-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.iou-card-amount {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.iou-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.25);
+  color: #cbd5e1;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.iou-status.pending {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+}
+
+.iou-status.confirmed {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+
+.iou-status.declined {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+}
+
+.iou-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.iou-settle-confirm p {
+  margin: 0 0 0.5rem;
+  color: #cbd5e1;
+  font-size: 0.78rem;
+}
+
+/* Ledger rows */
+
+.ledger-iou-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ledger-iou-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.85rem;
+}
+
+.ledger-iou-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

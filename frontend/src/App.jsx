@@ -324,11 +324,12 @@ function TopNav({ user, showLogin, setShowLogin }) {
   const { unreadMessagesCount, pendingRequestsCount } = useChat();
   const navigate = useNavigate();
   const [tradeAlerts, setTradeAlerts] = useState(0);
+  const [iouAlerts, setIouAlerts] = useState(0);
   const [wishlistAlerts, setWishlistAlerts] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const totalSocialAlerts = (unreadMessagesCount || 0) + (pendingRequestsCount || 0);
-  const totalNotifications = tradeAlerts + wishlistAlerts + totalSocialAlerts;
+  const totalNotifications = tradeAlerts + iouAlerts + wishlistAlerts + totalSocialAlerts;
 
   const isTestUser = user && /^(DevUser|TestUser\d*)$/i.test(user.username);
 
@@ -370,6 +371,7 @@ function TopNav({ user, showLogin, setShowLogin }) {
   React.useEffect(() => {
     if (!user) {
       setTradeAlerts(0);
+      setIouAlerts(0);
       setWishlistAlerts(0);
       return;
     }
@@ -384,6 +386,7 @@ function TopNav({ user, showLogin, setShowLogin }) {
         .then(data => {
           if (data && typeof data.count === 'number') {
             setTradeAlerts(data.count);
+            setIouAlerts(data.iou_count || 0);
           }
         })
         .catch(err => {
@@ -517,6 +520,11 @@ function TopNav({ user, showLogin, setShowLogin }) {
                 {tradeAlerts > 0 && (
                   <Link className="nav-dropdown-item" to="/trade">
                     You have {tradeAlerts} pending trade{tradeAlerts !== 1 ? 's' : ''}
+                  </Link>
+                )}
+                {iouAlerts > 0 && (
+                  <Link className="nav-dropdown-item" to="/trade?tab=history">
+                    {iouAlerts} IOU{iouAlerts !== 1 ? 's' : ''} to confirm
                   </Link>
                 )}
                 {wishlistAlerts > 0 && (

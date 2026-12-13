@@ -587,6 +587,8 @@ export async function initDB() {
       t.uuid("sender_id").notNullable().references("id").inTable("users").onDelete("CASCADE");
       t.uuid("recipient_id").notNullable().references("id").inTable("users").onDelete("CASCADE");
       t.text("content").notNullable();
+      t.string("message_type").notNullable().defaultTo("text"); // 'text', 'iou'
+      t.json("metadata").nullable(); // e.g. { iou_id, amount, card_name, ... }
       t.timestamp("read_at").nullable();
       t.timestamp("created_at").defaultTo(db.fn.now());
     });
@@ -595,6 +597,19 @@ export async function initDB() {
       await db.raw("CREATE INDEX IF NOT EXISTS idx_dm_recipient_unread ON direct_messages (recipient_id, read_at);");
     } catch (e) {
       console.warn("Could not create direct_messages indexes:", e.message);
+    }
+  } else {
+    const hasMessageType = await db.schema.hasColumn("direct_messages", "message_type");
+    if (!hasMessageType) {
+      await db.schema.alterTable("direct_messages", (t) => {
+        t.string("message_type").notNullable().defaultTo("text");
+      });
+    }
+    const hasMetadata = await db.schema.hasColumn("direct_messages", "metadata");
+    if (!hasMetadata) {
+      await db.schema.alterTable("direct_messages", (t) => {
+        t.json("metadata").nullable();
+      });
     }
   }
 
@@ -635,6 +650,33 @@ export async function initDB() {
       await db.schema.alterTable("proxy_orders", (t) => {
         t.json("cards").nullable();
       });
+    }
+  }
+
+  // IOUs logged from chat for cards given outside of a trade
+  const hasTradeIous = await db.schema.hasTable("trade_ious");
+  if (!hasTradeIous) {
+    await db.schema.createTable("trade_ious", (t) => {
+      t.uuid("id").primary().defaultTo(db.raw("(lower(hex(randomblob(16))))"));
+      t.uuid("creator_id").notNullable().references("id").inTable("users").onDelete("CASCADE");
+      t.uuid("creditor_id").notNullable().references("id").inTable("users").onDelete("CASCADE"); // Given card / owed value
+      t.uuid("debtor_id").notNullable().references("id").inTable("users").onDelete("CASCADE");   // Received card / owes value
+      t.decimal("amount", 10, 2).notNullable();
+      t.string("card_name").nullable();
+      t.string("card_set").nullable();
+      t.string("card_collector_number").nullable();
+      t.string("card_image_url").nullable();
+      t.text("notes").nullable();
+      t.string("status").notNullable().defaultTo("pending"); // 'pending', 'confirmed', 'declined', 'cancelled', 'settled'
+      t.uuid("message_id").nullable().references("id").inTable("direct_messages").onDelete("SET NULL");
+      t.timestamps(true, true);
+    });
+
+    try {
+      await db.raw("CREATE INDEX IF NOT EXISTS idx_ious_parties_status ON trade_ious (creditor_id, debtor_id, status);");
+      await db.raw("CREATE INDEX IF NOT EXISTS idx_ious_creator ON trade_ious (creator_id, created_at);");
+    } catch (e) {
+      console.warn("Could not create trade_ious indexes:", e.message);
     }
   }
 
