@@ -10,7 +10,8 @@ const MAPPING_OPTIONS = [
   { value: "wishlist", label: "Add to Wishlist (need proxy OR real)" },
   { value: "tradelist", label: "Add to Tradelist (need real)" },
   { value: "ignore", label: "Ignore" },
-  { value: "owned", label: "Add to Collection (Others can trade for)" }
+  { value: "owned", label: "Add to Collection (Others can trade for)" },
+  { value: "deck", label: "Add to In Decks (owned, not for trade)" }
 ];
 
 export function isSideboardCategory(categoryName) {

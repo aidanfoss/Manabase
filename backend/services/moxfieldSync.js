@@ -217,7 +217,7 @@ export async function syncMoxfieldDeckInternal(deckId, userId, customMappings = 
         continue;
       }
 
-      // Add to owned, wishlist, or tradelist
+      // Add to owned, wishlist, tradelist, or deck
       let targetListType = "";
       if (destination === "owned" || destination === "Add to Collection (Others can trade for)") {
         targetListType = "owned";
@@ -225,6 +225,9 @@ export async function syncMoxfieldDeckInternal(deckId, userId, customMappings = 
         targetListType = "wishlist";
       } else if (destination === "tradelist" || destination === "Add to Tradelist (need real)") {
         targetListType = "tradelist";
+      } else if (destination === "deck") {
+        // Owned, but in use by this deck: tracked under "In Decks" and never offered for trade
+        targetListType = "deck";
       }
 
       if (!targetListType) {
