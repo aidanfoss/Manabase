@@ -67,9 +67,14 @@
 }
 .dg-card.real { box-shadow: 0.5rem 0.6rem 0 rgba(31, 20, 27, 0.32); }
 .dg-card.copy { box-shadow: 0 0 0 3px var(--dg-copy), 0 0 20px 2px rgba(69, 193, 255, 0.5); }
-.dg-card.missing { background: transparent; color: var(--dg-ink); outline: 3px dashed var(--dg-ink); outline-offset: -3px; }
+.dg-card.missing { background: transparent; color: var(--dg-missing, var(--dg-ink)); outline: 3px dashed currentColor; outline-offset: -3px; }
 .dg-card.missing img { opacity: 0.3; }
 .dg-card.missing .dg-card-name { border: 0; }
+
+/* The same edges for card images that are not an EdgeCard. Set --dg-missing to a
+   light color when a missing card sits on a dark ground. */
+.edge-copy { box-shadow: 0 0 0 3px var(--dg-copy), 0 0 16px 1px rgba(69, 193, 255, 0.45); }
+.edge-missing { outline: 2px dashed var(--dg-missing, var(--dg-muted)); outline-offset: -2px; }
 
 /* === Landing === */
 .dg-landing { background: var(--dg-stone); color: var(--dg-ink); overflow-x: clip; }

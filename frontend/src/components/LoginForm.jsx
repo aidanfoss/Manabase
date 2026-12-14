@@ -96,8 +96,8 @@ export default function LoginForm({ onSuccess }) {
   return (
     <div className="login-container">
       <form className="login-form" onSubmit={handleSubmit}>
-        <h2>{mode === "signup" ? "Create Account" : "Welcome Back"}</h2>
-        {error && <div className="error-box">{error}</div>}
+        <h2>{mode === "signup" ? "Create account" : "Welcome back"}</h2>
+        {error && <div className="error-box" role="alert">{error}</div>}
 
         <div className="sso-buttons">
           <button
@@ -177,17 +177,16 @@ export default function LoginForm({ onSuccess }) {
         />
 
         {mode === "signup" && (
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', marginTop: '0.5rem', marginBottom: '1rem', fontSize: '0.85rem', color: '#cbd5e1' }}>
+          <div className="login-consent">
             <input
               type="checkbox"
               id="consent-checkbox"
               checked={consentGiven}
               onChange={(e) => setConsentGiven(e.target.checked)}
               required
-              style={{ marginTop: '0.25rem', cursor: 'pointer' }}
             />
-            <label htmlFor="consent-checkbox" style={{ margin: 0, fontWeight: 'normal', lineHeight: '1.4' }}>
-              I agree to the <a href="/privacy" target="_blank" rel="noreferrer" style={{ color: '#60a5fa' }}>Privacy Policy</a> and <a href="/terms" target="_blank" rel="noreferrer" style={{ color: '#60a5fa' }}>Terms of Service</a>, and consent to the minimal data collection required to operate this service.
+            <label htmlFor="consent-checkbox">
+              I agree to the <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a> and <a href="/terms" target="_blank" rel="noreferrer">Terms of Service</a>, and consent to the minimal data collection required to operate this service.
             </label>
           </div>
         )}
@@ -207,7 +206,6 @@ export default function LoginForm({ onSuccess }) {
               <button
                 type="button"
                 onClick={() => setMode("login")}
-                style={{ background: 'none', border: 'none', color: '#60a5fa', cursor: 'pointer', padding: 0, fontSize: 'inherit', fontWeight: 'bold' }}
               >
                 Log in
               </button>
@@ -218,7 +216,6 @@ export default function LoginForm({ onSuccess }) {
               <button
                 type="button"
                 onClick={() => setMode("signup")}
-                style={{ background: 'none', border: 'none', color: '#60a5fa', cursor: 'pointer', padding: 0, fontSize: 'inherit', fontWeight: 'bold' }}
               >
                 Sign up
               </button>

@@ -242,12 +242,9 @@ export default function LandSuggesterConfigModal({
         {/* Modal Header */}
         <header className="land-config-header">
           <div className="land-config-title-group">
-            <span className="radar-tag">
-              <AdjustmentsHorizontalIcon className="icon-sm" /> Land Base Setup
-            </span>
-            <h2>Land Suggester & Budget Configuration</h2>
+            <h2>Land suggestions and budget</h2>
             <p className="modal-subtext">
-              Fine-tune which lands you want recommended and cut across your Commander decks.
+              Choose which lands to recommend and cut across your Commander decks.
             </p>
           </div>
           <button className="modal-close" onClick={onClose} aria-label="Close modal">
@@ -262,14 +259,14 @@ export default function LandSuggesterConfigModal({
             onClick={() => setActiveTab("budget")}
           >
             <CurrencyDollarIcon className="icon-sm" />
-            <span>Budget & Priorities</span>
+            <span>Budget & priorities</span>
           </button>
           <button
             className={`config-nav-tab ${activeTab === "cycles" ? "active" : ""}`}
             onClick={() => setActiveTab("cycles")}
           >
             <SparklesIcon className="icon-sm" />
-            <span>Liked & Disliked Cycles</span>
+            <span>Liked & disliked cycles</span>
             {(likedCycles.size > 0 || dislikedCycles.size > 0) && (
               <span className="config-counter-pill">
                 +{likedCycles.size} / -{dislikedCycles.size}
@@ -284,14 +281,16 @@ export default function LandSuggesterConfigModal({
             <div className="budget-config-section fade-in">
               <div className="section-block">
                 <label className="section-heading-label">
-                  <CurrencyDollarIcon className="icon-xs text-amber" /> Select Target Budget Tier
+                  <CurrencyDollarIcon className="icon-xs text-amber" /> Budget tier
                 </label>
                 <div className="budget-tiers-grid">
                   {BUDGET_TIERS.map(tier => {
                     const isSelected = budgetTier === tier.id;
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={tier.id}
+                        aria-pressed={isSelected}
                         className={`budget-tier-card ${isSelected ? "selected" : ""}`}
                         onClick={() => {
                           setBudgetTier(tier.id);
@@ -302,12 +301,12 @@ export default function LandSuggesterConfigModal({
                           }
                         }}
                       >
-                        <div className="budget-tier-top">
+                        <span className="budget-tier-top">
                           <span className="tier-name">{tier.label}</span>
-                          {isSelected && <CheckIcon className="icon-xs text-cyan" />}
-                        </div>
-                        <p className="tier-desc">{tier.description}</p>
-                      </div>
+                          {isSelected && <CheckIcon className="icon-xs text-accent" />}
+                        </span>
+                        <span className="tier-desc">{tier.description}</span>
+                      </button>
                     );
                   })}
                 </div>
@@ -317,7 +316,7 @@ export default function LandSuggesterConfigModal({
                 <div className="custom-price-inputs">
                   <div>
                     <label className="input-label" htmlFor="custom-max-price">
-                      Custom Maximum Price Per Land (USD)
+                      Custom maximum price per land (USD)
                     </label>
                     <p className="input-subtext">Optional hard ceiling for any suggested addition</p>
                   </div>
@@ -342,7 +341,7 @@ export default function LandSuggesterConfigModal({
 
               <div className="section-block safeguard-toggles-block">
                 <label className="section-heading-label">
-                  <SparklesIcon className="icon-xs text-cyan" /> Liked Cycle Upgrade Priorities
+                  <SparklesIcon className="icon-xs text-accent" /> Priorities within liked cycles
                 </label>
 
                 <div className="safeguard-toggle-row">
@@ -390,25 +389,25 @@ export default function LandSuggesterConfigModal({
                     className={`cat-pill ${cycleCategoryFilter === "all" ? "active" : ""}`}
                     onClick={() => setCycleCategoryFilter("all")}
                   >
-                    All Cycles
+                    All cycles
                   </button>
                   <button
                     className={`cat-pill ${cycleCategoryFilter === "fast_duals" ? "active" : ""}`}
                     onClick={() => setCycleCategoryFilter("fast_duals")}
                   >
-                    Fast & Untapped
+                    Fast & untapped
                   </button>
                   <button
                     className={`cat-pill ${cycleCategoryFilter === "utility_fixing" ? "active" : ""}`}
                     onClick={() => setCycleCategoryFilter("utility_fixing")}
                   >
-                    Utility & Fixing
+                    Utility & fixing
                   </button>
                   <button
                     className={`cat-pill ${cycleCategoryFilter === "budget_tempo" ? "active" : ""}`}
                     onClick={() => setCycleCategoryFilter("budget_tempo")}
                   >
-                    Budget & Tapped
+                    Budget & tapped
                   </button>
                 </div>
 
@@ -422,7 +421,7 @@ export default function LandSuggesterConfigModal({
                     className="cycle-search-input"
                   />
                   {cycleSearchQuery && (
-                    <button onClick={() => setCycleSearchQuery("")} className="search-clear-mini">
+                    <button onClick={() => setCycleSearchQuery("")} className="search-clear-mini" aria-label="Clear search">
                       <XMarkIcon className="icon-xs" />
                     </button>
                   )}
@@ -431,27 +430,27 @@ export default function LandSuggesterConfigModal({
 
               {/* Quick Batch Action Buttons */}
               <div className="batch-actions-strip">
-                <span className="batch-label">Quick Presets:</span>
+                <span className="batch-label">Quick presets:</span>
                 <button
                   className="btn-batch"
                   onClick={() => handleBatchAction("like_fast")}
                   title="Favorite all fast untapped dual cycles"
                 >
-                  <BoltIcon className="icon-xs text-amber" /> Like All Fast Duals
+                  <BoltIcon className="icon-xs text-amber" /> Like all fast duals
                 </button>
                 <button
                   className="btn-batch"
                   onClick={() => handleBatchAction("dislike_tapped")}
                   title="Dislike all low tempo tapped cycles"
                 >
-                  <NoSymbolIcon className="icon-xs text-rose" /> Dislike All Tapped
+                  <NoSymbolIcon className="icon-xs text-rose" /> Dislike all tapped
                 </button>
                 <button
                   className="btn-batch neutral"
                   onClick={() => handleBatchAction("reset_cycles")}
                   title="Reset all cycle preferences to neutral"
                 >
-                  <ArrowPathIcon className="icon-xs" /> Clear Custom Cycles
+                  <ArrowPathIcon className="icon-xs" /> Clear custom cycles
                 </button>
               </div>
 
@@ -481,6 +480,7 @@ export default function LandSuggesterConfigModal({
                         {/* 3-State Action Selector */}
                         <div className="cycle-state-toggle">
                           <button
+                            aria-pressed={isLiked}
                             className={`state-btn like-btn ${isLiked ? "active" : ""}`}
                             onClick={() => setCycleState(cycle.id, "liked")}
                             title="Favorite: prioritize in additions & protect from cuts"
@@ -489,6 +489,7 @@ export default function LandSuggesterConfigModal({
                             <span>Like</span>
                           </button>
                           <button
+                            aria-pressed={isDisliked}
                             className={`state-btn dislike-btn ${isDisliked ? "active" : ""}`}
                             onClick={() => setCycleState(cycle.id, "disliked")}
                             title="Dislike: exclude from additions & prioritize for cuts"
@@ -526,7 +527,7 @@ export default function LandSuggesterConfigModal({
         {/* Modal Footer */}
         <footer className="land-config-footer">
           <button className="btn-ghost" onClick={handleResetDefaults}>
-            <ArrowPathIcon className="icon-xs" /> Reset to Defaults
+            <ArrowPathIcon className="icon-xs" /> Reset to defaults
           </button>
           <div className="footer-right-actions">
             <button className="btn-secondary" onClick={onClose} disabled={isSaving}>
@@ -536,12 +537,12 @@ export default function LandSuggesterConfigModal({
               {isSaving ? (
                 <>
                   <div className="spinner-mini"></div>
-                  <span>Saving & Re-analyzing...</span>
+                  <span>Saving & re-analyzing...</span>
                 </>
               ) : (
                 <>
                   <CheckIcon className="icon-sm" />
-                  <span>Save Preferences & Re-Analyze</span>
+                  <span>Save preferences & re-analyze</span>
                 </>
               )}
             </button>
