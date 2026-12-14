@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
 import {
   ArrowPathIcon,
   PlusIcon,
@@ -8,14 +9,11 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   QueueListIcon,
-  SparklesIcon,
   ArrowTopRightOnSquareIcon,
   MagnifyingGlassIcon,
   ExclamationTriangleIcon,
   CheckCircleIcon,
   XMarkIcon,
-  ShieldCheckIcon,
-  TagIcon,
   Square2StackIcon
 } from "@heroicons/react/24/solid";
 
@@ -335,318 +333,252 @@ export default function DecksHub() {
   }
 
   return (
-    <div className="deck-hub-container">
-      {/* Ambient Leyline Background Auras */}
-      <div className="deck-hub-aura-bg">
-        <div className="deck-aura-orb deck-aura-orb-1"></div>
-        <div className="deck-aura-orb deck-aura-orb-2"></div>
-        <div className="deck-aura-orb deck-aura-orb-3"></div>
-      </div>
-
-      {/* Header & Command Actions */}
-      <div className="deck-hub-header">
-        <div className="deck-hub-title-group">
-          <h1>
-            <SparklesIcon className="deck-hub-title-icon" />
-            Deck Sync Hub
-          </h1>
-          <p className="deck-hub-subtitle">
-            Synchronize, explore, and manage your Moxfield & Archidekt decks with live commander art and dynamic collection tracking.
-          </p>
-        </div>
-
-        <div className="deck-hub-actions">
-          {decks.length > 0 && (
-            <>
-              <button
-                type="button"
-                onClick={handleResyncAll}
-                disabled={syncingAll || syncingId !== null || refreshing}
-                className="mystic-btn mystic-btn-emerald"
-                title="Sync all active decks with remote platforms"
-              >
-                <ArrowPathIcon className={syncingAll ? "icon-spin" : ""} style={{ width: "1.15em", height: "1.15em" }} />
-                <span>{syncingAll ? "Syncing Decks..." : "Resync All"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleRefreshLists}
-                disabled={syncingAll || syncingId !== null || refreshing}
-                className="mystic-btn mystic-btn-purple"
-                title="Clears tradelist and wishlist cards from your decks, then re-adds them fresh."
-              >
-                <ArrowUturnLeftIcon className={refreshing ? "icon-spin" : ""} style={{ width: "1.15em", height: "1.15em" }} />
-                <span>{refreshing ? "Refreshing..." : "Refresh Lists"}</span>
-              </button>
-            </>
-          )}
-
-          <button
-            type="button"
-            onClick={() => handleOpenImporter()}
-            disabled={syncingAll || syncingId !== null}
-            className="mystic-btn mystic-btn-primary"
-          >
-            <PlusIcon style={{ width: "1.15em", height: "1.15em" }} />
-            <span>Import New Deck</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Global Sync Notification Popup */}
-      {popupStats && (
-        <div className={`deck-sync-alert ${popupStats.error ? 'error' : 'success'}`}>
+    <div className="deck-hub">
+      <header className="dg proxy-hero">
+        <div className="proxy-hero-inner deck-hub-header">
           <div>
-            <div className="deck-sync-alert-header">
-              {popupStats.error ? (
-                <ExclamationTriangleIcon style={{ width: '1.25rem', height: '1.25rem', color: '#f87171' }} />
-              ) : (
-                <CheckCircleIcon style={{ width: '1.25rem', height: '1.25rem', color: '#34d399' }} />
-              )}
-              <h4>{popupStats.title}</h4>
-            </div>
-            <p className="deck-sync-alert-msg">{popupStats.message}</p>
+            <h1>Your decks</h1>
+            <p>Open a deck to see its cards. Sync with Moxfield or Archidekt to keep it up to date.</p>
+          </div>
 
-            {popupStats.stats && (
-              <div className="deck-sync-stat-pills">
-                <span className="stat-pill-add">Added / Updated: <strong>+{popupStats.stats.added}</strong></span>
-                <span className="stat-pill-rem">Removed: <strong>-{popupStats.stats.removed}</strong></span>
-                <span className="stat-pill-ign">Ignored: <strong>{popupStats.stats.ignored}</strong></span>
-              </div>
+          <div className="deck-hub-actions">
+            <button
+              type="button"
+              onClick={() => handleOpenImporter()}
+              disabled={syncingAll || syncingId !== null}
+              className="dg-btn solid"
+            >
+              <PlusIcon className="deck-btn-icon" />
+              <span>Import New Deck</span>
+            </button>
+
+            {decks.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleResyncAll}
+                  disabled={syncingAll || syncingId !== null || refreshing}
+                  className="dg-btn"
+                  title="Sync all active decks with remote platforms"
+                >
+                  <ArrowPathIcon className={`deck-btn-icon ${syncingAll ? "icon-spin" : ""}`} />
+                  <span>{syncingAll ? "Syncing Decks..." : "Resync All"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleRefreshLists}
+                  disabled={syncingAll || syncingId !== null || refreshing}
+                  className="dg-btn"
+                  title="Clears tradelist and wishlist cards from your decks, then re-adds them fresh."
+                >
+                  <ArrowUturnLeftIcon className={`deck-btn-icon ${refreshing ? "icon-spin" : ""}`} />
+                  <span>{refreshing ? "Refreshing..." : "Refresh Lists"}</span>
+                </button>
+              </>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => setPopupStats(null)}
-            className="deck-alert-close-btn"
-            title="Dismiss notification"
-          >
-            <XMarkIcon style={{ width: '1.2rem', height: '1.2rem' }} />
-          </button>
         </div>
-      )}
+      </header>
 
-      {/* Crystal Stats Summary Bar */}
-      {decks.length > 0 && (
-        <div className="deck-hub-summary-bar">
-          <div className="deck-stat-crystal">
-            <div className="deck-stat-crystal-icon indigo">
-              <Square2StackIcon style={{ width: "1.4rem", height: "1.4rem" }} />
+      <div className="deck-hub-body">
+        {/* Sync result */}
+        {popupStats && (
+          <div className={`deck-sync-alert ${popupStats.error ? 'error' : 'success'}`} role="status">
+            <div>
+              <div className="deck-sync-alert-header">
+                {popupStats.error ? <ExclamationTriangleIcon /> : <CheckCircleIcon />}
+                <h2>{popupStats.title}</h2>
+              </div>
+              <p className="deck-sync-alert-msg">{popupStats.message}</p>
+
+              {popupStats.stats && (
+                <div className="deck-sync-stats">
+                  <span className="added">Added / Updated: <strong>+{popupStats.stats.added}</strong></span>
+                  <span className="removed">Removed: <strong>-{popupStats.stats.removed}</strong></span>
+                  <span>Ignored: <strong>{popupStats.stats.ignored}</strong></span>
+                </div>
+              )}
             </div>
+            <button
+              type="button"
+              onClick={() => setPopupStats(null)}
+              className="deck-alert-close-btn"
+              title="Dismiss notification"
+            >
+              <XMarkIcon />
+            </button>
+          </div>
+        )}
+
+        {/* Totals */}
+        {decks.length > 0 && (
+          <div className="deck-hub-summary-bar">
             <div>
               <div className="deck-stat-val">{decks.length}</div>
-              <div className="deck-stat-lbl">Total Synced Decks</div>
-            </div>
-          </div>
-
-          <div className="deck-stat-crystal">
-            <div className="deck-stat-crystal-icon emerald">
-              <SparklesIcon style={{ width: "1.4rem", height: "1.4rem" }} />
+              <div className="deck-stat-lbl">Synced decks</div>
             </div>
             <div>
               <div className="deck-stat-val">{activeCommandersCount}</div>
-              <div className="deck-stat-lbl">Commanders Leading</div>
-            </div>
-          </div>
-
-          <div className="deck-stat-crystal">
-            <div className="deck-stat-crystal-icon purple">
-              <TagIcon style={{ width: "1.4rem", height: "1.4rem" }} />
+              <div className="deck-stat-lbl">Commanders</div>
             </div>
             <div>
               <div className="deck-stat-val">{totalCardsCount > 0 ? totalCardsCount : decks.length * 100}</div>
-              <div className="deck-stat-lbl">Cards in Deck Sync</div>
-            </div>
-          </div>
-
-          <div className="deck-stat-crystal">
-            <div className="deck-stat-crystal-icon amber">
-              <QueueListIcon style={{ width: "1.4rem", height: "1.4rem" }} />
+              <div className="deck-stat-lbl">Cards in synced decks</div>
             </div>
             <div>
               <div className="deck-stat-val">{totalDemandsCount}</div>
-              <div className="deck-stat-lbl">Trade / Wishlist Demands</div>
+              <div className="deck-stat-lbl">On tradelist or wishlist</div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Search & Filter Grimoire Bar */}
-      {decks.length > 0 && (
-        <div className="deck-hub-filter-bar">
-          <div className="deck-search-box">
-            <MagnifyingGlassIcon className="deck-search-icon" />
-            <input
-              type="text"
-              placeholder="Filter by deck name, commander, or ID..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="deck-search-input"
-            />
-          </div>
+        {/* Search and filters */}
+        {decks.length > 0 && (
+          <div className="deck-hub-filter-bar">
+            <div className="deck-search-box">
+              <MagnifyingGlassIcon className="deck-search-icon" />
+              <input
+                type="text"
+                aria-label="Filter decks"
+                placeholder="Filter by deck name, commander, or ID..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="deck-search-input"
+              />
+            </div>
 
-          <div className="deck-filter-pills">
-            {/* Platform Filter */}
-            <button
-              type="button"
-              className={`filter-pill-btn ${platformFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setPlatformFilter('all')}
-            >
-              All Platforms
-            </button>
-            <button
-              type="button"
-              className={`filter-pill-btn ${platformFilter === 'moxfield' ? 'active moxfield' : ''}`}
-              onClick={() => setPlatformFilter('moxfield')}
-            >
-              Moxfield
-            </button>
-            <button
-              type="button"
-              className={`filter-pill-btn ${platformFilter === 'archidekt' ? 'active archidekt' : ''}`}
-              onClick={() => setPlatformFilter('archidekt')}
-            >
-              Archidekt
-            </button>
-          </div>
-
-          {/* Color Identity Pills */}
-          <div className="deck-filter-pills">
-            <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600, marginRight: '2px' }}>Color:</span>
-            {['all', 'W', 'U', 'B', 'R', 'G'].map(c => (
-              <button
-                key={c}
-                type="button"
-                className={`filter-pill-btn ${colorFilter === c ? 'active' : ''}`}
-                onClick={() => setColorFilter(colorFilter === c ? 'all' : c)}
-                style={{ padding: '0.3rem 0.55rem', minWidth: '24px', textAlign: 'center' }}
-                title={`Filter by ${c === 'all' ? 'All Colors' : c}`}
-              >
-                {c === 'all' ? 'Any' : c}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Main Content Area */}
-      {loading ? (
-        <div style={{ textAlign: "center", padding: "4rem 2rem", color: "#94a3b8" }}>
-          <ArrowPathIcon className="icon-spin" style={{ width: "2.5rem", height: "2.5rem", margin: "0 auto 1rem auto", color: "#818cf8" }} />
-          <div style={{ fontSize: "1.1rem", fontWeight: 600, color: "#cbd5e1" }}>Summoning your synchronized decks...</div>
-          <p style={{ fontSize: "0.85rem", color: "#64748b", marginTop: "0.4rem" }}>Gathering commander art and remote manifests</p>
-        </div>
-      ) : error ? (
-        <div style={{ padding: "2rem", background: "rgba(239, 68, 68, 0.15)", border: "1px solid #ef4444", borderRadius: "12px", color: "#fca5a5", textAlign: "center" }}>
-          <ExclamationTriangleIcon style={{ width: "2rem", height: "2rem", margin: "0 auto 0.5rem auto", color: "#ef4444" }} />
-          <div style={{ fontWeight: 700 }}>{error}</div>
-        </div>
-      ) : decks.length === 0 ? (
-        <div className="deck-hub-empty-state">
-          <div className="deck-empty-icon-halo">
-            <ArchiveBoxIcon style={{ width: "2rem", height: "2rem" }} />
-          </div>
-          <h3 style={{ fontSize: "1.35rem", fontWeight: 700, margin: "0 0 0.5rem 0", color: "#f8fafc" }}>No Decks Synced Yet</h3>
-          <p style={{ color: "#94a3b8", maxWidth: "450px", margin: "0 auto 1.75rem auto", fontSize: "0.9rem", lineHeight: 1.5 }}>
-            Import your first deck from Archidekt or Moxfield to manage your MTG collection, commanders, and automated proxy queues seamlessly.
-          </p>
-          <button
-            type="button"
-            onClick={() => handleOpenImporter()}
-            className="mystic-btn mystic-btn-primary"
-          >
-            <PlusIcon style={{ width: "1.15em", height: "1.15em" }} />
-            <span>Import Your First Deck</span>
-          </button>
-        </div>
-      ) : visibleDecks.length === 0 ? (
-        <div className="deck-hub-empty-state">
-          <h3 style={{ fontSize: "1.2rem", fontWeight: 700, margin: "0 0 0.5rem 0", color: "#cbd5e1" }}>No Decks Match Your Filter</h3>
-          <p style={{ color: "#94a3b8", fontSize: "0.85rem", marginBottom: "1rem" }}>Try clearing your search query or color filters.</p>
-          <button
-            type="button"
-            onClick={() => { setSearchQuery(""); setPlatformFilter("all"); setStatusFilter("all"); setColorFilter("all"); }}
-            className="mystic-btn mystic-btn-secondary"
-          >
-            Reset Filters
-          </button>
-        </div>
-      ) : (
-        <div className="deck-grid">
-          {visibleDecks.map(deck => (
-            <DeckCardItem
-              key={deck.id}
-              deck={deck}
-              commanderMeta={deck.commander ? commanderCache[deck.commander] : null}
-              syncing={syncingAll || syncingId === deck.deck_id}
-              onQuickSync={() => handleQuickResync(deck)}
-              onOpenImporter={() => handleOpenImporter(deck)}
-              onHoverCard={setHoveredPreviewCard}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Archived Decks Section */}
-      {archivedDecks.length > 0 && (
-        <div style={{ marginTop: '3.5rem', borderTop: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '2rem' }}>
-          <button
-            type="button"
-            onClick={() => setShowArchived(!showArchived)}
-            className="mystic-btn mystic-btn-secondary"
-            style={{ fontSize: '0.85rem' }}
-          >
-            <ArchiveBoxIcon style={{ width: "1.1em", height: "1.1em" }} />
-            <span>{showArchived ? "Hide Archived Decks" : `Show Archived Decks (${archivedDecks.length})`}</span>
-          </button>
-
-          {showArchived && (
-            <div className="deck-grid" style={{ marginTop: '1.5rem', opacity: 0.85 }}>
-              {archivedDecks.map(deck => (
-                <DeckCardItem
-                  key={deck.id}
-                  deck={deck}
-                  commanderMeta={deck.commander ? commanderCache[deck.commander] : null}
-                  syncing={syncingAll || syncingId === deck.deck_id}
-                  onQuickSync={() => handleQuickResync(deck)}
-                  onOpenImporter={() => handleOpenImporter(deck)}
-                  onHoverCard={setHoveredPreviewCard}
-                />
+            <div className="deck-filter-pills">
+              {[['all', 'All Platforms'], ['moxfield', 'Moxfield'], ['archidekt', 'Archidekt']].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={platformFilter === value}
+                  className={`deck-filter-pill ${platformFilter === value ? 'active' : ''}`}
+                  onClick={() => setPlatformFilter(value)}
+                >
+                  {label}
+                </button>
               ))}
             </div>
-          )}
-        </div>
-      )}
 
-      {/* Floating Interactive Card Preview Portal */}
-      {hoveredPreviewCard && (
-        <div
-          className="floating-mystic-card-preview"
-          style={{
-            left: `${Math.min(typeof window !== 'undefined' ? window.innerWidth - 270 : 800, Math.max(10, hoveredPreviewCard.x || 100))}px`,
-            top: `${Math.min(typeof window !== 'undefined' ? window.innerHeight - 380 : 600, Math.max(10, hoveredPreviewCard.y || 100))}px`,
-          }}
-        >
-          <div className="mystic-card-portal-inner">
-            {hoveredPreviewCard.image_url ? (
-              <img
-                src={hoveredPreviewCard.image_url}
-                alt={hoveredPreviewCard.card_name}
-                className="portal-card-img"
+            <div className="deck-filter-pills">
+              <span className="deck-filter-label">Color:</span>
+              {['all', 'W', 'U', 'B', 'R', 'G'].map(c => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={colorFilter === c}
+                  className={`deck-filter-pill color ${colorFilter === c ? 'active' : ''}`}
+                  onClick={() => setColorFilter(colorFilter === c ? 'all' : c)}
+                  title={`Filter by ${c === 'all' ? 'All Colors' : c}`}
+                >
+                  {c === 'all' ? 'Any' : c}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Decks */}
+        {loading ? (
+          <div className="deck-hub-message" role="status">
+            <ArrowPathIcon className="icon-spin" />
+            <p>Loading your decks...</p>
+          </div>
+        ) : error ? (
+          <div className="deck-hub-message error" role="alert">
+            <ExclamationTriangleIcon />
+            <p>{error}</p>
+          </div>
+        ) : decks.length === 0 ? (
+          <div className="deck-hub-message">
+            <h2>No decks synced yet</h2>
+            <p>
+              Import a deck from Archidekt or Moxfield to see its cards here and keep your collection, wishlist and tradelist in step with it.
+            </p>
+            <button type="button" onClick={() => handleOpenImporter()} className="deck-btn primary">
+              <PlusIcon className="deck-btn-icon" />
+              <span>Import Your First Deck</span>
+            </button>
+          </div>
+        ) : visibleDecks.length === 0 ? (
+          <div className="deck-hub-message">
+            <h2>No decks match your filter</h2>
+            <p>Try clearing your search query or color filters.</p>
+            <button
+              type="button"
+              onClick={() => { setSearchQuery(""); setPlatformFilter("all"); setStatusFilter("all"); setColorFilter("all"); }}
+              className="deck-btn"
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <div className="deck-hub-grid">
+            {visibleDecks.map(deck => (
+              <DeckCardItem
+                key={deck.id}
+                deck={deck}
+                commanderMeta={deck.commander ? commanderCache[deck.commander] : null}
+                syncing={syncingAll || syncingId === deck.deck_id}
+                onQuickSync={() => handleQuickResync(deck)}
+                onOpenImporter={() => handleOpenImporter(deck)}
+                onHoverCard={setHoveredPreviewCard}
               />
-            ) : (
-              <div className="portal-no-img">
-                <SparklesIcon style={{ width: '2.5rem', height: '2.5rem', color: '#818cf8' }} />
-                <span>{hoveredPreviewCard.card_name}</span>
+            ))}
+          </div>
+        )}
+
+        {/* Archived decks */}
+        {archivedDecks.length > 0 && (
+          <div className="deck-hub-archived">
+            <button
+              type="button"
+              aria-expanded={showArchived}
+              onClick={() => setShowArchived(!showArchived)}
+              className="deck-btn"
+            >
+              <ArchiveBoxIcon className="deck-btn-icon" />
+              <span>{showArchived ? "Hide Archived Decks" : `Show Archived Decks (${archivedDecks.length})`}</span>
+            </button>
+
+            {showArchived && (
+              <div className="deck-hub-grid">
+                {archivedDecks.map(deck => (
+                  <DeckCardItem
+                    key={deck.id}
+                    deck={deck}
+                    commanderMeta={deck.commander ? commanderCache[deck.commander] : null}
+                    syncing={syncingAll || syncingId === deck.deck_id}
+                    onQuickSync={() => handleQuickResync(deck)}
+                    onOpenImporter={() => handleOpenImporter(deck)}
+                    onHoverCard={setHoveredPreviewCard}
+                  />
+                ))}
               </div>
             )}
-            <div className="portal-card-meta">
-              <div className="portal-meta-title">{hoveredPreviewCard.card_name}</div>
-              {hoveredPreviewCard.type_line && (
-                <div className="portal-meta-sub">{hoveredPreviewCard.type_line}</div>
-              )}
-            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Card preview shown while hovering a card name */}
+      {hoveredPreviewCard && (
+        <div
+          className="deck-hover-preview"
+          style={{
+            left: `${Math.min(typeof window !== 'undefined' ? window.innerWidth - 270 : 800, Math.max(10, hoveredPreviewCard.x || 100))}px`,
+            top: `${Math.min(typeof window !== 'undefined' ? window.innerHeight - 420 : 600, Math.max(10, hoveredPreviewCard.y || 100))}px`,
+          }}
+        >
+          {hoveredPreviewCard.image_url ? (
+            <img src={hoveredPreviewCard.image_url} alt={hoveredPreviewCard.card_name} />
+          ) : (
+            <div className="deck-hover-preview-blank">{hoveredPreviewCard.card_name}</div>
+          )}
+          <div className="deck-hover-preview-meta">
+            <strong>{hoveredPreviewCard.card_name}</strong>
+            {hoveredPreviewCard.type_line && <span>{hoveredPreviewCard.type_line}</span>}
           </div>
         </div>
       )}
@@ -655,18 +587,20 @@ export default function DecksHub() {
 }
 
 /**
- * Beautified Deck Card Component with Blurred Commander Art Backdrop
+ * One synced deck: commander art, name, actions and sync details.
  */
 function DeckCardItem({ deck, commanderMeta, syncing, onQuickSync, onOpenImporter, onHoverCard }) {
   const isMoxfield = deck.source === "moxfield";
+  const viewerPath = `/decks/${encodeURIComponent(deck.deck_id)}`;
   const remoteUrl = isMoxfield
     ? `https://www.moxfield.com/decks/${deck.deck_id}`
     : `https://archidekt.com/decks/${deck.deck_id}/`;
 
-  // Commander Artwork extraction (art_crop for backdrop blur, normal/large for portal)
-  const commanderArtCrop = commanderMeta?.image_uris?.art_crop
-    || commanderMeta?.card_faces?.[0]?.image_uris?.art_crop
-    || commanderMeta?.image_uris?.normal
+  // Commander artwork (art_crop for the banner, normal/large for the hover preview)
+  // The batch endpoint only returns full card images; Scryfall serves the art crop at the same path.
+  const commanderImages = commanderMeta?.image_uris || commanderMeta?.card_faces?.[0]?.image_uris;
+  const commanderArtCrop = commanderImages?.art_crop
+    || commanderImages?.normal?.replace("/normal/", "/art_crop/")
     || null;
 
   const commanderLarge = commanderMeta?.image_uris?.normal
@@ -697,34 +631,31 @@ function DeckCardItem({ deck, commanderMeta, syncing, onQuickSync, onOpenImporte
   }
 
   return (
-    <div className={`deck-card-frame ${deck.status === 'disabled' ? 'disabled' : ''}`}>
-      {/* Blurred Commander Art Backdrop */}
-      {commanderArtCrop && (
+    <article className={`deck-tile ${deck.status === 'disabled' ? 'disabled' : ''}`}>
+      {deck.commander && (
         <div
-          className="deck-card-backdrop"
-          style={{ backgroundImage: `url(${commanderArtCrop})` }}
+          className="deck-tile-art"
+          style={commanderArtCrop ? { backgroundImage: `url("${commanderArtCrop}")` } : undefined}
         />
       )}
 
-      {/* Dark Mystic Gradient Overlay */}
-      <div className="deck-card-gradient-overlay" />
+      <div className="deck-tile-body">
+        <div>
+          <div className="deck-title-row">
+            <h2 className="deck-name-heading" title={deck.deck_name}>
+              <Link to={viewerPath}>{deck.deck_name}</Link>
+            </h2>
+            <span className="deck-platform-pill">{isMoxfield ? 'Moxfield' : 'Archidekt'}</span>
+          </div>
 
-      {/* Card Content */}
-      <div className="deck-card-content">
-        {/* Commander Header Bar */}
-        {deck.commander ? (
-          <div className="deck-commander-bar">
-            <div className="commander-info-meta">
-              <div className="commander-header-top">
-                <span className="commander-label-eyebrow">Commander</span>
-                {commanderMeta?.mana_cost && (
-                  <span className="commander-mana-cost-badge">
-                    {commanderMeta.mana_cost}
-                  </span>
-                )}
+          {deck.commander && (
+            <div className="deck-commander">
+              <div className="deck-commander-line">
+                <span className="deck-commander-label">Commander</span>
+                {commanderMeta?.mana_cost && <span className="deck-commander-cost">{commanderMeta.mana_cost}</span>}
               </div>
               <div
-                className="commander-name-text"
+                className="deck-commander-name"
                 onMouseEnter={(e) => {
                   const rect = e.currentTarget.getBoundingClientRect();
                   onHoverCard({
@@ -740,80 +671,33 @@ function DeckCardItem({ deck, commanderMeta, syncing, onQuickSync, onOpenImporte
               >
                 {deck.commander}
               </div>
-              {commanderMeta?.type_line && (
-                <div className="commander-type-line">
-                  {commanderMeta.type_line}
-                </div>
-              )}
+              {commanderMeta?.type_line && <div className="deck-commander-type">{commanderMeta.type_line}</div>}
             </div>
-          </div>
-        ) : (
-          <div className="deck-commander-bar no-commander">
-            <div className="commander-info-meta">
-              <div className="commander-header-top">
-                <span className="commander-label-eyebrow">Platform Deck</span>
-              </div>
-              <div className="commander-name-text">{isMoxfield ? "Moxfield List" : "Archidekt List"}</div>
-            </div>
-          </div>
-        )}
+          )}
 
-        {/* Deck Title & Remote Platform Info */}
-        <div>
-          <div className="deck-title-row">
-            <h3 className="deck-name-heading" title={deck.deck_name}>
-              {deck.deck_name}
-            </h3>
-            <span className={`deck-platform-pill ${isMoxfield ? 'moxfield' : 'archidekt'}`}>
-              {isMoxfield ? 'Moxfield' : 'Archidekt'}
-            </span>
-          </div>
-
-          {/* Color Identity Mana Pips */}
           {colorIdentity.length > 0 && (
             <div className="deck-color-identity-bar">
               {colorIdentity.map(c => (
-                <span key={c} className={`color-pip ${c}`} title={`Color: ${c}`}>{c}</span>
+                <span key={c} className={`deck-color-pip ${c}`} title={`Color: ${c}`}>{c}</span>
               ))}
             </div>
           )}
         </div>
 
-        {/* Meta Grid */}
-        <div className="deck-meta-grid">
-          <div className="deck-meta-item" title={boardTitle}>
-            Cards: <strong>{cardCount}</strong>
-            {boardLabel && (
-              <span style={{ fontSize: '0.75rem', color: '#60a5fa', marginLeft: '4px', fontWeight: 600 }}>{boardLabel}</span>
-            )}
-          </div>
-          <div className="deck-meta-item">
-            Synced: <strong>{formatRelativeTime(deck.updated_at)}</strong>
-          </div>
-          <div className="deck-meta-item">
-            Access: <strong>{deck.is_public ? "Public" : "Private"}</strong>
-          </div>
-          <div className="deck-meta-item">
-            {deck.status === 'disabled' ? (
-              <span className="deck-status-disabled-chip" title="Cards were removed when proxy list was cleared. Resync to re-add.">
-                <ExclamationTriangleIcon style={{ width: '1.05em', height: '1.05em' }} /> Disabled
-              </span>
-            ) : (
-              <span>Status: <strong style={{ color: "#34d399", textTransform: "capitalize" }}>{deck.status || "active"}</strong></span>
-            )}
-          </div>
-        </div>
+        <Link to={viewerPath} className="deck-btn primary" aria-label={`View cards in ${deck.deck_name}`}>
+          <Square2StackIcon className="deck-btn-icon" />
+          <span>View cards</span>
+        </Link>
 
-        {/* Action Buttons Cluster */}
         <div className="deck-action-cluster">
           <button
             type="button"
             onClick={onQuickSync}
             disabled={syncing}
-            className={`deck-action-btn-sync ${deck.status === 'disabled' ? 'disabled-resync' : ''}`}
+            className={`deck-btn sync ${deck.status === 'disabled' ? 'warn' : ''}`}
             title={deck.status === 'disabled' ? "Click to resync and re-enable this deck's cards" : "Resync deck now"}
           >
-            <ArrowPathIcon className={syncing ? "icon-spin" : ""} style={{ width: "1.1em", height: "1.1em" }} />
+            <ArrowPathIcon className={`deck-btn-icon ${syncing ? "icon-spin" : ""}`} />
             <span>
               {syncing
                 ? "Syncing..."
@@ -825,32 +709,52 @@ function DeckCardItem({ deck, commanderMeta, syncing, onQuickSync, onOpenImporte
             type="button"
             onClick={onOpenImporter}
             disabled={syncing}
-            className="deck-icon-btn"
+            className="deck-btn icon"
             title="Edit tag mappings & deck sync settings"
           >
-            <Cog6ToothIcon style={{ width: "1.15em", height: "1.15em" }} />
+            <Cog6ToothIcon className="deck-btn-icon" />
           </button>
 
           <a
             href={remoteUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="deck-icon-btn"
+            className="deck-btn icon"
             title={`Open deck on ${isMoxfield ? 'Moxfield' : 'Archidekt'}`}
           >
-            <ArrowTopRightOnSquareIcon style={{ width: "1.15em", height: "1.15em" }} />
+            <ArrowTopRightOnSquareIcon className="deck-btn-icon" />
           </a>
         </div>
 
-        {/* Dropdown for Requested Cards */}
+        <div className="deck-meta-grid">
+          <div title={boardTitle}>
+            Cards: <strong>{cardCount}</strong>{boardLabel}
+          </div>
+          <div>
+            Synced: <strong>{formatRelativeTime(deck.updated_at)}</strong>
+          </div>
+          <div>
+            Access: <strong>{deck.is_public ? "Public" : "Private"}</strong>
+          </div>
+          <div>
+            {deck.status === 'disabled' ? (
+              <span className="deck-status-disabled" title="Cards were removed when proxy list was cleared. Resync to re-add.">
+                <ExclamationTriangleIcon /> Disabled
+              </span>
+            ) : (
+              <>Status: <strong className="deck-status">{deck.status || "active"}</strong></>
+            )}
+          </div>
+        </div>
+
         <DeckRequestedCardsDropdown deck={deck} onHoverCard={onHoverCard} />
       </div>
-    </div>
+    </article>
   );
 }
 
 /**
- * Beautified Accordion for Cards requested or managed by this deck
+ * Collapsible list of the cards this deck put on the user's lists.
  */
 function DeckRequestedCardsDropdown({ deck, onHoverCard }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -894,176 +798,94 @@ function DeckRequestedCardsDropdown({ deck, onHoverCard }) {
 
   const sortedItems = [...displayedItems].sort((a, b) => (a.card_name || "").localeCompare(b.card_name || ""));
 
+  const pills = [
+    requestedItems.length > 0 && ["requested", `Requested (${totalRequestedCount})`],
+    wishlistItems.length > 0 && ["wishlist", `Wishlist (${wishlistCount})`],
+    tradelistItems.length > 0 && ["tradelist", `Tradelist (${tradelistCount})`],
+    ownedItems.length > 0 && ["owned", `Collection (${ownedCount})`],
+    inDeckItems.length > 0 && ["deck", `In Deck (${inDeckCount})`],
+    ["all", `All (${totalAllCount})`]
+  ].filter(Boolean);
+
   return (
-    <div className="requested-cards-dropdown-container">
+    <div>
       <button
         type="button"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
-        className={`requested-cards-toggle-btn ${isOpen ? 'open' : ''}`}
+        className="deck-drawer-toggle"
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-          <QueueListIcon style={{ width: '1.15em', height: '1.15em', color: totalRequestedCount > 0 ? '#60a5fa' : '#9ca3af' }} />
+        <span className="deck-drawer-summary">
+          <QueueListIcon className="deck-btn-icon" />
           <span>Cards ({totalRequestedCount > 0 ? `${totalRequestedCount} Requested` : `${totalAllCount} Tracked`})</span>
-          {wishlistCount > 0 && (
-            <span style={{ fontSize: '0.68rem', padding: '1px 5px', borderRadius: '3px', background: 'rgba(168, 85, 247, 0.25)', color: '#d8b4fe', fontWeight: 'bold' }}>
-              {wishlistCount} Wish
-            </span>
-          )}
-          {tradelistCount > 0 && (
-            <span style={{ fontSize: '0.68rem', padding: '1px 5px', borderRadius: '3px', background: 'rgba(234, 179, 8, 0.25)', color: '#fde047', fontWeight: 'bold' }}>
-              {tradelistCount} Trade
-            </span>
-          )}
-        </div>
-        {isOpen ? (
-          <ChevronUpIcon style={{ width: '1.1em', height: '1.1em', color: '#94a3b8', flexShrink: 0 }} />
-        ) : (
-          <ChevronDownIcon style={{ width: '1.1em', height: '1.1em', color: '#94a3b8', flexShrink: 0 }} />
-        )}
+          {wishlistCount > 0 && <span className="deck-tag">{wishlistCount} Wish</span>}
+          {tradelistCount > 0 && <span className="deck-tag gold">{tradelistCount} Trade</span>}
+        </span>
+        {isOpen ? <ChevronUpIcon className="deck-btn-icon" /> : <ChevronDownIcon className="deck-btn-icon" />}
       </button>
 
       {isOpen && (
-        <div className="requested-cards-drawer">
-          {/* Filter Pills */}
+        <div className="deck-drawer">
           {items.length > 0 && (
-            <div className="drawer-filter-pills">
-              {requestedItems.length > 0 && (
+            <div className="deck-filter-pills">
+              {pills.map(([value, label]) => (
                 <button
+                  key={value}
                   type="button"
-                  onClick={() => setActiveFilter("requested")}
-                  className={`drawer-pill-btn ${effectiveFilter === 'requested' ? 'active requested' : ''}`}
+                  aria-pressed={effectiveFilter === value}
+                  onClick={() => setActiveFilter(value)}
+                  className={`deck-filter-pill small ${effectiveFilter === value ? 'active' : ''}`}
                 >
-                  Requested ({totalRequestedCount})
+                  {label}
                 </button>
-              )}
-              {wishlistItems.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setActiveFilter("wishlist")}
-                  className={`drawer-pill-btn ${effectiveFilter === 'wishlist' ? 'active wishlist' : ''}`}
-                >
-                  Wishlist ({wishlistCount})
-                </button>
-              )}
-              {tradelistItems.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setActiveFilter("tradelist")}
-                  className={`drawer-pill-btn ${effectiveFilter === 'tradelist' ? 'active tradelist' : ''}`}
-                >
-                  Tradelist ({tradelistCount})
-                </button>
-              )}
-              {ownedItems.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setActiveFilter("owned")}
-                  className={`drawer-pill-btn ${effectiveFilter === 'owned' ? 'active owned' : ''}`}
-                >
-                  Collection ({ownedCount})
-                </button>
-              )}
-              {inDeckItems.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setActiveFilter("deck")}
-                  className={`drawer-pill-btn ${effectiveFilter === 'deck' ? 'active in-deck' : ''}`}
-                >
-                  In Deck ({inDeckCount})
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setActiveFilter("all")}
-                className={`drawer-pill-btn ${effectiveFilter === 'all' ? 'active all' : ''}`}
-              >
-                All ({totalAllCount})
-              </button>
+              ))}
             </div>
           )}
 
-          {/* Quick Search */}
           {items.length > 5 && (
             <input
               type="text"
+              aria-label="Search cards in this deck"
               placeholder="Search cards in this deck..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="drawer-search-input"
+              className="deck-drawer-search"
             />
           )}
 
-          {/* Cards Scroll List */}
           {sortedItems.length === 0 ? (
-            <div style={{ padding: '0.75rem', textAlign: 'center', color: '#94a3b8', fontStyle: 'italic', fontSize: '0.8rem' }}>
+            <div className="deck-drawer-empty">
               {searchTerm ? "No cards match search." : "No cards in this category."}
             </div>
           ) : (
-            <div className="drawer-card-scroll-list">
+            <div className="deck-drawer-list">
               {sortedItems.map((item, idx) => (
                 <div
                   key={`${item.card_name}-${item.list_type}-${item.set_code}-${idx}`}
-                  className="drawer-card-item-row"
+                  className="deck-drawer-row"
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0, flex: 1 }}>
-                    <span style={{
-                      background: '#334155',
-                      color: '#93c5fd',
-                      fontSize: '0.72rem',
-                      fontWeight: 'bold',
-                      padding: '1px 5px',
-                      borderRadius: '3px',
-                      flexShrink: 0
-                    }}>
-                      {item.quantity}×
-                    </span>
-                    <a
-                      href={`https://scryfall.com/search?q=${encodeURIComponent(item.card_name)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={`Search "${item.card_name}" on Scryfall`}
-                      className="drawer-card-link"
-                      onMouseEnter={(e) => {
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        onHoverCard({
-                          card_name: item.card_name,
-                          image_url: `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(item.card_name)}&format=image`,
-                          x: rect.right + 12,
-                          y: rect.top - 50
-                        });
-                      }}
-                      onMouseLeave={() => onHoverCard(null)}
-                    >
-                      {item.card_name}
-                    </a>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
-                    {item.set_code && (
-                      <span style={{
-                        fontSize: '0.68rem',
-                        background: '#0f172a',
-                        color: '#94a3b8',
-                        padding: '1px 4px',
-                        borderRadius: '3px',
-                        fontWeight: '600'
-                      }}>
-                        {item.set_code}
-                      </span>
-                    )}
-                    {item.is_foil ? (
-                      <span style={{
-                        fontSize: '0.68rem',
-                        background: 'rgba(234, 179, 8, 0.2)',
-                        color: '#fde047',
-                        padding: '1px 4px',
-                        borderRadius: '3px',
-                        fontWeight: '600'
-                      }}>
-                        Foil
-                      </span>
-                    ) : null}
-                  </div>
+                  <span className="deck-drawer-qty">{item.quantity}×</span>
+                  <a
+                    href={`https://scryfall.com/search?q=${encodeURIComponent(item.card_name)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`Search "${item.card_name}" on Scryfall`}
+                    className="deck-drawer-link"
+                    onMouseEnter={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      onHoverCard({
+                        card_name: item.card_name,
+                        image_url: `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(item.card_name)}&format=image`,
+                        x: rect.right + 12,
+                        y: rect.top - 50
+                      });
+                    }}
+                    onMouseLeave={() => onHoverCard(null)}
+                  >
+                    {item.card_name}
+                  </a>
+                  {item.set_code && <span className="deck-tag">{item.set_code}</span>}
+                  {item.is_foil ? <span className="deck-tag gold">Foil</span> : null}
                 </div>
               ))}
             </div>

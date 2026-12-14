@@ -186,6 +186,17 @@ export const api = {
   iouAction: (iouId, action) => api.post(`/trade/ious/${iouId}/action`, { action }),
 
   // ---------------------------------------
+  // === Deck Viewer ===
+  // ---------------------------------------
+  getDecks: () => api.json("/decks"),
+  getDeck: (deckId) => api.json(`/decks/${encodeURIComponent(deckId)}`),
+  addToProxyList: (names) =>
+    api.json("/lists/bulk", {
+      method: "POST",
+      body: JSON.stringify({ list_kind: "proxy_wishlist", cards: names.map((card_name) => ({ card_name, quantity: 1 })) }),
+    }),
+
+  // ---------------------------------------
   // === Archidekt Sync ===
   // ---------------------------------------
   updateArchidektConfig: (config) => api.json("/archidekt/config", { method: "PUT", body: JSON.stringify(config) }),

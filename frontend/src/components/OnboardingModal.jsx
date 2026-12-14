@@ -125,22 +125,18 @@ export default function OnboardingModal({ user, onClose }) {
 
   return (
     <div className="onboarding-modal-overlay">
-      <div className="onboarding-modal-content">
-        <button
-          onClick={handleSkip}
-          style={{ position: "absolute", top: "1rem", right: "1rem", background: "none", border: "none", color: "#cbd5e1", cursor: "pointer" }}
-          title="Skip"
-        >
-          <XMarkIcon style={{ width: "1.5rem", height: "1.5rem" }} />
+      <div className="onboarding-modal-content" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+        <button type="button" className="onboarding-close" onClick={handleSkip} title="Skip" aria-label="Skip">
+          <XMarkIcon aria-hidden="true" />
         </button>
 
         {step === "ask" && (
           <>
-            <h1 className="onboarding-title">Welcome to Manabase</h1>
-            <p style={{ fontSize: "1.2rem", color: "#cbd5e1" }}>Do you currently use ManaBox?</p>
+            <h1 id="onboarding-title" className="onboarding-title">Welcome to Manabase</h1>
+            <p className="onboarding-question">Do you currently use ManaBox?</p>
             <div className="onboarding-buttons">
               <button className="onboarding-btn primary" onClick={handleYes}>
-                Yes, I do!
+                Yes, I do
               </button>
               <button className="onboarding-btn secondary" onClick={handleSkip}>
                 No, skip this
@@ -151,7 +147,7 @@ export default function OnboardingModal({ user, onClose }) {
 
         {step === "tutorial" && (
           <>
-            <h2 className="onboarding-title" style={{ fontSize: "2rem" }}>Import your Collection</h2>
+            <h2 id="onboarding-title" className="onboarding-title">Import your collection</h2>
 
             <div className="onboarding-animation-container">
               {SLIDES.map((slide, idx) => (
@@ -177,7 +173,7 @@ export default function OnboardingModal({ user, onClose }) {
               <div className="onboarding-file-upload-row">
                 <label htmlFor="onboarding-file-input" className="onboarding-file-btn">
                   <ArrowUpTrayIcon style={{ width: "1.25rem", height: "1.25rem", marginRight: "0.5rem" }} />
-                  {fileName ? `Selected: ${fileName}` : "Upload ManaBox CSV File"}
+                  {fileName ? `Selected: ${fileName}` : "Upload ManaBox CSV file"}
                 </label>
                 <input
                   id="onboarding-file-input"
@@ -213,7 +209,7 @@ export default function OnboardingModal({ user, onClose }) {
                 onClick={handleImport}
                 disabled={importing || !importText.trim()}
               >
-                {importing ? "Importing..." : "Complete Import"}
+                {importing ? "Importing..." : "Complete import"}
               </button>
             </div>
           </>

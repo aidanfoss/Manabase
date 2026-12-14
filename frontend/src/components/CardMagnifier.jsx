@@ -66,7 +66,7 @@ const CardMagnifier = ({ cardImageUrl, cardName, children, className = '', style
   return (
     <>
       <div
-        className={className}
+        className={`card-magnifier ${className}`}
         onMouseMove={handleMouseMove}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
@@ -74,7 +74,7 @@ const CardMagnifier = ({ cardImageUrl, cardName, children, className = '', style
         tabIndex="0"
         role="button"
         aria-label={`Show high quality preview of ${cardName}`}
-        style={{ display: 'block', width: '100%', cursor: 'zoom-in', outline: 'none', ...style }}
+        style={{ display: 'block', width: '100%', cursor: 'zoom-in', ...style }}
       >
         {children}
       </div>

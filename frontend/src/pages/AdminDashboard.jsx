@@ -5,7 +5,6 @@ import { Navigate } from "react-router-dom";
 import {
   ChartBarIcon,
   UsersIcon,
-  ShieldCheckIcon,
   ExclamationTriangleIcon,
   TrashIcon,
   UserGroupIcon,
@@ -107,29 +106,26 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="collection-layout">
-      <div className="collection-header">
-        <h1 className="collection-title">
-          <ShieldCheckIcon style={{ width: "1em", height: "1em", verticalAlign: "middle", marginRight: "8px" }} />
-          Admin Dashboard
-        </h1>
-        <div className="collection-subtitle">
-          System metrics, feature usage tracking, and prune candidates. Only visible to verified admins.
+    <div className="admin-page">
+      <header className="dg proxy-hero">
+        <div className="proxy-hero-inner">
+          <h1>Admin Dashboard</h1>
+          <p>System metrics, feature usage tracking, and prune candidates. Only visible to verified admins.</p>
         </div>
-      </div>
+      </header>
 
-      <div className="collection-content">
+      <div className="admin-body">
         {loading ? (
-          <div style={{ color: "#94a3b8", padding: "20px" }}>Loading admin metrics...</div>
+          <div style={{ color: "var(--dg-muted)", padding: "20px" }}>Loading admin metrics...</div>
         ) : error ? (
-          <div style={{ color: "#ef4444", padding: "20px", background: "#450a0a", borderRadius: "8px" }}>
+          <div style={{ color: "#f0968a", padding: "20px", background: "rgba(217, 96, 79, 0.15)", borderRadius: "8px" }}>
             <strong>Error:</strong> {error}
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
 
             {/* Top Metric Cards */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "1rem" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "1rem" }}>
               <StatCard title="Total Users" value={stats?.metrics?.totalUsers} icon={<UsersIcon />} />
               <StatCard title="Active Users (30d)" value={analytics?.active_users || 0} icon={<UserGroupIcon />} />
               <StatCard
@@ -145,30 +141,29 @@ export default function AdminDashboard() {
 
             {/* Prune Candidates Callout Section */}
             <div style={{
-              background: "#1e293b",
+              background: "var(--dg-panel)",
               borderRadius: "12px",
               padding: "1.5rem",
-              border: "1px solid #7f1d1d",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.2)"
+              border: "1px solid rgba(217, 96, 79, 0.5)"
             }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem", marginBottom: "1rem" }}>
-                <h2 style={{ fontSize: "1.25rem", color: "#fca5a5", display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
-                  <ExclamationTriangleIcon style={{ width: "1.2em", height: "1.2em", color: "#ef4444" }} />
+                <h2 style={{ fontSize: "1.55rem", color: "#f5bdb4", display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
+                  <ExclamationTriangleIcon style={{ width: "1.2em", height: "1.2em", color: "#f0968a" }} />
                   Prune Candidates ({analytics?.prune_candidates?.length || 0})
                 </h2>
-                <div style={{ color: "#94a3b8", fontSize: "0.85rem" }}>
+                <div style={{ color: "var(--dg-muted)", fontSize: "0.85rem" }}>
                   Criteria: &lt;5% user penetration or zero activity in past {period} days
                 </div>
               </div>
 
-              <p style={{ color: "#cbd5e1", fontSize: "0.95rem", marginBottom: "1.25rem" }}>
+              <p style={{ color: "#d6cbd2", fontSize: "0.95rem", marginBottom: "1.25rem" }}>
                 These features show low user engagement. Review who uses them before deprecating or trimming to keep Manabase lean and maintainable.
               </p>
 
               {loadingAnalytics ? (
-                <div style={{ color: "#94a3b8", padding: "1rem" }}>Analyzing feature usage...</div>
+                <div style={{ color: "var(--dg-muted)", padding: "1rem" }}>Analyzing feature usage...</div>
               ) : !analytics?.prune_candidates || analytics.prune_candidates.length === 0 ? (
-                <div style={{ color: "#86efac", padding: "1rem", background: "#052e16", borderRadius: "8px" }}>
+                <div style={{ color: "#b5e2c4", padding: "1rem", background: "rgba(143, 211, 165, 0.1)", borderRadius: "8px" }}>
                   All registered features meet healthy usage thresholds.
                 </div>
               ) : (
@@ -177,8 +172,8 @@ export default function AdminDashboard() {
                     <div
                       key={feat.feature_key}
                       style={{
-                        background: "#0f172a",
-                        border: "1px solid #334155",
+                        background: "var(--dg-field)",
+                        border: "1px solid var(--dg-line)",
                         borderRadius: "8px",
                         padding: "1rem",
                         display: "flex",
@@ -189,24 +184,24 @@ export default function AdminDashboard() {
                     >
                       <div>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                          <span style={{ fontWeight: "600", color: "#f8fafc", fontSize: "1rem" }}>{feat.name}</span>
-                          <span style={{ background: "#7f1d1d", color: "#fecaca", padding: "2px 8px", borderRadius: "4px", fontSize: "0.75rem", fontWeight: "600" }}>
+                          <span style={{ fontWeight: "600", color: "var(--dg-text)", fontSize: "1rem" }}>{feat.name}</span>
+                          <span style={{ background: "rgba(217, 96, 79, 0.22)", color: "#f5bdb4", padding: "2px 8px", borderRadius: "4px", fontSize: "0.75rem", fontWeight: "600" }}>
                             {feat.penetration_pct}% Penetration
                           </span>
                         </div>
-                        <div style={{ color: "#64748b", fontSize: "0.8rem", marginTop: "2px" }}>{feat.category}</div>
+                        <div style={{ color: "var(--dg-muted)", fontSize: "0.8rem", marginTop: "2px" }}>{feat.category}</div>
                       </div>
 
-                      <div style={{ fontSize: "0.85rem", color: "#94a3b8", display: "flex", flexDirection: "column", gap: "4px" }}>
-                        <div>Total Uses: <strong style={{ color: "#e2e8f0" }}>{feat.total_uses}</strong> ({feat.distinct_users} users, {feat.guest_uses} guests)</div>
-                        <div>Last Active: <strong style={{ color: "#e2e8f0" }}>{feat.last_used_at ? new Date(feat.last_used_at).toLocaleDateString() : "Never"}</strong></div>
+                      <div style={{ fontSize: "0.85rem", color: "var(--dg-muted)", display: "flex", flexDirection: "column", gap: "4px" }}>
+                        <div>Total Uses: <strong style={{ color: "#d6cbd2" }}>{feat.total_uses}</strong> ({feat.distinct_users} users, {feat.guest_uses} guests)</div>
+                        <div>Last Active: <strong style={{ color: "#d6cbd2" }}>{feat.last_used_at ? new Date(feat.last_used_at).toLocaleDateString() : "Never"}</strong></div>
                       </div>
 
                       <button
                         onClick={() => openDrilldown(feat)}
                         style={{
-                          background: "#334155",
-                          color: "#f8fafc",
+                          background: "var(--dg-panel-raised)",
+                          color: "var(--dg-text)",
                           border: "none",
                           padding: "6px 12px",
                           borderRadius: "6px",
@@ -218,8 +213,6 @@ export default function AdminDashboard() {
                           gap: "6px",
                           transition: "background 0.2s"
                         }}
-                        onMouseOver={(e) => (e.target.style.background = "#475569")}
-                        onMouseOut={(e) => (e.target.style.background = "#334155")}
                       >
                         <UserGroupIcon style={{ width: "1em", height: "1em" }} />
                         View Engaged Users ({feat.distinct_users})
@@ -231,22 +224,23 @@ export default function AdminDashboard() {
             </div>
 
             {/* Feature Usage & Penetration Matrix */}
-            <div style={{ background: "#1e293b", borderRadius: "12px", padding: "1.5rem", border: "1px solid #334155" }}>
+            <div style={{ background: "var(--dg-panel)", borderRadius: "12px", padding: "1.5rem", border: "1px solid var(--dg-line)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem", marginBottom: "1.25rem" }}>
-                <h2 style={{ fontSize: "1.25rem", color: "#f8fafc", display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
+                <h2 style={{ fontSize: "1.55rem", color: "var(--dg-text)", display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
                   <ChartBarIcon style={{ width: "1em", height: "1em" }} /> Feature Usage & Penetration Matrix
                 </h2>
 
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <span style={{ color: "#94a3b8", fontSize: "0.85rem", display: "flex", alignItems: "center", gap: "4px" }}>
+                  <span style={{ color: "var(--dg-muted)", fontSize: "0.85rem", display: "flex", alignItems: "center", gap: "4px" }}>
                     <ClockIcon style={{ width: "1em", height: "1em" }} /> Window:
                   </span>
                   <button
                     onClick={() => setPeriod(30)}
+                    aria-pressed={period === 30}
                     style={{
-                      background: period === 30 ? "#3b82f6" : "#0f172a",
-                      color: "white",
-                      border: "1px solid #334155",
+                      background: period === 30 ? "var(--dg-real)" : "var(--dg-field)",
+                      color: period === 30 ? "var(--dg-ink)" : "var(--dg-text)",
+                      border: "1px solid var(--dg-line)",
                       padding: "4px 12px",
                       borderRadius: "6px",
                       cursor: "pointer",
@@ -257,10 +251,11 @@ export default function AdminDashboard() {
                   </button>
                   <button
                     onClick={() => setPeriod(90)}
+                    aria-pressed={period === 90}
                     style={{
-                      background: period === 90 ? "#3b82f6" : "#0f172a",
-                      color: "white",
-                      border: "1px solid #334155",
+                      background: period === 90 ? "var(--dg-real)" : "var(--dg-field)",
+                      color: period === 90 ? "var(--dg-ink)" : "var(--dg-text)",
+                      border: "1px solid var(--dg-line)",
                       padding: "4px 12px",
                       borderRadius: "6px",
                       cursor: "pointer",
@@ -272,15 +267,18 @@ export default function AdminDashboard() {
                   <button
                     onClick={() => fetchAnalytics(period)}
                     title="Refresh"
+                    aria-label="Refresh"
                     style={{
-                      background: "#0f172a",
-                      color: "#94a3b8",
-                      border: "1px solid #334155",
-                      padding: "4px 8px",
+                      background: "var(--dg-field)",
+                      color: "var(--dg-muted)",
+                      border: "1px solid var(--dg-line)",
+                      width: "44px",
+                      padding: 0,
                       borderRadius: "6px",
                       cursor: "pointer",
                       display: "flex",
-                      alignItems: "center"
+                      alignItems: "center",
+                      justifyContent: "center"
                     }}
                   >
                     <ArrowPathIcon style={{ width: "1em", height: "1em" }} />
@@ -291,7 +289,7 @@ export default function AdminDashboard() {
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                   <thead>
-                    <tr style={{ borderBottom: "1px solid #334155", color: "#94a3b8", fontSize: "0.85rem" }}>
+                    <tr style={{ borderBottom: "1px solid var(--dg-line)", color: "var(--dg-muted)", fontSize: "0.85rem" }}>
                       <th style={{ padding: "0.75rem 0.5rem" }}>Feature</th>
                       <th style={{ padding: "0.75rem 0.5rem" }}>Category</th>
                       <th style={{ padding: "0.75rem 0.5rem" }}>Total Uses</th>
@@ -306,31 +304,31 @@ export default function AdminDashboard() {
                     {analytics?.feature_stats?.map((feat) => {
                       const isPrune = feat.is_prune_candidate;
                       return (
-                        <tr key={feat.feature_key} style={{ borderBottom: "1px solid #334155" }}>
-                          <td style={{ padding: "0.75rem 0.5rem", color: "#f8fafc", fontWeight: "600" }}>
+                        <tr key={feat.feature_key} style={{ borderBottom: "1px solid var(--dg-line)" }}>
+                          <td style={{ padding: "0.75rem 0.5rem", color: "var(--dg-text)", fontWeight: "600" }}>
                             {feat.name}
                           </td>
-                          <td style={{ padding: "0.75rem 0.5rem", color: "#94a3b8", fontSize: "0.85rem" }}>
+                          <td style={{ padding: "0.75rem 0.5rem", color: "var(--dg-muted)", fontSize: "0.85rem" }}>
                             {feat.category}
                           </td>
-                          <td style={{ padding: "0.75rem 0.5rem", color: "#cbd5e1" }}>
+                          <td style={{ padding: "0.75rem 0.5rem", color: "#d6cbd2" }}>
                             {feat.total_uses.toLocaleString()}
                           </td>
-                          <td style={{ padding: "0.75rem 0.5rem", color: "#cbd5e1" }}>
+                          <td style={{ padding: "0.75rem 0.5rem", color: "#d6cbd2" }}>
                             {feat.distinct_users} auth / {feat.guest_uses} guest
                           </td>
                           <td style={{ padding: "0.75rem 0.5rem", minWidth: "120px" }}>
                             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                              <div style={{ flex: 1, height: "6px", background: "#334155", borderRadius: "3px", overflow: "hidden" }}>
+                              <div style={{ flex: 1, height: "6px", background: "var(--dg-field)", borderRadius: "3px", overflow: "hidden" }}>
                                 <div
                                   style={{
                                     height: "100%",
                                     width: `${Math.min(feat.penetration_pct, 100)}%`,
-                                    background: isPrune ? "#ef4444" : feat.penetration_pct > 20 ? "#22c55e" : "#eab308"
+                                    background: isPrune ? "#d9604f" : feat.penetration_pct > 20 ? "#8fd3a5" : "var(--dg-gold)"
                                   }}
                                 />
                               </div>
-                              <span style={{ fontSize: "0.8rem", color: "#cbd5e1", minWidth: "32px" }}>
+                              <span style={{ fontSize: "0.8rem", color: "#d6cbd2", minWidth: "32px" }}>
                                 {feat.penetration_pct}%
                               </span>
                             </div>
@@ -338,8 +336,8 @@ export default function AdminDashboard() {
                           <td style={{ padding: "0.75rem 0.5rem" }}>
                             <span
                               style={{
-                                background: isPrune ? "#7f1d1d" : "#065f46",
-                                color: isPrune ? "#fecaca" : "#a7f3d0",
+                                background: isPrune ? "rgba(217, 96, 79, 0.22)" : "rgba(143, 211, 165, 0.14)",
+                                color: isPrune ? "#f5bdb4" : "#b5e2c4",
                                 padding: "2px 8px",
                                 borderRadius: "4px",
                                 fontSize: "0.75rem",
@@ -349,7 +347,7 @@ export default function AdminDashboard() {
                               {isPrune ? "Prune Candidate" : "Healthy"}
                             </span>
                           </td>
-                          <td style={{ padding: "0.75rem 0.5rem", color: "#94a3b8", fontSize: "0.85rem" }}>
+                          <td style={{ padding: "0.75rem 0.5rem", color: "var(--dg-muted)", fontSize: "0.85rem" }}>
                             {feat.last_used_at ? new Date(feat.last_used_at).toLocaleDateString() : "Never"}
                           </td>
                           <td style={{ padding: "0.75rem 0.5rem", textAlign: "right" }}>
@@ -357,8 +355,8 @@ export default function AdminDashboard() {
                               onClick={() => openDrilldown(feat)}
                               style={{
                                 background: "transparent",
-                                border: "1px solid #475569",
-                                color: "#cbd5e1",
+                                border: "1px solid var(--dg-line)",
+                                color: "#d6cbd2",
                                 padding: "4px 8px",
                                 borderRadius: "4px",
                                 cursor: "pointer",
@@ -377,14 +375,14 @@ export default function AdminDashboard() {
             </div>
 
             {/* Recent Signups Table */}
-            <div style={{ background: "#1e293b", borderRadius: "12px", padding: "1.5rem", border: "1px solid #334155" }}>
-              <h2 style={{ fontSize: "1.25rem", marginBottom: "1rem", color: "#f8fafc", display: "flex", alignItems: "center", gap: "8px" }}>
+            <div style={{ background: "var(--dg-panel)", borderRadius: "12px", padding: "1.5rem", border: "1px solid var(--dg-line)" }}>
+              <h2 style={{ fontSize: "1.55rem", marginBottom: "1rem", color: "var(--dg-text)", display: "flex", alignItems: "center", gap: "8px" }}>
                 <UsersIcon style={{ width: "1em", height: "1em" }} /> Recent Signups
               </h2>
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                   <thead>
-                    <tr style={{ borderBottom: "1px solid #334155", color: "#94a3b8" }}>
+                    <tr style={{ borderBottom: "1px solid var(--dg-line)", color: "var(--dg-muted)" }}>
                       <th style={{ padding: "0.75rem 0" }}>Username</th>
                       <th style={{ padding: "0.75rem 0" }}>Email</th>
                       <th style={{ padding: "0.75rem 0" }}>Signup Date</th>
@@ -396,15 +394,15 @@ export default function AdminDashboard() {
                       const dateStr = new Date(u.created_at).toLocaleString();
                       const method = u.google_id ? "Google" : u.discord_id ? "Discord" : "Native";
                       return (
-                        <tr key={u.id} style={{ borderBottom: "1px solid #334155" }}>
-                          <td style={{ padding: "0.75rem 0", color: "#e2e8f0", fontWeight: "500" }}>{u.username}</td>
-                          <td style={{ padding: "0.75rem 0", color: "#cbd5e1" }}>{u.email}</td>
-                          <td style={{ padding: "0.75rem 0", color: "#94a3b8" }}>{dateStr}</td>
+                        <tr key={u.id} style={{ borderBottom: "1px solid var(--dg-line)" }}>
+                          <td style={{ padding: "0.75rem 0", color: "#d6cbd2", fontWeight: "500" }}>{u.username}</td>
+                          <td style={{ padding: "0.75rem 0", color: "#d6cbd2" }}>{u.email}</td>
+                          <td style={{ padding: "0.75rem 0", color: "var(--dg-muted)" }}>{dateStr}</td>
                           <td style={{ padding: "0.75rem 0" }}>
                             <span
                               style={{
-                                background: method === "Google" ? "#1e3a8a" : method === "Discord" ? "#4c1d95" : "#166534",
-                                color: "white",
+                                background: "var(--dg-panel-raised)",
+                                color: "var(--dg-text)",
                                 padding: "2px 8px",
                                 borderRadius: "4px",
                                 fontSize: "0.8rem"
@@ -418,7 +416,7 @@ export default function AdminDashboard() {
                     })}
                     {(!stats?.recentSignups || stats.recentSignups.length === 0) && (
                       <tr>
-                        <td colSpan="4" style={{ padding: "1rem 0", color: "#94a3b8", textAlign: "center" }}>
+                        <td colSpan="4" style={{ padding: "1rem 0", color: "var(--dg-muted)", textAlign: "center" }}>
                           No users found
                         </td>
                       </tr>
@@ -441,7 +439,7 @@ export default function AdminDashboard() {
             left: 0,
             right: 0,
             bottom: 0,
-            background: "rgba(0, 0, 0, 0.75)",
+            background: "rgba(15, 9, 13, 0.82)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -452,41 +450,43 @@ export default function AdminDashboard() {
         >
           <div
             style={{
-              background: "#1e293b",
+              background: "var(--dg-panel)",
               borderRadius: "12px",
-              border: "1px solid #334155",
+              border: "1px solid var(--dg-line)",
               maxWidth: "650px",
               width: "100%",
               maxHeight: "80vh",
               display: "flex",
-              flexDirection: "column",
-              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.5)"
+              flexDirection: "column"
             }}
             onClick={(e) => e.stopPropagation()}
           >
             <div
               style={{
                 padding: "1.25rem 1.5rem",
-                borderBottom: "1px solid #334155",
+                borderBottom: "1px solid var(--dg-line)",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center"
               }}
             >
               <div>
-                <h3 style={{ margin: 0, color: "#f8fafc", fontSize: "1.2rem" }}>
+                <h3 style={{ margin: 0, color: "var(--dg-text)", fontSize: "1.2rem" }}>
                   {drilldownFeature.name} - Engaged Users
                 </h3>
-                <div style={{ color: "#94a3b8", fontSize: "0.85rem", marginTop: "2px" }}>
+                <div style={{ color: "var(--dg-muted)", fontSize: "0.85rem", marginTop: "2px" }}>
                   Historical usage breakdown from monthly ledger
                 </div>
               </div>
               <button
                 onClick={closeDrilldown}
+                aria-label="Close"
                 style={{
+                  width: "44px",
+                  height: "44px",
                   background: "transparent",
                   border: "none",
-                  color: "#94a3b8",
+                  color: "var(--dg-muted)",
                   cursor: "pointer",
                   padding: "4px"
                 }}
@@ -497,19 +497,19 @@ export default function AdminDashboard() {
 
             <div style={{ padding: "1.5rem", overflowY: "auto", flex: 1 }}>
               {loadingDrilldown ? (
-                <div style={{ color: "#94a3b8", textAlign: "center", padding: "2rem" }}>
+                <div style={{ color: "var(--dg-muted)", textAlign: "center", padding: "2rem" }}>
                   Loading engaged users...
                 </div>
               ) : drilldownError ? (
-                <div style={{ color: "#ef4444", padding: "1rem" }}>{drilldownError}</div>
+                <div style={{ color: "#f0968a", padding: "1rem" }}>{drilldownError}</div>
               ) : drilldownUsers.length === 0 ? (
-                <div style={{ color: "#94a3b8", textAlign: "center", padding: "2rem" }}>
+                <div style={{ color: "var(--dg-muted)", textAlign: "center", padding: "2rem" }}>
                   No authenticated users have logged activity for this feature yet.
                 </div>
               ) : (
                 <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                   <thead>
-                    <tr style={{ borderBottom: "1px solid #334155", color: "#94a3b8", fontSize: "0.85rem" }}>
+                    <tr style={{ borderBottom: "1px solid var(--dg-line)", color: "var(--dg-muted)", fontSize: "0.85rem" }}>
                       <th style={{ padding: "0.5rem" }}>User</th>
                       <th style={{ padding: "0.5rem" }}>Total Uses</th>
                       <th style={{ padding: "0.5rem" }}>First Used</th>
@@ -518,18 +518,18 @@ export default function AdminDashboard() {
                   </thead>
                   <tbody>
                     {drilldownUsers.map((u) => (
-                      <tr key={u.id} style={{ borderBottom: "1px solid #334155" }}>
+                      <tr key={u.id} style={{ borderBottom: "1px solid var(--dg-line)" }}>
                         <td style={{ padding: "0.75rem 0.5rem" }}>
-                          <div style={{ color: "#f8fafc", fontWeight: "600" }}>{u.username}</div>
-                          <div style={{ color: "#64748b", fontSize: "0.8rem" }}>{u.email}</div>
+                          <div style={{ color: "var(--dg-text)", fontWeight: "600" }}>{u.username}</div>
+                          <div style={{ color: "var(--dg-muted)", fontSize: "0.8rem" }}>{u.email}</div>
                         </td>
-                        <td style={{ padding: "0.75rem 0.5rem", color: "#e2e8f0", fontWeight: "600" }}>
+                        <td style={{ padding: "0.75rem 0.5rem", color: "#d6cbd2", fontWeight: "600" }}>
                           {u.total_uses}
                         </td>
-                        <td style={{ padding: "0.75rem 0.5rem", color: "#94a3b8", fontSize: "0.85rem" }}>
+                        <td style={{ padding: "0.75rem 0.5rem", color: "var(--dg-muted)", fontSize: "0.85rem" }}>
                           {u.first_used_at ? new Date(u.first_used_at).toLocaleDateString() : "N/A"}
                         </td>
-                        <td style={{ padding: "0.75rem 0.5rem", color: "#94a3b8", fontSize: "0.85rem" }}>
+                        <td style={{ padding: "0.75rem 0.5rem", color: "var(--dg-muted)", fontSize: "0.85rem" }}>
                           {u.last_used_at ? new Date(u.last_used_at).toLocaleDateString() : "N/A"}
                         </td>
                       </tr>
@@ -539,12 +539,12 @@ export default function AdminDashboard() {
               )}
             </div>
 
-            <div style={{ padding: "1rem 1.5rem", borderTop: "1px solid #334155", display: "flex", justifyContent: "flex-end" }}>
+            <div style={{ padding: "1rem 1.5rem", borderTop: "1px solid var(--dg-line)", display: "flex", justifyContent: "flex-end" }}>
               <button
                 onClick={closeDrilldown}
                 style={{
-                  background: "#334155",
-                  color: "#f8fafc",
+                  background: "var(--dg-panel-raised)",
+                  color: "var(--dg-text)",
                   border: "none",
                   padding: "8px 16px",
                   borderRadius: "6px",
@@ -565,10 +565,10 @@ function StatCard({ title, value, icon, highlightDanger }) {
   return (
     <div
       style={{
-        background: "#1e293b",
+        background: "var(--dg-panel)",
         padding: "1.25rem",
         borderRadius: "12px",
-        border: highlightDanger ? "1px solid #ef4444" : "1px solid #334155",
+        border: highlightDanger ? "1px solid #f0968a" : "1px solid var(--dg-line)",
         display: "flex",
         flexDirection: "column",
         gap: "0.5rem"
@@ -576,11 +576,9 @@ function StatCard({ title, value, icon, highlightDanger }) {
     >
       <div
         style={{
-          color: highlightDanger ? "#fca5a5" : "#94a3b8",
+          color: highlightDanger ? "#f5bdb4" : "var(--dg-muted)",
           fontSize: "0.85rem",
           fontWeight: "600",
-          textTransform: "uppercase",
-          letterSpacing: "0.05em",
           display: "flex",
           alignItems: "center",
           gap: "6px"
@@ -589,7 +587,7 @@ function StatCard({ title, value, icon, highlightDanger }) {
         {icon && <span style={{ width: "1.2em", height: "1.2em" }}>{icon}</span>}
         {title}
       </div>
-      <div style={{ color: highlightDanger ? "#ef4444" : "#f8fafc", fontSize: "2rem", fontWeight: "700" }}>
+      <div style={{ color: highlightDanger ? "#f0968a" : "var(--dg-text)", fontSize: "2rem", fontWeight: "700" }}>
         {value?.toLocaleString() || "0"}
       </div>
     </div>

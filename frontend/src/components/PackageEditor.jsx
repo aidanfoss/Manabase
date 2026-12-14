@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { MagnifyingGlassIcon } from "@heroicons/react/24/solid";
+import { MagnifyingGlassIcon, PlusIcon, XMarkIcon } from "@heroicons/react/24/solid";
 
 
 
@@ -154,8 +154,8 @@ export default function PackageEditor({ package: pkg, onClose, onApply, onSave }
             <p>{filteredCards.length} cards • {hasUnsavedChanges ? "Unsaved changes" : "Saved"}</p>
           </div>
         </div>
-        <button className="btn-close" onClick={onClose}>
-          ×
+        <button className="btn-close" onClick={onClose} aria-label="Close editor">
+          <XMarkIcon />
         </button>
       </div>
 
@@ -170,7 +170,7 @@ export default function PackageEditor({ package: pkg, onClose, onApply, onSave }
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
-            <button type="submit"><MagnifyingGlassIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /></button>
+            <button type="submit" aria-label="Search cards"><MagnifyingGlassIcon /></button>
           </form>
 
           <div className="pm-grid">
@@ -190,7 +190,7 @@ export default function PackageEditor({ package: pkg, onClose, onApply, onSave }
                   }
                   alt={card.name}
                 />
-                <div className="pm-add">+</div>
+                <div className="pm-add"><PlusIcon /></div>
               </div>
             ))}
           </div>
@@ -208,8 +208,8 @@ export default function PackageEditor({ package: pkg, onClose, onApply, onSave }
               value={packageSearch}
               onChange={(e) => setPackageSearch(e.target.value)}
             />
-            <button type="button" disabled>
-              <MagnifyingGlassIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} />
+            <button type="button" disabled aria-label="Filter cards">
+              <MagnifyingGlassIcon />
             </button>
           </form>
 
@@ -230,7 +230,7 @@ export default function PackageEditor({ package: pkg, onClose, onApply, onSave }
                   }
                   alt={card.name}
                 />
-                <div className="pm-remove">×</div>
+                <div className="pm-remove"><XMarkIcon /></div>
               </div>
             ))}
           </div>
@@ -256,7 +256,7 @@ export default function PackageEditor({ package: pkg, onClose, onApply, onSave }
                 <span className="stat-value">You</span>
               </div>
             )}
-            <div className="stat-item" style={{ marginLeft: '1rem' }}>
+            <div className="stat-item">
               <span className="stat-label">Visibility:</span>
               <select
                 className="package-visibility-select"
@@ -264,14 +264,6 @@ export default function PackageEditor({ package: pkg, onClose, onApply, onSave }
                 onChange={(e) => {
                   setCurrentPackage({ ...currentPackage, visibility: e.target.value });
                   setHasUnsavedChanges(true);
-                }}
-                style={{
-                  background: '#1f2937',
-                  color: '#f8fafc',
-                  border: '1px solid #374151',
-                  borderRadius: '6px',
-                  padding: '0.25rem 0.5rem',
-                  fontSize: '0.9rem'
                 }}
               >
                 <option value="me">Me</option>

@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { ArrowPathIcon, DocumentArrowDownIcon, CheckCircleIcon } from "@heroicons/react/24/solid";
+import { ArrowLeftIcon, ArrowPathIcon, DocumentArrowDownIcon, CheckCircleIcon } from "@heroicons/react/24/solid";
 
 import { useAuth } from "../context/AuthContext";
 import { api } from "../api/client";
 
 import "../styles.css";
+import "../styles/deck-hub.css";
 
 const MAPPING_OPTIONS = [
   { value: "wishlist", label: "Add to Wishlist (need proxy OR real)" },
@@ -301,303 +302,244 @@ export default function DeckImporter({ initialDeck = null, onBack }) {
     }
   };
 
+  const platformName = platform === "moxfield" ? "Moxfield" : "Archidekt";
+
   return (
-    <div className="main-content" style={{ padding: '2rem' }}>
-      <div className="section-header" style={{ marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <button onClick={onBack} style={{ padding: '0.5rem 1rem', background: '#333', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-          ← Back to Hub
-        </button>
-        <div>
-          <h2>Deck Sync Importer</h2>
-          <p style={{ color: '#888', marginTop: '0.2rem' }}>
-            Import a deck from Archidekt or Moxfield and map custom tags to your Manabase collection lists.
-          </p>
+    <div className="deck-hub deck-importer">
+      <header className="dg proxy-hero">
+        <div className="proxy-hero-inner">
+          <button type="button" onClick={onBack} className="dg-btn deck-back-btn">
+            <ArrowLeftIcon className="deck-btn-icon" /> Back to Hub
+          </button>
+          <h1>{initialDeck ? "Deck settings" : "Import a deck"}</h1>
+          <p>Choose which of your Archidekt or Moxfield tags go to which Manabase list.</p>
         </div>
-      </div>
+      </header>
 
-      {/* Platform Selector Tabs */}
-      <div className="subtabs-segmented">
-        <button
-          className={`subtab-btn ${platform === "archidekt" ? "active" : ""}`}
-          onClick={() => { setPlatform("archidekt"); setDeckInfo(null); }}
-        >
-          Archidekt
-        </button>
-        <button
-          className={`subtab-btn ${platform === "moxfield" ? "active" : ""}`}
-          onClick={() => { setPlatform("moxfield"); setDeckInfo(null); }}
-        >
-          Moxfield
-        </button>
-      </div>
+      <div className="deck-hub-body">
+        {/* Platform Selector Tabs */}
+        <div className="subtabs-segmented">
+          <button
+            type="button"
+            aria-pressed={platform === "archidekt"}
+            className={`subtab-btn ${platform === "archidekt" ? "active" : ""}`}
+            onClick={() => { setPlatform("archidekt"); setDeckInfo(null); }}
+          >
+            Archidekt
+          </button>
+          <button
+            type="button"
+            aria-pressed={platform === "moxfield"}
+            className={`subtab-btn ${platform === "moxfield" ? "active" : ""}`}
+            onClick={() => { setPlatform("moxfield"); setDeckInfo(null); }}
+          >
+            Moxfield
+          </button>
+        </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
-        
-        {/* Left Column: Deck Import */}
-        <div style={{ background: '#1c1c1c', padding: '1.5rem', borderRadius: '8px', border: '1px solid #333' }}>
-          <h3>Import a {platform === 'moxfield' ? 'Moxfield' : 'Archidekt'} Deck</h3>
-          <p style={{ color: '#888', marginBottom: '1rem', fontSize: '0.9rem' }}>
-            Enter a {platform === 'moxfield' ? 'Moxfield' : 'Archidekt'} Deck ID or paste URL to preview cards and categories.
-          </p>
-          
-          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-            <input 
-              type="text" 
-              placeholder={platform === 'moxfield' ? "e.g. oEWXWHM5eEGMmopExLWRCA or moxfield.com/decks/..." : "e.g. 21190823 or archidekt.com/decks/..."} 
-              value={deckId}
-              onChange={handleInputChange}
-              style={{ flex: 1, padding: '0.5rem', background: '#2c2c2c', color: 'white', border: '1px solid #444', borderRadius: '4px' }}
-            />
-            <button 
-              onClick={handlePreview} 
-              disabled={loading || !deckId}
-              style={{ padding: '0.5rem 1rem', background: platform === 'moxfield' ? '#10b981' : '#3b82f6', color: 'white', border: 'none', borderRadius: '4px', cursor: loading ? 'not-allowed' : 'pointer' }}
-            >
-              {loading && !deckInfo ? "Loading..." : "Preview"}
-            </button>
-          </div>
-          
-          {error && <div style={{ color: '#ef4444', marginBottom: '1rem' }}>{error}</div>}
+        <div className="deck-importer-columns">
+          {/* Left Column: Deck Import */}
+          <section className="deck-panel">
+            <h2>Import from {platformName}</h2>
+            <p>Paste the deck URL or enter its ID to preview cards and categories.</p>
 
-          {deckInfo && (
-            <div style={{ marginTop: '1.5rem', padding: '1rem', background: '#2a2a2a', borderRadius: '4px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <h4 style={{ color: platform === 'moxfield' ? '#34d399' : '#60a5fa', margin: 0 }}>{deckInfo.name}</h4>
-                <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '4px', background: platform === 'moxfield' ? '#065f46' : '#1e3a8a', color: 'white' }}>
-                  {platform === 'moxfield' ? 'Moxfield' : 'Archidekt'}
-                </span>
-              </div>
-              <p style={{ fontSize: '0.9rem', color: '#aaa', margin: 0, lineHeight: 1.6 }}>
-                {deckInfo.commander && <>Commander: <strong>{deckInfo.commander}</strong><br/></>}
-                Total card entries: <strong style={{ color: '#f8fafc' }}>{cardStats.total}</strong>
-                <br/>
-                Active deck cards: <strong style={{ color: '#60a5fa' }}>{cardStats.active}</strong>
-                {cardStats.excluded > 0 && (
-                  <span style={{ color: '#93c5fd', marginLeft: '6px', fontSize: '0.85rem' }}>
-                    ({cardStats.excluded} excluded: {excludeSideboard && cardStats.sideboard > 0 ? `${cardStats.sideboard} sideboard` : ''}{excludeSideboard && cardStats.sideboard > 0 && excludeMaybeboard && cardStats.maybeboard > 0 ? ', ' : ''}{excludeMaybeboard && cardStats.maybeboard > 0 ? `${cardStats.maybeboard} maybe/cut` : ''})
-                  </span>
-                )}
-                <br/>
-                Found <strong>{uniqueTags.length}</strong> {platform === 'archidekt' ? 'corner color tags' : 'unique tags'}.
-              </p>
+            <div className="deck-importer-lookup">
+              <input
+                type="text"
+                aria-label={`${platformName} deck ID or URL`}
+                placeholder={platform === 'moxfield' ? "e.g. oEWXWHM5eEGMmopExLWRCA or moxfield.com/decks/..." : "e.g. 21190823 or archidekt.com/decks/..."}
+                value={deckId}
+                onChange={handleInputChange}
+                className="deck-field"
+              />
+              <button
+                type="button"
+                onClick={handlePreview}
+                disabled={loading || !deckId}
+                className={`deck-btn ${deckInfo ? '' : 'primary'}`}
+              >
+                {loading && !deckInfo ? "Loading..." : "Preview"}
+              </button>
             </div>
-          )}
 
-          {deckInfo && (
-            <div style={{ marginTop: '1.5rem', padding: '1.5rem', background: '#2a2a2a', borderRadius: '4px', border: '1px solid #333' }}>
-              <h3 style={{ marginBottom: '1rem' }}>Deck Options</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <label style={{ color: '#e5e5e5' }}>Privacy</label>
+            {error && <div className="deck-importer-error" role="alert">{error}</div>}
+
+            {deckInfo && (
+              <div className="deck-subpanel">
+                <div className="deck-title-row">
+                  <h3>{deckInfo.name}</h3>
+                  <span className="deck-platform-pill">{platformName}</span>
+                </div>
+                <p>
+                  {deckInfo.commander && <>Commander: <strong>{deckInfo.commander}</strong><br/></>}
+                  Total card entries: <strong>{cardStats.total}</strong>
+                  <br/>
+                  Active deck cards: <strong>{cardStats.active}</strong>
+                  {cardStats.excluded > 0 && (
+                    <span>
+                      {' '}({cardStats.excluded} excluded: {excludeSideboard && cardStats.sideboard > 0 ? `${cardStats.sideboard} sideboard` : ''}{excludeSideboard && cardStats.sideboard > 0 && excludeMaybeboard && cardStats.maybeboard > 0 ? ', ' : ''}{excludeMaybeboard && cardStats.maybeboard > 0 ? `${cardStats.maybeboard} maybe/cut` : ''})
+                    </span>
+                  )}
+                  <br/>
+                  Found <strong>{uniqueTags.length}</strong> {platform === 'archidekt' ? 'corner color tags' : 'unique tags'}.
+                </p>
+              </div>
+            )}
+
+            {deckInfo && (
+              <div className="deck-subpanel">
+                <h3>Deck Options</h3>
+                <div className="deck-option-row">
+                  <label htmlFor="deck-option-privacy">Privacy</label>
                   <select
+                    id="deck-option-privacy"
                     value={isPublic ? "public" : "private"}
                     onChange={e => setIsPublic(e.target.value === "public")}
-                    style={{ padding: '0.4rem', background: '#111', color: 'white', border: '1px solid #444', borderRadius: '4px' }}
+                    className="deck-field"
                   >
                     <option value="private">Private</option>
                     <option value="public">Public (Future Feature)</option>
                   </select>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <label style={{ color: '#e5e5e5' }}>Status</label>
+                <div className="deck-option-row">
+                  <label htmlFor="deck-option-status">Status</label>
                   <select
+                    id="deck-option-status"
                     value={status}
                     onChange={e => setStatus(e.target.value)}
-                    style={{ padding: '0.4rem', background: '#111', color: 'white', border: '1px solid #444', borderRadius: '4px' }}
+                    className="deck-field"
                   >
                     <option value="active">Active</option>
                     <option value="disabled">Disabled (No Sync)</option>
                     <option value="archived">Archived (Hidden)</option>
                   </select>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '0.25rem' }}>
-                  <div>
-                    <label style={{ color: '#e5e5e5', display: 'block', fontWeight: '600', fontSize: '0.9rem' }}>
-                      Active Deck Filtering
-                    </label>
-                    <span style={{ color: '#888', fontSize: '0.78rem' }}>
-                      Controls which cards are tracked in the active deck for Deck Updater and Land Suggester. Corner tags still apply to Wishlist/Collection sync regardless.
-                    </span>
-                  </div>
 
-                  {/* Toggle 1: Sideboard */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#222', padding: '0.6rem 0.8rem', borderRadius: '6px', border: '1px solid #333' }}>
-                    <div>
-                      <div style={{ color: '#e5e5e5', fontWeight: '500', fontSize: '0.85rem' }}>Exclude Sideboard</div>
-                      <span style={{ color: '#888', fontSize: '0.75rem' }}>
-                        {cardStats.sideboard} card{cardStats.sideboard === 1 ? '' : 's'} in sideboard
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setExcludeSideboard(!excludeSideboard)}
-                      style={{
-                        padding: '0.35rem 0.75rem',
-                        background: excludeSideboard ? 'rgba(59, 130, 246, 0.2)' : '#1a1a1a',
-                        color: excludeSideboard ? '#60a5fa' : '#888',
-                        border: `1px solid ${excludeSideboard ? '#3b82f6' : '#444'}`,
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        fontWeight: '600',
-                        fontSize: '0.8rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px'
-                      }}
-                    >
-                      <CheckCircleIcon style={{ width: '1.1em', height: '1.1em', opacity: excludeSideboard ? 1 : 0.3 }} />
-                      {excludeSideboard ? 'Excluded' : 'Included'}
-                    </button>
-                  </div>
-
-                  {/* Toggle 2: Maybeboard & Cut Cards */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#222', padding: '0.6rem 0.8rem', borderRadius: '6px', border: '1px solid #333' }}>
-                    <div>
-                      <div style={{ color: '#e5e5e5', fontWeight: '500', fontSize: '0.85rem' }}>Exclude Maybeboard & Cut Cards</div>
-                      <span style={{ color: '#888', fontSize: '0.75rem' }}>
-                        {cardStats.maybeboard} card{cardStats.maybeboard === 1 ? '' : 's'} in maybeboard / cut categories
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setExcludeMaybeboard(!excludeMaybeboard)}
-                      style={{
-                        padding: '0.35rem 0.75rem',
-                        background: excludeMaybeboard ? 'rgba(59, 130, 246, 0.2)' : '#1a1a1a',
-                        color: excludeMaybeboard ? '#60a5fa' : '#888',
-                        border: `1px solid ${excludeMaybeboard ? '#3b82f6' : '#444'}`,
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        fontWeight: '600',
-                        fontSize: '0.8rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px'
-                      }}
-                    >
-                      <CheckCircleIcon style={{ width: '1.1em', height: '1.1em', opacity: excludeMaybeboard ? 1 : 0.3 }} />
-                      {excludeMaybeboard ? 'Excluded' : 'Included'}
-                    </button>
-                  </div>
+                <div>
+                  <h4>Active Deck Filtering</h4>
+                  <small>
+                    Controls which cards are tracked in the active deck for Deck Updater and Land Suggester. Corner tags still apply to Wishlist/Collection sync regardless.
+                  </small>
                 </div>
-                <button
-                  onClick={handleSaveOptions}
-                  disabled={optionsSaving}
-                  style={{ marginTop: '0.5rem', padding: '0.5rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '4px', cursor: optionsSaving ? 'not-allowed' : 'pointer' }}
-                >
+
+                <div className="deck-option-row">
+                  <div>
+                    <div>Exclude Sideboard</div>
+                    <small>{cardStats.sideboard} card{cardStats.sideboard === 1 ? '' : 's'} in sideboard</small>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setExcludeSideboard(!excludeSideboard)}
+                    className={`deck-btn toggle ${excludeSideboard ? 'on' : ''}`}
+                  >
+                    <CheckCircleIcon className="deck-btn-icon" />
+                    {excludeSideboard ? 'Excluded' : 'Included'}
+                  </button>
+                </div>
+
+                <div className="deck-option-row">
+                  <div>
+                    <div>Exclude Maybeboard & Cut Cards</div>
+                    <small>{cardStats.maybeboard} card{cardStats.maybeboard === 1 ? '' : 's'} in maybeboard / cut categories</small>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setExcludeMaybeboard(!excludeMaybeboard)}
+                    className={`deck-btn toggle ${excludeMaybeboard ? 'on' : ''}`}
+                  >
+                    <CheckCircleIcon className="deck-btn-icon" />
+                    {excludeMaybeboard ? 'Excluded' : 'Included'}
+                  </button>
+                </div>
+
+                <button type="button" onClick={handleSaveOptions} disabled={optionsSaving} className="deck-btn">
                   {optionsSaving ? "Saving..." : "Save Options"}
                 </button>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </section>
 
-        {/* Right Column: Tag Mappings */}
-        <div style={{ background: '#1c1c1c', padding: '1.5rem', borderRadius: '8px', border: '1px solid #333' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h3>Tag Mappings ({platform === 'moxfield' ? 'Moxfield' : 'Archidekt'})</h3>
-            <button
-              onClick={handleSaveConfig}
-              style={{ padding: '0.4rem 0.8rem', background: '#2c2c2c', color: 'white', border: '1px solid #444', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}
-            >
-              <DocumentArrowDownIcon style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Save Defaults
-            </button>
-          </div>
-          <p style={{ color: '#888', marginBottom: '1rem', fontSize: '0.9rem' }}>
-            {platform === 'archidekt'
-              ? 'Map your Archidekt corner color tags (e.g. Have, Proxied) to Manabase collection lists. Tagged cards will be added even if in maybeboard or sideboard.'
-              : 'Map tags from your Moxfield deck to actions in Manabase.'}
-          </p>
-
-          {!deckInfo ? (
-            <div style={{ color: '#666', fontStyle: 'italic', padding: '1rem', textAlign: 'center' }}>
-              Preview a deck first to see its tags.
-            </div>
-          ) : uniqueTags.length === 0 ? (
-            <div style={{ color: '#666', fontStyle: 'italic', padding: '1rem', textAlign: 'center' }}>
-              No tags found in this deck. All cards will be ignored unless mapped.
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxHeight: '400px', overflowY: 'auto' }}>
-              {uniqueTags.map(tag => {
-                const isSide = platform === 'moxfield' && isSideboardCategory(tag);
-                const isMaybe = platform === 'moxfield' && isMaybeboardCategory(tag);
-                return (
-                  <div key={tag} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#252525', padding: '0.75rem', borderRadius: '4px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontWeight: 'bold', color: '#e5e5e5' }}>{tag}</span>
-                      {isSide && (
-                        <span style={{
-                          fontSize: '0.7rem',
-                          padding: '0.15rem 0.45rem',
-                          borderRadius: '4px',
-                          background: excludeSideboard ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255, 255, 255, 0.08)',
-                          color: excludeSideboard ? '#93c5fd' : '#888',
-                          border: `1px solid ${excludeSideboard ? 'rgba(59, 130, 246, 0.4)' : '#444'}`,
-                          fontWeight: 500
-                        }}>
-                          {excludeSideboard ? 'Sideboard (Excluded from Deck)' : 'Sideboard'}
-                        </span>
-                      )}
-                      {isMaybe && (
-                        <span style={{
-                          fontSize: '0.7rem',
-                          padding: '0.15rem 0.45rem',
-                          borderRadius: '4px',
-                          background: excludeMaybeboard ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255, 255, 255, 0.08)',
-                          color: excludeMaybeboard ? '#93c5fd' : '#888',
-                          border: `1px solid ${excludeMaybeboard ? 'rgba(59, 130, 246, 0.4)' : '#444'}`,
-                          fontWeight: 500
-                        }}>
-                          {excludeMaybeboard ? 'Maybeboard (Excluded from Deck)' : 'Maybeboard'}
-                        </span>
-                      )}
-                    </div>
-                    <select
-                      value={tagMappings[tag] || "ignore"}
-                      onChange={(e) => setTagMappings(prev => ({ ...prev, [tag]: e.target.value }))}
-                      style={{ padding: '0.4rem', background: '#111', color: 'white', border: '1px solid #444', borderRadius: '4px', minWidth: '150px' }}
-                    >
-                      {MAPPING_OPTIONS.map(opt => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {deckInfo && (
-            <div style={{ marginTop: '1.5rem', borderTop: '1px solid #333', paddingTop: '1.5rem' }}>
-              <button 
-                onClick={handleSync}
-                disabled={loading}
-                style={{ width: '100%', padding: '0.75rem', background: '#10b981', color: 'white', border: 'none', borderRadius: '4px', fontWeight: 'bold', cursor: loading ? 'not-allowed' : 'pointer' }}
-              >
-                {loading ? "Syncing..." : <><ArrowPathIcon style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Sync Deck to Manabase</>}
+          {/* Right Column: Tag Mappings */}
+          <section className="deck-panel">
+            <div className="deck-title-row">
+              <h2>Tag Mappings ({platformName})</h2>
+              <button type="button" onClick={handleSaveConfig} className="deck-btn">
+                <DocumentArrowDownIcon className="deck-btn-icon" /> Save Defaults
               </button>
             </div>
-          )}
+            <p>
+              {platform === 'archidekt'
+                ? 'Map your Archidekt corner color tags (e.g. Have, Proxied) to Manabase collection lists. Tagged cards will be added even if in maybeboard or sideboard.'
+                : 'Map tags from your Moxfield deck to actions in Manabase.'}
+            </p>
 
-          {syncStatus && (
-            <div style={{ marginTop: '1rem', padding: '1rem', borderRadius: '4px', background: syncStatus.success ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)', border: `1px solid ${syncStatus.success ? '#10b981' : '#ef4444'}` }}>
-              <h4 style={{ color: syncStatus.success ? '#10b981' : '#ef4444', marginBottom: '0.5rem' }}>
-                {syncStatus.success ? "Sync Complete!" : "Sync Failed"}
-              </h4>
-              <p style={{ fontSize: '0.9rem', color: '#ccc' }}>{syncStatus.message}</p>
-              
-              {syncStatus.stats && (
-                <ul style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: '#aaa', paddingLeft: '1.2rem' }}>
-                  <li>Cards Added/Moved: <strong style={{ color: '#10b981' }}>+{syncStatus.stats.added}</strong></li>
-                  <li>Cards Removed: <strong style={{ color: '#ef4444' }}>-{syncStatus.stats.removed}</strong></li>
-                  <li>Cards Ignored: <strong>{syncStatus.stats.ignored}</strong></li>
-                </ul>
-              )}
-            </div>
-          )}
+            {!deckInfo ? (
+              <p className="deck-importer-empty">Preview a deck first to see its tags.</p>
+            ) : uniqueTags.length === 0 ? (
+              <p className="deck-importer-empty">No tags found in this deck. All cards will be ignored unless mapped.</p>
+            ) : (
+              <div className="deck-tag-list">
+                {uniqueTags.map(tag => {
+                  const isSide = platform === 'moxfield' && isSideboardCategory(tag);
+                  const isMaybe = platform === 'moxfield' && isMaybeboardCategory(tag);
+                  return (
+                    <div key={tag} className="deck-option-row">
+                      <div>
+                        <strong>{tag}</strong>
+                        {isSide && (
+                          <span className={`deck-tag ${excludeSideboard ? 'gold' : ''}`}>
+                            {excludeSideboard ? 'Sideboard (Excluded from Deck)' : 'Sideboard'}
+                          </span>
+                        )}
+                        {isMaybe && (
+                          <span className={`deck-tag ${excludeMaybeboard ? 'gold' : ''}`}>
+                            {excludeMaybeboard ? 'Maybeboard (Excluded from Deck)' : 'Maybeboard'}
+                          </span>
+                        )}
+                      </div>
+                      <select
+                        aria-label={`List for ${tag}`}
+                        value={tagMappings[tag] || "ignore"}
+                        onChange={(e) => setTagMappings(prev => ({ ...prev, [tag]: e.target.value }))}
+                        className="deck-field"
+                      >
+                        {MAPPING_OPTIONS.map(opt => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {deckInfo && (
+              <button type="button" onClick={handleSync} disabled={loading} className="deck-btn primary">
+                {loading ? "Syncing..." : <><ArrowPathIcon className="deck-btn-icon" /> Sync Deck to Manabase</>}
+              </button>
+            )}
+
+            {syncStatus && (
+              <div className={`deck-sync-alert ${syncStatus.success ? 'success' : 'error'}`} role="status">
+                <div>
+                  <div className="deck-sync-alert-header">
+                    <h3>{syncStatus.success ? "Sync Complete!" : "Sync Failed"}</h3>
+                  </div>
+                  <p className="deck-sync-alert-msg">{syncStatus.message}</p>
+
+                  {syncStatus.stats && (
+                    <div className="deck-sync-stats">
+                      <span className="added">Cards Added/Moved: <strong>+{syncStatus.stats.added}</strong></span>
+                      <span className="removed">Cards Removed: <strong>-{syncStatus.stats.removed}</strong></span>
+                      <span>Cards Ignored: <strong>{syncStatus.stats.ignored}</strong></span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
         </div>
       </div>
     </div>

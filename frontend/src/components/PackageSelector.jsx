@@ -1,4 +1,5 @@
 ﻿import React, { useState, useEffect } from "react";
+import { ChevronDownIcon } from "@heroicons/react/24/solid";
 import { api } from "../api/client";
 
 export default function PackageSelector({ selectedPackages = [], onChange, disabled = false, compact = false }) {
@@ -45,28 +46,11 @@ export default function PackageSelector({ selectedPackages = [], onChange, disab
     // Compact card-based view for sidebar
     return (
       <div className="package-selector-compact">
-        <h3
-          className="dropdown-header"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            cursor: "pointer",
-            userSelect: "none",
-            marginBottom: "0.5rem"
-          }}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <span>Packages</span>
-          <span
-            style={{
-              fontSize: "0.8em",
-              transform: open ? "rotate(0deg)" : "rotate(-90deg)",
-              transition: "transform 0.2s ease",
-            }}
-          >
-            ▼
-          </span>
+        <h3 className="dropdown-header">
+          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+            <span>Packages</span>
+            <ChevronDownIcon aria-hidden="true" />
+          </button>
         </h3>
 
         {open && (

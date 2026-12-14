@@ -4,7 +4,6 @@ import {
   CheckCircleIcon,
   ArrowPathIcon,
   WrenchScrewdriverIcon,
-  ArrowsRightLeftIcon,
   PaintBrushIcon,
   SparklesIcon,
   PrinterIcon,
@@ -15,15 +14,13 @@ import {
   DocumentArrowDownIcon,
   TrashIcon,
   DocumentTextIcon,
-  PhotoIcon,
-  InformationCircleIcon,
   HandRaisedIcon,
   ChevronDownIcon
 } from "@heroicons/react/24/solid";
 
 import { useWishlist } from "../../context/WishlistProvider";
 import ProxyArtSettings from "../ProxyArtSettings";
-import { getCardImageUrl } from "../../utils/WishlistHelpers";
+import ProxyRows from "./ProxyRows";
 
 const ProxyDropdown = ({ id, isOpen, toggleOpen, triggerLabel, triggerIcon: TriggerIcon, children, disabled }) => {
   const containerRef = useRef(null);
@@ -80,7 +77,13 @@ export default function ListManager({...props}) {
 
   const toggleOpen = (id) => setIsOpen(id);
 
-  // ... rest of the code ...
+  const unitCost = props.mpcUnitCost ?? 0.25;
+  const copyCount = activeList.reduce((sum, c) => sum + c.quantity, 0);
+  const openOrderReview = () => {
+    props.setConfirmTargetScope("personal");
+    props.setConfirmChecked(false);
+    props.setShowConfirmModal(true);
+  };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
@@ -106,7 +109,7 @@ export default function ListManager({...props}) {
         >
           <PaintBrushIcon className="inline-icon" /> Art Selections
           <span className="subtab-badge">{(props.userProxyArts || []).length}</span>
-          {props.missingArtsCount > 0 && <span style={{ marginLeft: '4px', background: '#ef4444', color: 'white', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold' }}>{props.missingArtsCount} missing</span>}
+          {props.missingArtsCount > 0 && <span style={{ marginLeft: '4px', background: '#f0968a', color: 'var(--dg-ink)', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold' }}>{props.missingArtsCount} missing</span>}
         </button>
         <button
           className="subtab-btn"
@@ -116,12 +119,6 @@ export default function ListManager({...props}) {
         </button>
         <button
           className="subtab-btn"
-          style={{
-            background: "linear-gradient(135deg, rgba(236, 72, 153, 0.15), rgba(99, 102, 241, 0.15))",
-            border: "1px solid rgba(236, 72, 153, 0.4)",
-            color: "#f472b6",
-            fontWeight: "700"
-          }}
           onClick={() => {
             props.setDrawerCardName("");
             props.setDrawerCardList(wishlist);
@@ -129,7 +126,7 @@ export default function ListManager({...props}) {
           }}
           title="Compare LotusVault local store stock vs ManaPool live cart shipping estimates"
         >
-          <SparklesIcon className="inline-icon" /> Retail Deals & Live Shipping <BoltIcon className="inline-icon" />
+          <SparklesIcon className="inline-icon" /> Retail Deals & Live Shipping
         </button>
       </div>
 
@@ -174,15 +171,13 @@ export default function ListManager({...props}) {
                 <div className="summary-stat-card">
                   <span className="label">Total Quantity</span>
                   <span className="val">
-                    {activeList.reduce((sum, c) => sum + c.quantity, 0)}
+                    {copyCount}
                   </span>
                 </div>
                 <div className="summary-stat-card">
                   <span className="label">Est. Cost</span>
                   <span className="val">
-                    ${(
-                      activeList.reduce((sum, c) => sum + c.quantity, 0) * 0.25
-                    ).toFixed(2)}
+                    ${(copyCount * unitCost).toFixed(2)}
                   </span>
                 </div>
               </div>
@@ -221,7 +216,7 @@ export default function ListManager({...props}) {
                   triggerIcon={TagIcon}
                   disabled={activeList.length === 0}
                 >
-                  <button className="proxy-dropdown-item" style={{ color: "#34d399" }} onClick={() => {props.setConfirmTargetScope("personal"); props.setConfirmChecked(false); props.setShowConfirmModal(true);}}><CheckCircleIcon className="dropdown-item-icon" /> <span className="dropdown-item-title" style={{ color: "#34d399" }}>Confirm Order</span></button>
+                  <button className="proxy-dropdown-item" style={{ color: "#8fd3a5" }} onClick={openOrderReview}><CheckCircleIcon className="dropdown-item-icon" /> <span className="dropdown-item-title" style={{ color: "#8fd3a5" }}>Confirm Order</span></button>
                   <button className="proxy-dropdown-item" onClick={() => props.setShowCheapModal(true)}><TagIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Remove Cheap</span></button>
                   <div className="proxy-dropdown-divider" />
                   <button className="proxy-dropdown-item danger" onClick={props.handleClearAll}><TrashIcon className="dropdown-item-icon" /> <span className="dropdown-item-title danger-text">Clear All</span></button>
@@ -230,12 +225,12 @@ export default function ListManager({...props}) {
           </div>
 
           {/* Retail Provider Toggles Bar */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", background: "rgba(15,23,42,0.7)", padding: "0.6rem 1rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.08)", marginBottom: "0.75rem", flexWrap: "wrap" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "1.25rem" }}>
-                <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", background: "var(--dg-panel)", padding: "0.6rem 1rem", borderRadius: "10px", border: "1px solid var(--dg-line)", marginBottom: "0.75rem", flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem 1.25rem", flexWrap: "wrap" }}>
+                <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "var(--dg-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                   Retail Providers:
                 </span>
-                <label style={{ fontSize: "0.85rem", color: "#f472b6", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
+                <label style={{ fontSize: "0.85rem", color: "var(--dg-text)", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
                   <input
                     type="checkbox"
                     checked={props.showLotusColumn}
@@ -243,7 +238,7 @@ export default function ListManager({...props}) {
                   />
                   <SparklesIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> LotusVault
                 </label>
-                <label style={{ fontSize: "0.85rem", color: "#818cf8", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
+                <label style={{ fontSize: "0.85rem", color: "var(--dg-text)", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
                   <input
                     type="checkbox"
                     checked={props.showManaPoolColumn}
@@ -253,24 +248,24 @@ export default function ListManager({...props}) {
                 </label>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginLeft: "auto" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
                 <button
                   className="proxy-btn"
-                  style={{ background: "rgba(99,102,241,0.2)", borderColor: "rgba(99,102,241,0.4)", color: "#818cf8", padding: "0.4rem 0.85rem", fontSize: "0.8rem", fontWeight: "700" }}
+                  style={{ padding: "0.4rem 0.85rem", fontSize: "0.8rem", fontWeight: "700" }}
                   onClick={props.handleBuyCheapCardsOnManaPool}
                   disabled={wishlist.length === 0 || cheapCardsList.length === 0}
-                  title="Export cheap cards ( threshold) directly into ManaPool cart"
+                  title="Send cards under your cheap price limit to a ManaPool cart"
                 >
                   <BoltIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Buy Cheap Cards ({cheapCardsList.length})
                 </button>
 
                 <button
                   className="proxy-btn"
-                  style={{ background: "rgba(225,29,72,0.15)", borderColor: "rgba(225,29,72,0.3)", color: "#fb7185", padding: "0.4rem 0.85rem", fontSize: "0.8rem" }}
+                  style={{ background: "transparent", borderColor: "rgba(240, 150, 138, 0.5)", color: "#f0968a", padding: "0.4rem 0.85rem", fontSize: "0.8rem" }}
                   onClick={() => props.setShowCheapModal(true)}
                   disabled={wishlist.length === 0}
                 >
-                  <SparklesIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Purge Cheap Cards
+                  <TrashIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Purge Cheap Cards
                 </button>
               </div>
             </div>
@@ -281,132 +276,13 @@ export default function ListManager({...props}) {
                 This list is empty. Search cards above to add them.
               </div>
             ) : (
-              <div className="csv-table-wrapper">
-                <table className="csv-table">
-                  <thead>
-                    <tr>
-                      <th className="col-qty">Quantity</th>
-                      <th className="col-name">Card Name</th>
-                      {props.showLotusColumn && <th className="col-lotus" style={{ background: "rgba(236,72,153,0.1)", color: "#f472b6" }}><SparklesIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> LotusVault</th>}
-                      {props.showManaPoolColumn && <th className="col-manapool" style={{ background: "rgba(99,102,241,0.1)", color: "#818cf8" }}><BoltIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> ManaPool</th>}
-                      <th className="col-actions">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {activeList.map((c) => {
-                      const cardMeta = props.printsCache[c.card_name];
-                      const rData = props.retailPrices[c.card_name];
-                      const thumbUrl = getCardImageUrl(c, cardMeta);
-
-                      return (
-                        <tr key={c.id}>
-                          <td className="col-qty">
-                            <div className="qty-picker-compact">
-                              <button onClick={() => props.updateCardDetails(c, { quantity: Math.max(1, c.quantity - 1) })}>-</button>
-                              <span>{c.quantity}</span>
-                              <button onClick={() => props.updateCardDetails(c, { quantity: c.quantity + 1 })}>+</button>
-                            </div>
-                          </td>
-                          <td className="col-name font-bold">
-                            <div
-                              className="proxy-card-cell"
-                              onMouseEnter={(e) => {
-                                props.setHoveredCard(c);
-                                props.setHoverPosition({ x: e.clientX + 16, y: e.clientY - 120 });
-                              }}
-                              onMouseMove={(e) => {
-                                props.setHoverPosition({ x: e.clientX + 16, y: e.clientY - 120 });
-                              }}
-                              onMouseLeave={() => props.setHoveredCard(null)}
-                              onClick={() => props.setModalCard(c)}
-                              style={{ cursor: "pointer" }}
-                            >
-                              {thumbUrl ? (
-                                <img src={thumbUrl} alt={c.card_name} className="proxy-card-thumb" loading="lazy" />
-                              ) : (
-                                <div className="proxy-card-thumb-placeholder">
-                                  <PhotoIcon style={{ width: "16px", height: "16px", color: "#64748b" }} />
-                                </div>
-                              )}
-                              <div className="proxy-card-info">
-                                <span className="proxy-card-name-text">{c.card_name}</span>
-                                {cardMeta?.type_line && (
-                                  <span className="proxy-card-type-subtext">{cardMeta.type_line}</span>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-
-                          {props.showLotusColumn && (
-                            <td className="col-lotus" style={{ textAlign: "center" }}>
-                              {rData?.lotusInStock ? (
-                                <span style={{ color: "#34d399", fontWeight: "700" }}>
-                                  ${rData.lotusPrice !== null && rData.lotusPrice !== undefined && !isNaN(Number(rData.lotusPrice)) ? Number(rData.lotusPrice).toFixed(2) : "0.00"}
-                                </span>
-                              ) : rData ? (
-                                <span style={{ color: "#f87171", fontSize: "0.75rem" }}>Out of Stock</span>
-                              ) : (
-                                <span style={{ color: "#64748b", fontSize: "0.75rem" }}>{props.loadingRetail ? "..." : "--"}</span>
-                              )}
-                            </td>
-                          )}
-
-                          {props.showManaPoolColumn && (
-                            <td className="col-manapool" style={{ textAlign: "center" }}>
-                              {rData?.manaPrice !== null && rData?.manaPrice !== undefined ? (
-                                <span style={{ color: "#818cf8", fontWeight: "700" }}>
-                                  ${!isNaN(Number(rData.manaPrice)) ? Number(rData.manaPrice).toFixed(2) : "0.00"}
-                                </span>
-                              ) : (
-                                <span style={{ color: "#64748b", fontSize: "0.75rem" }}>{props.loadingRetail ? "..." : "--"}</span>
-                              )}
-                            </td>
-                          )}
-                          <td className="col-actions">
-                            <div className="table-actions-group">
-                              <button
-                                className="table-action-icon-btn retail"
-                                onClick={() => {
-                                  props.setDrawerCardName(c.card_name);
-                                  props.setDrawerCardList([]);
-                                  props.setShowMarketplaceDrawer(true);
-                                }}
-                                title="Retail Check (LotusVault & ManaPool)"
-                              >
-                                <SparklesIcon className="action-icon" />
-                              </button>
-                              <button
-                                className="table-action-icon-btn move"
-                                onClick={() => {
-                                  props.updateCardDetails(c, {}, c.list_type === "wishlist" ? "optional_proxies" : "proxy_wishlist")
-                                    .then(() => props.loadLists()); // Assumed loadLists passed in props, check WishlistHub if missing
-                                }}
-                                title={`Move to ${c.list_type === "wishlist" ? "Optional Proxies" : "Required Proxies"}`}
-                              >
-                                <ArrowsRightLeftIcon className="action-icon" />
-                              </button>
-                              <button
-                                className="table-action-icon-btn info"
-                                onClick={() => props.setModalCard(c)}
-                                title="Card Details & Visual Preview"
-                              >
-                                <InformationCircleIcon className="action-icon" />
-                              </button>
-                              <button
-                                className="table-action-icon-btn delete"
-                                onClick={() => props.deleteCard(c)}
-                                title="Remove Card"
-                              >
-                                <TrashIcon className="action-icon" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <>
+                <ProxyRows cards={activeList} {...props} />
+                <div className="dg dg-order">
+                  <p>{copyCount} {copyCount === 1 ? "proxy" : "proxies"} at ${unitCost.toFixed(2)} each, ${(copyCount * unitCost).toFixed(2)}</p>
+                  <button type="button" className="dg-btn copy" onClick={openOrderReview}>Review order</button>
+                </div>
+              </>
             )}
         </>
       )}

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { SparklesIcon, UserGroupIcon, UsersIcon } from "@heroicons/react/24/solid";
+import { ArchiveBoxIcon, UserGroupIcon, UsersIcon, XMarkIcon } from "@heroicons/react/24/solid";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import PackageEditor from "./PackageEditor";
 import { MoxfieldService } from "../services/moxfieldService";
+import "../styles/doppelgang.css";
 import "../styles/packageManager.css";
 
 export default function PackageManager({ onApplyPackage }) {
@@ -102,84 +103,90 @@ export default function PackageManager({ onApplyPackage }) {
 
   return (
     <div className="packages-screen">
-      <div className="packages-header">
-        <h1>Packages</h1>
-        <div className="packages-header-buttons">
+      <header className="proxy-hero dg">
+        <div className="proxy-hero-inner packages-header">
+          <div>
+            <h1>Custom packages</h1>
+            <p>Group cards you use together, then add the whole group to a build at once.</p>
+          </div>
+          <div className="packages-header-buttons">
+            <button
+              className="dg-btn"
+              onClick={() => setShowImportModal(true)}
+            >
+              Import from Moxfield
+            </button>
+            <button
+              className="dg-btn solid"
+              onClick={() => setShowCreateModal(true)}
+              disabled={!user}
+            >
+              Create New Package
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="packages-body">
+        <div className="tabs-header">
           <button
-            className="btn-secondary"
-            onClick={() => setShowImportModal(true)}
+            className={`tab-btn ${activeTab === "your" ? "active" : ""}`}
+            onClick={() => setActiveTab("your")}
           >
-            Import from Moxfield
+            <ArchiveBoxIcon className="inline-icon" /> Your Packages
+            {yourPackages.length > 0 && <span className="tab-badge">{yourPackages.length}</span>}
           </button>
           <button
-            className="btn-primary"
-            onClick={() => setShowCreateModal(true)}
-            disabled={!user}
+            className={`tab-btn ${activeTab === "playgroups" ? "active" : ""}`}
+            onClick={() => setActiveTab("playgroups")}
           >
-            Create New Package
+            <UserGroupIcon className="inline-icon" /> Playgroup Packages
+            {playgroupPackages.length > 0 && <span className="tab-badge">{playgroupPackages.length}</span>}
+          </button>
+          <button
+            className={`tab-btn ${activeTab === "users" ? "active" : ""}`}
+            onClick={() => setActiveTab("users")}
+          >
+            <UsersIcon className="inline-icon" /> Community Packages
+            {userPackages.length > 0 && <span className="tab-badge">{userPackages.length}</span>}
           </button>
         </div>
-      </div>
 
-      <div className="tabs-header">
-        <button
-          className={`tab-btn ${activeTab === "your" ? "active" : ""}`}
-          onClick={() => setActiveTab("your")}
-        >
-          <SparklesIcon className="inline-icon" /> Your Packages
-          {yourPackages.length > 0 && <span className="tab-badge">{yourPackages.length}</span>}
-        </button>
-        <button
-          className={`tab-btn ${activeTab === "playgroups" ? "active" : ""}`}
-          onClick={() => setActiveTab("playgroups")}
-        >
-          <UserGroupIcon className="inline-icon" /> Playgroup Packages
-          {playgroupPackages.length > 0 && <span className="tab-badge">{playgroupPackages.length}</span>}
-        </button>
-        <button
-          className={`tab-btn ${activeTab === "users" ? "active" : ""}`}
-          onClick={() => setActiveTab("users")}
-        >
-          <UsersIcon className="inline-icon" /> Community Packages
-          {userPackages.length > 0 && <span className="tab-badge">{userPackages.length}</span>}
-        </button>
-      </div>
-
-      <div className="packages-content">
-        {activeTab === "users" && (
-          <div className="packages-search-bar" style={{ marginBottom: "1rem" }}>
-            <input
-              type="text"
-              placeholder="Search by package or user name..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="package-search-input"
-              style={{ width: "100%", padding: "0.5rem", borderRadius: "4px", border: "1px solid #333", backgroundColor: "#1e1e1e", color: "white" }}
-            />
-          </div>
-        )}
-        {loading ? (
-          <div className="loading">Loading packages...</div>
-        ) : (
-          <div className="packages-grid">
-            {filteredPackages.map((pkg) => (
-              <PackageCard
-                key={pkg.id}
-                package={pkg}
-                onEdit={() => handleEditPackage(pkg)}
-                onDelete={user ? () => handleDeletePackage(pkg) : null}
-                onUpdatePackage={handleUpdatePackage}
+        <div className="packages-content">
+          {activeTab === "users" && (
+            <div className="packages-search-bar">
+              <input
+                type="text"
+                placeholder="Search by package or user name..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="package-search-input"
               />
-            ))}
-            {filteredPackages.length === 0 && (
-              <div className="empty-state">
-                {activeTab === "your" ? "You haven't created any packages yet." : 
-                 activeTab === "playgroups" ? "No playgroup packages available." : 
-                 "No packages found."}
-              </div>
-            )}
-          </div>
-        )}
+            </div>
+          )}
+          {loading ? (
+            <div className="loading">Loading packages...</div>
+          ) : (
+            <div className="packages-grid">
+              {filteredPackages.map((pkg) => (
+                <PackageCard
+                  key={pkg.id}
+                  package={pkg}
+                  onEdit={() => handleEditPackage(pkg)}
+                  onDelete={user ? () => handleDeletePackage(pkg) : null}
+                  onUpdatePackage={handleUpdatePackage}
+                />
+              ))}
+              {filteredPackages.length === 0 && (
+                <div className="empty-state">
+                  {activeTab === "your" ? "You haven't created any packages yet." : 
+                   activeTab === "playgroups" ? "No playgroup packages available." : 
+                   "No packages found."}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {showImportModal && (
@@ -292,8 +299,8 @@ function PackageCard({ package: pkg, onEdit, onDelete, onUpdatePackage }) {
           Select
         </button>
         {!pkg.isDefaultPackage && onDelete && (
-          <button className="btn-delete-small" onClick={onDelete}>
-            ×
+          <button className="btn-delete-small" onClick={onDelete} aria-label={`Delete ${pkg.name}`}>
+            <XMarkIcon />
           </button>
         )}
       </div>
@@ -347,7 +354,7 @@ function ImportModal({ onClose, onImport }) {
           </div>
 
           <div className="modal-actions">
-            <button type="button" onClick={onClose} disabled={loading}>
+            <button type="button" className="btn-secondary" onClick={onClose} disabled={loading}>
               Cancel
             </button>
             <button type="submit" disabled={loading || !url.trim()} className="btn-primary">
@@ -421,7 +428,7 @@ function CreatePackageModal({ onClose, onSave }) {
             </select>
           </div>
           <div className="modal-actions">
-            <button type="button" onClick={onClose}>Cancel</button>
+            <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
             <button type="submit" disabled={loading} className="btn-primary">
               {loading ? "Creating..." : "Create"}
             </button>

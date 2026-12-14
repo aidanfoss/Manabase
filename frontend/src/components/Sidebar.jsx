@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { LinkIcon, DocumentArrowDownIcon } from "@heroicons/react/24/solid";
+import { DocumentArrowDownIcon, XMarkIcon } from "@heroicons/react/24/solid";
 
 
 
@@ -16,6 +16,8 @@ export default function Sidebar({
   selected,
   toggle,
   collapsed,
+  setCollapsed,
+  closeRef,
   onShowManagePresets,
   onShowCreatePreset,
   onMouseLeave,
@@ -70,6 +72,13 @@ export default function Sidebar({
       className={`aside ${collapsed ? "hidden" : ""}`}
       onMouseLeave={onMouseLeave}
     >
+      <div className="aside-head">
+        <h2>Your choices</h2>
+        <button type="button" ref={closeRef} className="aside-close" onClick={() => setCollapsed(true)} aria-label="Close choices">
+          <XMarkIcon aria-hidden="true" />
+        </button>
+      </div>
+
       <div className="section">
         <ColorSelector selected={selected} toggle={toggle} />
       </div>
@@ -183,7 +192,7 @@ export default function Sidebar({
       {/* === Share Button === */}
       <div className="section" style={{ textAlign: "center" }}>
         <button
-          className="export-btn"
+          className="copy-btn small"
           onClick={copyShareLink}
           title="Copy share link"
           aria-label="Share"

@@ -1,18 +1,19 @@
 // src/components/TradelistManager.jsx
 import React, { useState, useEffect, useRef } from "react";
-import { MagnifyingGlassIcon, ExclamationTriangleIcon, XMarkIcon, HandRaisedIcon, BoltIcon, PrinterIcon, ArrowUpTrayIcon, InboxIcon, PencilIcon, BriefcaseIcon, StarIcon, GiftIcon, RocketLaunchIcon, CheckCircleIcon, NoSymbolIcon, ArrowPathIcon, ChartBarIcon, XCircleIcon, MinusCircleIcon, UserIcon, SparklesIcon, ChevronDownIcon, TagIcon, Cog6ToothIcon, ClockIcon, ChatBubbleLeftRightIcon } from "@heroicons/react/24/solid";
+import { MagnifyingGlassIcon, XMarkIcon, HandRaisedIcon, BoltIcon, PrinterIcon, ArrowUpTrayIcon, InboxIcon, PencilIcon, BriefcaseIcon, StarIcon, GiftIcon, RocketLaunchIcon, CheckCircleIcon, NoSymbolIcon, ChartBarIcon, UserIcon, ChevronDownIcon, TagIcon, Cog6ToothIcon, ClockIcon, ChatBubbleLeftRightIcon, RectangleStackIcon, ArrowLeftIcon, ArrowsRightLeftIcon, ChevronUpIcon, ExclamationTriangleIcon } from "@heroicons/react/24/solid";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useChat } from "../context/ChatContext";
 import { useToast } from "../context/ToastContext";
 import IouActions from "./chat/IouActions";
 import { formatIouAmount } from "../utils/iou";
-
-
-
-
-
 import { api } from "../api/client";
+import "../styles/doppelgang.css";
 import "../styles/tradelist.css";
+
+// Proxies can sit on the proxy list or be flagged inside the owned collection.
+const isProxyCard = (card) => Boolean(card?.is_proxy) || card?.list_type === "proxy";
+const edgeClass = (card) => (isProxyCard(card) ? "edge-copy" : "");
+const ProxyLabel = ({ card }) => (isProxyCard(card) ? <span className="trade-proxy-label">Proxy</span> : null);
 
 const getPrintVariantLabel = (p) => {
   const parts = [];
@@ -71,7 +72,7 @@ const getFinishVersionOptions = (cachedPrints, setCode) => {
         key: `${p.collector_number}:foil`,
         collector_number: p.collector_number,
         is_foil: true,
-        label: `${variantTag} - ✨ Foil${priceStr ? ` (${priceStr})` : ""}`,
+        label: `${variantTag} - Foil${priceStr ? ` (${priceStr})` : ""}`,
       });
     }
   });
@@ -712,7 +713,7 @@ export default function TradelistManager() {
 
   const handleExecuteTrade = async () => {
     if (offer.length === 0 && demand.length === 0) {
-      setTradeMessage("️ Cannot execute an empty trade!");
+      setTradeMessage("Cannot execute an empty trade.");
       return;
     }
     setExecutingTrade(true);
@@ -720,7 +721,7 @@ export default function TradelistManager() {
     try {
       const res = await api.executeTrade(activePartner.id, offer, demand);
       if (res.success) {
-        setTradeMessage(" Trade proposed successfully with fresh Scryfall prices!");
+        setTradeMessage("Trade proposed successfully with fresh Scryfall prices.");
         setOffer([]);
         setDemand([]);
         // Reload inventories
@@ -854,18 +855,22 @@ export default function TradelistManager() {
         const image = getCardImage(item.card_name, item.set_code);
         const itemPrice = getCardPrice(item);
         slots.push(
-          <div 
-            key={i} 
-            className={`arcane-slot filled ${item.is_foil ? "foil-rainbow" : ""}`}
+          <button
+            type="button"
+            key={i}
+            className={`arcane-slot filled ${edgeClass(item)} ${item.is_foil ? "foil-rainbow" : ""}`}
             onClick={() => onRemove(item)}
             onMouseEnter={() => setInspectedCard(item)}
+            onFocus={() => setInspectedCard(item)}
+            title={`Remove ${item.card_name}`}
           >
             <img src={image} alt={item.card_name} className="arcane-slot-img" />
-            <div className="arcane-slot-price-badge">
+            <span className="arcane-slot-price-badge">
               {formatPrice(itemPrice * item.quantity)}
-            </div>
-            <div className="arcane-slot-badge">x{item.quantity}</div>
-          </div>
+            </span>
+            <ProxyLabel card={item} />
+            <span className="arcane-slot-badge">x{item.quantity}</span>
+          </button>
         );
       } else {
         slots.push(
@@ -933,7 +938,14 @@ export default function TradelistManager() {
   });
 
   return (
-    <div className="collection-page-container arcane-theme">
+    <>
+    <header className="dg proxy-hero">
+      <div className="proxy-hero-inner trade-hero-inner">
+        <h1>Trade</h1>
+        <p>Swap cards with your playgroup and keep track of who owes what.</p>
+      </div>
+    </header>
+    <div className="collection-page-container trade-page">
       {/* Upper Navigation Tabs */}
       <div className="tabs-header">
         <button
@@ -969,7 +981,7 @@ export default function TradelistManager() {
         <>
           <div className="collection-header">
             <div>
-              <h1 className="collection-title"><HandRaisedIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Tradelist Manager</h1>
+              <h2 className="collection-title"><HandRaisedIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Tradelist Manager</h2>
               <p className="collection-subtitle">
                 Track cards you do not need for proxy orders but would like to trade.
                 {totalTradelistValue > 0 && (
@@ -979,12 +991,12 @@ export default function TradelistManager() {
             </div>
           </div>
 
-          <div style={{ marginBottom: "1rem" }}>
-            <details style={{ background: "rgba(30,41,59,0.5)", borderRadius: "8px", padding: "0.5rem 1rem", border: "1px solid rgba(255,255,255,0.1)" }}>
-              <summary style={{ cursor: "pointer", fontWeight: "bold", fontSize: "1.1rem" }}>
-                <PrinterIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} />️ Proxy Wishlist Drawer ({myWishlist.length} {totalWishlistValue > 0 ? `• Est. Total: ${formatPrice(totalWishlistValue)}` : ""})
+          <div>
+            <details className="trade-drawer">
+              <summary>
+                <PrinterIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Proxy Wishlist Drawer ({myWishlist.length}{totalWishlistValue > 0 ? ` • Est. Total: ${formatPrice(totalWishlistValue)}` : ""})
               </summary>
-              <div className="csv-table-wrapper" style={{ marginTop: "1rem" }}>
+              <div className="csv-table-wrapper">
                 {myWishlist.length === 0 ? (
                   <div className="table-empty">Your proxy wishlist is currently empty.</div>
                 ) : (
@@ -1036,7 +1048,7 @@ export default function TradelistManager() {
                                   <img src={thumbUrl} alt={card.card_name} className="proxy-card-thumb" loading="lazy" />
                                 ) : (
                                   <div className="proxy-card-thumb-placeholder">
-                                    <span style={{ fontSize: "10px", color: "#64748b" }}>🃏</span>
+                                    <RectangleStackIcon aria-hidden="true" />
                                   </div>
                                 )}
                                 <div className="proxy-card-info">
@@ -1060,7 +1072,6 @@ export default function TradelistManager() {
                                     });
                                   }}
                                   className="table-input set-select"
-                                  style={{ width: "100%", padding: "4px" }}
                                 >
                                   {uniqueSets.map((s) => (
                                     <option key={s.set_code} value={s.set_code}>
@@ -1085,7 +1096,6 @@ export default function TradelistManager() {
                                     });
                                   }}
                                   className="table-input finish-select"
-                                  style={{ width: "100%", padding: "4px" }}
                                 >
                                   {finishOptions.map((opt) => (
                                     <option key={opt.key} value={opt.key}>
@@ -1215,7 +1225,7 @@ export default function TradelistManager() {
                               <img src={thumbUrl} alt={card.card_name} className="proxy-card-thumb" loading="lazy" />
                             ) : (
                               <div className="proxy-card-thumb-placeholder">
-                                <span style={{ fontSize: "10px", color: "#64748b" }}>🃏</span>
+                                <RectangleStackIcon aria-hidden="true" />
                               </div>
                             )}
                             <div className="proxy-card-info">
@@ -1239,7 +1249,6 @@ export default function TradelistManager() {
                                 });
                               }}
                               className="table-input set-select"
-                              style={{ width: "100%", padding: "4px" }}
                             >
                               {uniqueSets.map((s) => (
                                 <option key={s.set_code} value={s.set_code}>
@@ -1264,7 +1273,6 @@ export default function TradelistManager() {
                                 });
                               }}
                               className="table-input finish-select"
-                              style={{ width: "100%", padding: "4px" }}
                             >
                               {finishOptions.map((opt) => (
                                 <option key={opt.key} value={opt.key}>
@@ -1309,13 +1317,14 @@ export default function TradelistManager() {
         </>
       ) : activeTab === "active" ? (
         /* ACTIVE TRADES HUB TAB */
-        <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+        <div className="active-trades">
           {/* Header & Filter Row */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
+          <div className="collection-header">
             <div>
-              <h1 className="collection-title"><BoltIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Active Trades</h1>
+              <h2 className="collection-title"><BoltIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Active Trades</h2>
               <p className="collection-subtitle">
                 Review inbound trade proposals, track outbound proposals, and complete accepted physical exchanges.
+                Saved trades do not record proxies, so check with your partner before you accept.
               </p>
             </div>
 
@@ -1353,12 +1362,12 @@ export default function TradelistManager() {
 
           {/* Counter Offer Modal / Interface if counterTrade is active */}
           {counterTrade ? (
-            <div className="setup-card" style={{ padding: "1.5rem", background: "rgba(30, 41, 59, 0.6)", borderRadius: "12px", border: "1px solid rgba(59, 130, 246, 0.3)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-                <h3 style={{ margin: 0, color: "#60a5fa" }}><PencilIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} />️ Construct Counter Offer for {counterTrade.partner_username}</h3>
+            <div className="trade-panel">
+              <div className="trade-col-head">
+                <h3><PencilIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Counter offer for {counterTrade.partner_username}</h3>
                 <button className="arcane-btn secondary compact" onClick={() => setCounterTrade(null)}>Cancel</button>
               </div>
-              <p style={{ color: "#94a3b8", fontSize: "0.85rem", marginBottom: "1.5rem" }}>
+              <p className="trade-muted">
                 Modify the offered and requested cards to send a revised counter-proposal.
               </p>
 
@@ -1369,38 +1378,40 @@ export default function TradelistManager() {
 
                 return (
                   <>
-                    <div className="matrix-columns-split" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                    <div className="trade-columns">
                       {/* Your Offer Column */}
-                      <div className="matrix-sub-column" style={{ background: "rgba(15, 23, 42, 0.4)", padding: "1rem", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.06)" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-                          <h4 style={{ margin: 0, color: "#f8fafc" }}><BriefcaseIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> What You Give (Offer)</h4>
-                          <span style={{ fontSize: "0.85rem", color: "#38bdf8", fontWeight: 600 }}>{formatPrice(counterOfferTotal)}</span>
+                      <div className="trade-column">
+                        <div className="trade-col-head">
+                          <h4><BriefcaseIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> What You Give (Offer)</h4>
+                          <span className="trade-total">{formatPrice(counterOfferTotal)}</span>
                         </div>
                         {counterOffer.length === 0 ? (
-                          <p style={{ color: "#64748b", fontSize: "0.85rem", fontStyle: "italic" }}>No cards selected in your offer.</p>
+                          <p className="trade-muted">No cards selected in your offer.</p>
                         ) : (
                           counterOffer.map((item, idx) => {
                             const cardPrice = item.price || item.market_price || getCardPrice(item) || 0;
                             const cardImage = getCardImage(item.card_name, item.set_code);
 
                             return (
-                              <div key={idx} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.6rem 0.75rem", background: "rgba(255,255,255,0.04)", borderRadius: "8px", marginBottom: "0.5rem", border: "1px solid rgba(255,255,255,0.06)" }}>
-                                <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                                  <img src={cardImage} alt={item.card_name} style={{ width: "32px", height: "44px", borderRadius: "4px", objectFit: "cover" }} />
+                              <div key={idx} className="counter-item">
+                                <div className="counter-item-card">
+                                  <img src={cardImage} alt={item.card_name} className={edgeClass(item)} />
                                   <div>
-                                    <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }}>
-                                      <span style={{ fontWeight: 600, color: "#fff", fontSize: "0.9rem" }}>{item.card_name}</span>
-                                      {item.quantity > 1 && <span style={{ color: "#94a3b8", fontSize: "0.8rem", fontWeight: 700 }}>x{item.quantity}</span>}
-                                      {item.set_code && <span className="set-badge" style={{ fontSize: "0.7rem", padding: "0.15rem 0.4rem" }}>{item.set_code.toUpperCase()}</span>}
-                                      {Boolean(item.is_foil) && <span style={{ color: "#f59e0b", fontSize: "0.75rem" }}><StarIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Foil</span>}
+                                    <div className="counter-item-name">
+                                      <strong>{item.card_name}</strong>
+                                      <ProxyLabel card={item} />
+                                      {item.quantity > 1 && <span className="trade-muted">x{item.quantity}</span>}
+                                      {item.set_code && <span className="set-badge">{item.set_code.toUpperCase()}</span>}
+                                      {Boolean(item.is_foil) && <span className="counter-foil"><StarIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Foil</span>}
                                     </div>
-                                    <div style={{ fontSize: "0.78rem", color: "#38bdf8", marginTop: "2px" }}>
+                                    <div className="counter-item-price">
                                       {formatPrice(cardPrice * (item.quantity || 1))} {item.quantity > 1 ? `(${formatPrice(cardPrice)} ea)` : ""}
                                     </div>
                                   </div>
                                 </div>
                                 <button
-                                  style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#f87171", borderRadius: "6px", width: "26px", height: "26px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: "0.9rem" }}
+                                  type="button"
+                                  className="counter-remove"
                                   onClick={() => {
                                     const next = [...counterOffer];
                                     next.splice(idx, 1);
@@ -1408,63 +1419,64 @@ export default function TradelistManager() {
                                   }}
                                   title="Remove card"
                                 >
-                                  
+                                  <XMarkIcon aria-hidden="true" />
                                 </button>
                               </div>
                             );
                           })
                         )}
                         {/* Quick add dropdown from my tradelist/inventory */}
-                        <div style={{ marginTop: "1rem" }}>
+                        <div>
                           <select
                             className="table-input set-select"
-                            style={{ width: "100%", padding: "0.5rem" }}
                             onChange={(e) => {
                               if (!e.target.value) return;
                               const card = JSON.parse(e.target.value);
-                              setCounterOffer(prev => [...prev, { card_name: card.card_name, set_code: card.set_code || "", is_foil: !!card.is_foil, quantity: 1, price: getCardPrice(card) }]);
+                              setCounterOffer(prev => [...prev, { card_name: card.card_name, set_code: card.set_code || "", is_foil: !!card.is_foil, quantity: 1, price: getCardPrice(card), list_type: card.list_type, is_proxy: card.is_proxy }]);
                               e.target.value = "";
                             }}
                           >
                             <option value="">+ Add card from your inventory...</option>
                             {myCombinedInventory.map((c, i) => (
-                              <option key={i} value={JSON.stringify(c)}>{c.card_name} ({c.set_code ? c.set_code.toUpperCase() : "N/A"}) - {formatPrice(getCardPrice(c))}</option>
+                              <option key={i} value={JSON.stringify(c)}>{c.card_name}{isProxyCard(c) ? " - Proxy" : ""} ({c.set_code ? c.set_code.toUpperCase() : "N/A"}) - {formatPrice(getCardPrice(c))}</option>
                             ))}
                           </select>
                         </div>
                       </div>
 
                       {/* Your Demand Column */}
-                      <div className="matrix-sub-column" style={{ background: "rgba(15, 23, 42, 0.4)", padding: "1rem", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.06)" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-                          <h4 style={{ margin: 0, color: "#f8fafc" }}><GiftIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> What You Receive (Demand)</h4>
-                          <span style={{ fontSize: "0.85rem", color: "#38bdf8", fontWeight: 600 }}>{formatPrice(counterDemandTotal)}</span>
+                      <div className="trade-column">
+                        <div className="trade-col-head">
+                          <h4><GiftIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> What You Receive (Demand)</h4>
+                          <span className="trade-total">{formatPrice(counterDemandTotal)}</span>
                         </div>
                         {counterDemand.length === 0 ? (
-                          <p style={{ color: "#64748b", fontSize: "0.85rem", fontStyle: "italic" }}>No cards selected in your demand.</p>
+                          <p className="trade-muted">No cards selected in your demand.</p>
                         ) : (
                           counterDemand.map((item, idx) => {
                             const cardPrice = item.price || item.market_price || getCardPrice(item) || 0;
                             const cardImage = getCardImage(item.card_name, item.set_code);
 
                             return (
-                              <div key={idx} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.6rem 0.75rem", background: "rgba(255,255,255,0.04)", borderRadius: "8px", marginBottom: "0.5rem", border: "1px solid rgba(255,255,255,0.06)" }}>
-                                <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                                  <img src={cardImage} alt={item.card_name} style={{ width: "32px", height: "44px", borderRadius: "4px", objectFit: "cover" }} />
+                              <div key={idx} className="counter-item">
+                                <div className="counter-item-card">
+                                  <img src={cardImage} alt={item.card_name} className={edgeClass(item)} />
                                   <div>
-                                    <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }}>
-                                      <span style={{ fontWeight: 600, color: "#fff", fontSize: "0.9rem" }}>{item.card_name}</span>
-                                      {item.quantity > 1 && <span style={{ color: "#94a3b8", fontSize: "0.8rem", fontWeight: 700 }}>x{item.quantity}</span>}
-                                      {item.set_code && <span className="set-badge" style={{ fontSize: "0.7rem", padding: "0.15rem 0.4rem" }}>{item.set_code.toUpperCase()}</span>}
-                                      {Boolean(item.is_foil) && <span style={{ color: "#f59e0b", fontSize: "0.75rem" }}><StarIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Foil</span>}
+                                    <div className="counter-item-name">
+                                      <strong>{item.card_name}</strong>
+                                      <ProxyLabel card={item} />
+                                      {item.quantity > 1 && <span className="trade-muted">x{item.quantity}</span>}
+                                      {item.set_code && <span className="set-badge">{item.set_code.toUpperCase()}</span>}
+                                      {Boolean(item.is_foil) && <span className="counter-foil"><StarIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Foil</span>}
                                     </div>
-                                    <div style={{ fontSize: "0.78rem", color: "#38bdf8", marginTop: "2px" }}>
+                                    <div className="counter-item-price">
                                       {formatPrice(cardPrice * (item.quantity || 1))} {item.quantity > 1 ? `(${formatPrice(cardPrice)} ea)` : ""}
                                     </div>
                                   </div>
                                 </div>
                                 <button
-                                  style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#f87171", borderRadius: "6px", width: "26px", height: "26px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: "0.9rem" }}
+                                  type="button"
+                                  className="counter-remove"
                                   onClick={() => {
                                     const next = [...counterDemand];
                                     next.splice(idx, 1);
@@ -1472,38 +1484,37 @@ export default function TradelistManager() {
                                   }}
                                   title="Remove card"
                                 >
-                                  
+                                  <XMarkIcon aria-hidden="true" />
                                 </button>
                               </div>
                             );
                           })
                         )}
                         {/* Quick add dropdown from partner's inventory */}
-                        <div style={{ marginTop: "1rem" }}>
+                        <div>
                           <select
                             className="table-input set-select"
-                            style={{ width: "100%", padding: "0.5rem" }}
                             onChange={(e) => {
                               if (!e.target.value) return;
                               const card = JSON.parse(e.target.value);
-                              setCounterDemand(prev => [...prev, { card_name: card.card_name, set_code: card.set_code || "", is_foil: !!card.is_foil, quantity: 1, price: getCardPrice(card) }]);
+                              setCounterDemand(prev => [...prev, { card_name: card.card_name, set_code: card.set_code || "", is_foil: !!card.is_foil, quantity: 1, price: getCardPrice(card), list_type: card.list_type, is_proxy: card.is_proxy }]);
                               e.target.value = "";
                             }}
                           >
                             <option value="">+ Add card from {counterTrade.partner_username}'s collection...</option>
                             {partnerInventory.filter(c => c.list_type === "tradelist" || c.list_type === "owned").map((c, i) => (
-                              <option key={i} value={JSON.stringify(c)}>{c.card_name} ({c.set_code ? c.set_code.toUpperCase() : "N/A"}) - {formatPrice(getCardPrice(c))}</option>
+                              <option key={i} value={JSON.stringify(c)}>{c.card_name}{isProxyCard(c) ? " - Proxy" : ""} ({c.set_code ? c.set_code.toUpperCase() : "N/A"}) - {formatPrice(getCardPrice(c))}</option>
                             ))}
                           </select>
                         </div>
                       </div>
                     </div>
 
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "1.5rem", paddingTop: "1rem", borderTop: "1px solid rgba(255,255,255,0.08)", flexWrap: "wrap", gap: "1rem" }}>
-                      <div style={{ fontSize: "0.9rem", color: "#94a3b8" }}>
-                        Value Delta: <strong style={{ color: counterNetVal >= 0 ? "#34d399" : "#f87171" }}>{counterNetVal >= 0 ? `+${formatPrice(counterNetVal)} in your favor` : `-${formatPrice(Math.abs(counterNetVal))} in partner's favor`}</strong>
+                    <div className="trade-foot">
+                      <div className="trade-muted">
+                        Value Delta: <strong className={counterNetVal >= 0 ? "trade-gain" : "trade-loss"}>{counterNetVal >= 0 ? `+${formatPrice(counterNetVal)} in your favor` : `-${formatPrice(Math.abs(counterNetVal))} in partner's favor`}</strong>
                       </div>
-                      <div style={{ display: "flex", gap: "0.75rem" }}>
+                      <div className="trade-foot-actions">
                         <button
                           className="arcane-btn primary"
                           onClick={() => handleTradeAction(counterTrade.id, "counter", counterOffer, counterDemand)}
@@ -1521,18 +1532,18 @@ export default function TradelistManager() {
             </div>
           ) : (
             /* Active Trades List */
-            <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <div className="active-trades-list">
               {loadingActiveTrades ? (
                 <div className="table-loading">Loading active trades...</div>
               ) : filteredActiveTrades.length === 0 ? (
-                <div className="table-empty" style={{ background: "rgba(30,41,59,0.3)", borderRadius: "12px", textAlign: "center", padding: "3rem" }}>
-                  <p style={{ margin: 0, fontSize: "1rem", color: "#94a3b8" }}>
+                <div className="table-empty">
+                  <p>
                     {activeTradeFilter === "all" ? "No active trades currently pending." : `No ${activeTradeFilter} trades found.`}
                   </p>
-                  <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.85rem", color: "#64748b" }}>
+                  <p>
                     Use the Playgroup Trading tab to find matches and propose a new trade.
                   </p>
-                  <button className="arcane-btn primary" style={{ marginTop: "1rem", display: "inline-block" }} onClick={() => setActiveTab("trading")}>
+                  <button className="arcane-btn primary" onClick={() => setActiveTab("trading")}>
                     <HandRaisedIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Find Trade Matches
                   </button>
                 </div>
@@ -1542,124 +1553,90 @@ export default function TradelistManager() {
                   const demandTotal = trade.demand.reduce((sum, item) => sum + ((item.market_price || 0) * (item.quantity || 1)), 0);
                   const netVal = demandTotal - offerTotal;
 
-                  let badgeBg = "rgba(59, 130, 246, 0.15)";
-                  let badgeColor = "#60a5fa";
+                  let badgeKind = "";
                   let badgeText = "";
 
                   if (trade.status === "accepted") {
-                    badgeBg = "rgba(16, 185, 129, 0.15)";
-                    badgeColor = "#34d399";
+                    badgeKind = "accepted";
                     badgeText = "Accepted • Awaiting Physical Completion";
                   } else if (trade.is_outbound) {
-                    badgeBg = "rgba(245, 158, 11, 0.15)";
-                    badgeColor = "#fbbf24";
+                    badgeKind = "outbound";
                     badgeText = trade.status === "countered" ? "Counter Offered • Waiting for Partner" : "Outbound Proposal • Pending Response";
                   } else {
-                    badgeBg = "rgba(99, 102, 241, 0.2)";
-                    badgeColor = "#818cf8";
+                    badgeKind = "inbound";
                     badgeText = trade.status === "countered" ? "Counter Offer Received • Action Needed" : "Inbound Proposal • Action Needed";
                   }
 
                   return (
-                    <div
-                      key={trade.id}
-                      style={{
-                        background: "rgba(30, 41, 59, 0.4)",
-                        border: trade.status === "accepted" ? "1px solid rgba(52, 211, 153, 0.3)" : trade.is_outbound ? "1px solid rgba(245, 158, 11, 0.2)" : "1px solid rgba(99, 102, 241, 0.3)",
-                        borderRadius: "12px",
-                        padding: "1.25rem",
-                        boxShadow: "0 4px 15px rgba(0,0,0,0.2)"
-                      }}
-                    >
+                    <div key={trade.id} className="trade-panel">
                       {/* Trade Header */}
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", flexWrap: "wrap", gap: "0.5rem" }}>
+                      <div className="trade-col-head">
                         <div>
-                          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                            <h3 style={{ margin: 0, fontSize: "1.15rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                              <span>Trade with <strong style={{ color: "#38bdf8" }}>@{trade.partner_username}</strong></span>
+                          <div className="trade-with">
+                            <h3>
+                              <span>Trade with <strong>@{trade.partner_username}</strong></span>
                             </h3>
                             <button
                               onClick={() => openChatWithFriend({ id: trade.partner_id, username: trade.partner_username })}
-                              style={{
-                                background: "#1e293b",
-                                border: "1px solid #475569",
-                                borderRadius: "6px",
-                                color: "#38bdf8",
-                                padding: "2px 7px",
-                                fontSize: "0.75rem",
-                                cursor: "pointer",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "4px",
-                              }}
+                              className="arcane-btn secondary compact"
                               title="Direct message trade partner"
                             >
-                              <ChatBubbleLeftRightIcon style={{ width: "12px", height: "12px" }} /> DM
+                              <ChatBubbleLeftRightIcon className="trade-btn-icon" /> DM
                             </button>
                           </div>
-                          <span style={{ fontSize: "0.78rem", color: "#64748b" }}>
+                          <span className="trade-muted">
                             Last updated: {new Date(trade.updated_at).toLocaleString()}
                           </span>
                         </div>
 
-                        <span
-                          style={{
-                            background: badgeBg,
-                            color: badgeColor,
-                            padding: "0.35rem 0.85rem",
-                            borderRadius: "20px",
-                            fontSize: "0.82rem",
-                            fontWeight: 600,
-                            border: `1px solid ${badgeColor}40`
-                          }}
-                        >
+                        <span className={`trade-state ${badgeKind}`}>
                           {badgeText}
                         </span>
                       </div>
 
                       {/* Offer vs Demand Side-by-side */}
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1rem" }}>
+                      <div className="trade-columns">
                         {/* You Give */}
-                        <div style={{ background: "rgba(15, 23, 42, 0.5)", padding: "0.85rem", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.04)" }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.5rem" }}>
-                            <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#f8fafc", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                        <div className="trade-column">
+                          <div className="trade-col-head">
+                            <span className="trade-col-title">
                               <BriefcaseIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> You Give ({trade.offer.length})
                             </span>
-                            <span style={{ fontSize: "0.82rem", color: "#38bdf8", fontWeight: 600 }}>
+                            <span className="trade-total">
                               {formatPrice(offerTotal)}
                             </span>
                           </div>
 
                           {trade.offer.length === 0 ? (
-                            <span style={{ color: "#64748b", fontSize: "0.8rem", fontStyle: "italic" }}>No cards offered</span>
+                            <span className="trade-muted">No cards offered</span>
                           ) : (
                             trade.offer.map((item, idx) => (
-                              <div key={idx} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85rem", color: "#cbd5e1", padding: "0.25rem 0", borderBottom: idx < trade.offer.length - 1 ? "1px solid rgba(255,255,255,0.03)" : "none" }}>
-                                <span>{item.card_name} {item.quantity > 1 ? `x${item.quantity}` : ""} {item.is_foil ? "" : ""}</span>
-                                <span style={{ color: "#94a3b8" }}>{formatPrice((item.market_price || 0) * (item.quantity || 1))}</span>
+                              <div key={idx} className="trade-line">
+                                <span>{item.card_name} {item.quantity > 1 ? `x${item.quantity}` : ""} {item.is_foil ? "(foil)" : ""}</span>
+                                <span className="trade-muted">{formatPrice((item.market_price || 0) * (item.quantity || 1))}</span>
                               </div>
                             ))
                           )}
                         </div>
 
                         {/* You Receive */}
-                        <div style={{ background: "rgba(15, 23, 42, 0.5)", padding: "0.85rem", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.04)" }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.5rem" }}>
-                            <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#f8fafc", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                        <div className="trade-column">
+                          <div className="trade-col-head">
+                            <span className="trade-col-title">
                               <GiftIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> You Receive ({trade.demand.length})
                             </span>
-                            <span style={{ fontSize: "0.82rem", color: "#38bdf8", fontWeight: 600 }}>
+                            <span className="trade-total">
                               {formatPrice(demandTotal)}
                             </span>
                           </div>
 
                           {trade.demand.length === 0 ? (
-                            <span style={{ color: "#64748b", fontSize: "0.8rem", fontStyle: "italic" }}>No cards requested</span>
+                            <span className="trade-muted">No cards requested</span>
                           ) : (
                             trade.demand.map((item, idx) => (
-                              <div key={idx} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85rem", color: "#cbd5e1", padding: "0.25rem 0", borderBottom: idx < trade.demand.length - 1 ? "1px solid rgba(255,255,255,0.03)" : "none" }}>
-                                <span>{item.card_name} {item.quantity > 1 ? `x${item.quantity}` : ""} {item.is_foil ? "" : ""}</span>
-                                <span style={{ color: "#94a3b8" }}>{formatPrice((item.market_price || 0) * (item.quantity || 1))}</span>
+                              <div key={idx} className="trade-line">
+                                <span>{item.card_name} {item.quantity > 1 ? `x${item.quantity}` : ""} {item.is_foil ? "(foil)" : ""}</span>
+                                <span className="trade-muted">{formatPrice((item.market_price || 0) * (item.quantity || 1))}</span>
                               </div>
                             ))
                           )}
@@ -1667,19 +1644,19 @@ export default function TradelistManager() {
                       </div>
 
                       {/* Financial Summary & Actions Row */}
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: "0.75rem", borderTop: "1px solid rgba(255,255,255,0.06)", flexWrap: "wrap", gap: "0.75rem" }}>
-                        <div style={{ fontSize: "0.85rem", color: "#94a3b8" }}>
-                          Value Delta: <strong style={{ color: netVal >= 0 ? "#34d399" : "#f87171" }}>{netVal >= 0 ? `+${formatPrice(netVal)} in your favor` : `-${formatPrice(Math.abs(netVal))} in partner's favor`}</strong>
+                      <div className="trade-foot">
+                        <div className="trade-muted">
+                          Value Delta: <strong className={netVal >= 0 ? "trade-gain" : "trade-loss"}>{netVal >= 0 ? `+${formatPrice(netVal)} in your favor` : `-${formatPrice(Math.abs(netVal))} in partner's favor`}</strong>
                         </div>
 
-                        <div style={{ display: "flex", gap: "0.5rem" }}>
+                        <div className="trade-foot-actions">
                           {trade.status === "accepted" ? (
                             <>
                               <button
                                 className="arcane-btn primary compact"
                                 onClick={() => handleTradeAction(trade.id, "complete")}
                               >
-                                 Mark as Completed
+                                Mark as Completed
                               </button>
                               <button
                                 className="arcane-btn secondary compact"
@@ -1693,14 +1670,12 @@ export default function TradelistManager() {
                             <>
                               <button
                                 className="arcane-btn primary compact"
-                                style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}
                                 onClick={() => handleTradeAction(trade.id, "accept")}
                               >
                                 <CheckCircleIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Accept Trade
                               </button>
                               <button
                                 className="arcane-btn secondary compact"
-                                style={{ borderColor: "#3b82f6", color: "#60a5fa" }}
                                 onClick={() => {
                                   setCounterTrade(trade);
                                   setCounterOffer([...trade.offer]);
@@ -1708,11 +1683,10 @@ export default function TradelistManager() {
                                   if (trade.partner_id) loadPartnerInventory(trade.partner_id);
                                 }}
                               >
-                                <PencilIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} />️ Counter Offer
+                                <PencilIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Counter Offer
                               </button>
                               <button
-                                className="arcane-btn secondary compact"
-                                style={{ borderColor: "#ef4444", color: "#f87171" }}
+                                className="arcane-btn danger compact"
                                 onClick={() => handleTradeAction(trade.id, "decline")}
                               >
                                 <XMarkIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Decline
@@ -1723,7 +1697,6 @@ export default function TradelistManager() {
                             <>
                               <button
                                 className="arcane-btn secondary compact"
-                                style={{ borderColor: "#3b82f6", color: "#60a5fa" }}
                                 onClick={() => {
                                   setCounterTrade(trade);
                                   setCounterOffer([...trade.offer]);
@@ -1731,11 +1704,10 @@ export default function TradelistManager() {
                                   if (trade.partner_id) loadPartnerInventory(trade.partner_id);
                                 }}
                               >
-                                <PencilIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} />️ Revise Offer
+                                <PencilIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Revise Offer
                               </button>
                               <button
-                                className="arcane-btn secondary compact"
-                                style={{ borderColor: "#ef4444", color: "#f87171" }}
+                                className="arcane-btn danger compact"
                                 onClick={() => handleTradeAction(trade.id, "decline")}
                               >
                                 <NoSymbolIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Withdraw Proposal
@@ -1756,7 +1728,7 @@ export default function TradelistManager() {
         <div className="trade-history-wrapper">
           <div className="collection-header">
             <div>
-              <h1 className="collection-title"> Trade History & Per-User Ledger</h1>
+              <h2 className="collection-title">Trade History & Per-User Ledger</h2>
               <p className="collection-subtitle">
                 View your per-user card balance ledger and track all historical playgroup trades.
               </p>
@@ -1875,11 +1847,11 @@ export default function TradelistManager() {
           </div>
 
           {/* Section 2: History Log */}
-          <div className="history-log-section" style={{ marginTop: "2.5rem" }}>
+          <div className="history-log-section">
             <div className="history-log-header">
-              <div className="arcane-section-header" style={{ marginBottom: 0 }}>
-                <h2> All Trades Log ({filteredTradeHistory.length})</h2>
-                <p>Complete history of proposed, accepted, counter-offered, and completed trades.</p>
+              <div className="arcane-section-header">
+                <h2>All Trades Log ({filteredTradeHistory.length})</h2>
+                <p>Complete history of proposed, accepted, counter-offered, and completed trades. Saved trades do not record which cards were proxies.</p>
               </div>
 
               {/* Filter controls */}
@@ -1951,8 +1923,8 @@ export default function TradelistManager() {
                             {trade.status.toUpperCase()}
                           </span>
 
-                          <button className="expand-toggle-btn">
-                            {isExpanded ? "▲ Details" : "▼ Details"}
+                          <button className="expand-toggle-btn" aria-expanded={isExpanded}>
+                            {isExpanded ? <ChevronUpIcon aria-hidden="true" /> : <ChevronDownIcon aria-hidden="true" />} Details
                           </button>
                         </div>
                       </div>
@@ -2028,20 +2000,21 @@ export default function TradelistManager() {
             <div className="arcane-matchmaker-container">
               <div className="arcane-section-header">
                 <h2><HandRaisedIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Playgroup Wishlist Matches</h2>
-                <p>These are cards on your wishlist that members in your playgroup currently have in their collection.</p>
+                <p>These are cards on your wishlist that members in your playgroup currently have in their collection. A blue edge and a Proxy label mean the card is a copy, not a real one.</p>
               </div>
 
               {/* Direct Select Dropdown */}
               <div className="direct-partner-select">
-                <label>Directly Trade with Member:</label>
-                <select 
+                <label htmlFor="trade-partner-select">Directly Trade with Member:</label>
+                <select
+                  id="trade-partner-select"
                   onChange={(e) => {
                     const p = partners.find(usr => usr.id === e.target.value);
                     if (p) setActivePartner(p);
                   }}
                   value=""
                 >
-                  <option value="" disabled>-- Select Partner --</option>
+                  <option value="" disabled>Select a partner</option>
                   {partners.map(usr => (
                     <option key={usr.id} value={usr.id}>{usr.username} ({usr.email})</option>
                   ))}
@@ -2079,25 +2052,13 @@ export default function TradelistManager() {
                               </span>
                             )}
                           </div>
-                          <div style={{ display: "flex", gap: "0.5rem" }}>
+                          <div className="user-match-actions">
                             <button
+                              className="arcane-btn secondary"
                               onClick={() => openChatWithFriend(user)}
-                              style={{
-                                backgroundColor: "#1e293b",
-                                color: "#f8fafc",
-                                border: "1px solid #475569",
-                                borderRadius: "8px",
-                                padding: "0.45rem 0.75rem",
-                                fontSize: "0.82rem",
-                                fontWeight: 600,
-                                cursor: "pointer",
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "0.4rem",
-                              }}
                               title={`Direct message ${user.username} to negotiate trade`}
                             >
-                              <ChatBubbleLeftRightIcon style={{ width: "16px", height: "16px", color: "#38bdf8" }} />
+                              <ChatBubbleLeftRightIcon className="trade-btn-icon" />
                               Chat / DM
                             </button>
                             <button
@@ -2124,13 +2085,16 @@ export default function TradelistManager() {
                                     src={getCardImage(c.card_name, c.set_code)} 
                                     alt={c.card_name} 
                                     title={`${c.card_name} (x${c.quantity}) - ${formatPrice(getCardPrice(c))}`} 
-                                    className="mini-card-img" 
+                                    className={`mini-card-img ${edgeClass(c)}`}
                                   />
-                                  <span className="mini-card-price">{formatPrice(getCardPrice(c))}</span>
+                                  <span className="mini-card-caption">
+                                    <ProxyLabel card={c} />
+                                    <span className="mini-card-price">{formatPrice(getCardPrice(c))}</span>
+                                  </span>
                                 </div>
                               ))}
                               {theyWant.length > 8 && (
-                                <div className="mini-card-more" title={`${theyWant.length - 8} more cards`}>...</div>
+                                <div className="mini-card-more" title={`${theyWant.length - 8} more cards`}>+{theyWant.length - 8}</div>
                               )}
                               {theyWant.length === 0 && <span className="no-cards-txt">None</span>}
                             </div>
@@ -2138,7 +2102,7 @@ export default function TradelistManager() {
                           
                           {/* Middle: Arrow */}
                           <div className="match-arrow-center">
-                            ⟷
+                            <ArrowsRightLeftIcon aria-hidden="true" />
                           </div>
 
                           {/* Right side: You want */}
@@ -2153,13 +2117,16 @@ export default function TradelistManager() {
                                     src={getCardImage(c.card_name, c.set_code)} 
                                     alt={c.card_name} 
                                     title={`${c.card_name} (x${c.quantity}) - ${formatPrice(getCardPrice(c))}`} 
-                                    className="mini-card-img" 
+                                    className={`mini-card-img ${edgeClass(c)}`}
                                   />
-                                  <span className="mini-card-price">{formatPrice(getCardPrice(c))}</span>
+                                  <span className="mini-card-caption">
+                                    <ProxyLabel card={c} />
+                                    <span className="mini-card-price">{formatPrice(getCardPrice(c))}</span>
+                                  </span>
                                 </div>
                               ))}
                               {youWant.length > 8 && (
-                                <div className="mini-card-more" title={`${youWant.length - 8} more cards`}>...</div>
+                                <div className="mini-card-more" title={`${youWant.length - 8} more cards`}>+{youWant.length - 8}</div>
                               )}
                               {youWant.length === 0 && <span className="no-cards-txt">None</span>}
                             </div>
@@ -2176,12 +2143,12 @@ export default function TradelistManager() {
             <div className="arcane-trade-screen">
               {/* Back to matchmaker */}
               <button className="arcane-back-btn" onClick={() => setActivePartner(null)}>
-                ← Back to Matchmaker
+                <ArrowLeftIcon aria-hidden="true" /> Back to Matchmaker
               </button>
 
               <div className="arcane-trade-header">
                 <h2>Trading with <span className="partner-name">{activePartner.username}</span></h2>
-                <p>Construct your offer by adding items from the inventory bins below.</p>
+                <p>Add cards from the inventories below. A blue edge and a Proxy label mean the card is a copy, not a real one.</p>
               </div>
 
               {/* Arcane layout split screen */}
@@ -2221,8 +2188,8 @@ export default function TradelistManager() {
 
                         if (warnings.length > 0) {
                           return (
-                            <div className="trade-overlap-warning" style={{ background: "rgba(239,68,68,0.15)", borderLeft: "4px solid #ef4444", padding: "0.5rem 0.75rem", margin: "0.5rem 0", borderRadius: "0 4px 4px 0", color: "#fca5a5", fontSize: "0.85rem" }}>
-                              {warnings.map((msg, idx) => <div key={idx}>⚠️ {msg}</div>)}
+                            <div className="trade-overlap-warning">
+                              {warnings.map((msg, idx) => <div key={idx}><ExclamationTriangleIcon aria-hidden="true" /> {msg}</div>)}
                             </div>
                           );
                         }
@@ -2276,8 +2243,7 @@ export default function TradelistManager() {
                     )}
                     {Math.abs(demandValue - offerValue) > 0.01 && (
                       <button 
-                        className="arcane-btn secondary compact" 
-                        style={{ marginTop: '0.75rem', width: '100%', maxWidth: '200px', alignSelf: 'center' }} 
+                        className="arcane-btn secondary compact"
                         onClick={handleAutoFill}
                       >
                         Auto-Fill Deficit
@@ -2285,7 +2251,7 @@ export default function TradelistManager() {
                     )}
 
                     {tradeMessage && (
-                      <div className={`trade-status-message ${tradeMessage.includes("success") || tradeMessage.includes("") ? "success" : tradeMessage.includes("Querying") ? "info" : "error"}`}>
+                      <div className={`trade-status-message ${tradeMessage.includes("success") ? "success" : tradeMessage.includes("Querying") ? "info" : "error"}`}>
                         {tradeMessage}
                       </div>
                     )}
@@ -2384,23 +2350,27 @@ export default function TradelistManager() {
                               const cardPrice = getCardPrice(card);
 
                               return (
-                                <div 
-                                  key={card.id} 
-                                  className={`arcane-inv-card ${card.is_foil ? "foil-rainbow" : ""} ${remainingQty <= 0 ? "depleted" : ""}`}
+                                <button
+                                  type="button"
+                                  key={card.id}
+                                  aria-disabled={remainingQty <= 0}
+                                  className={`arcane-inv-card ${remainingQty <= 0 ? "depleted" : ""}`}
                                   onClick={() => remainingQty > 0 && (isMine ? handleAddToOffer(card) : handleAddToDemand(card))}
                                   onMouseEnter={() => setInspectedCard(card)}
+                                  onFocus={() => setInspectedCard(card)}
                                 >
-                                  <div className="inv-img-wrap">
+                                  <span className={`inv-img-wrap ${edgeClass(card)} ${card.is_foil ? "foil-rainbow" : ""}`}>
                                     <img src={image} alt={card.card_name} className="inv-card-img" />
-                                    {card.is_foil && <span className="foil-pill">Foil</span>}
+                                    {Boolean(card.is_foil) && <span className="foil-pill">Foil</span>}
                                     {card.set_code && <span className="set-badge">{card.set_code.toUpperCase()}</span>}
-                                    {cardPrice > 0 && (
-                                      <span className="inv-price-badge">{formatPrice(cardPrice)}</span>
-                                    )}
-                                  </div>
-                                  <div className="inv-quantity-badge">Qty: {card.quantity}</div>
-                                  {currentQty > 0 && <div className="added-overlay">In Trade: {currentQty}</div>}
-                                </div>
+                                    {currentQty > 0 && <span className="added-overlay">In Trade: {currentQty}</span>}
+                                  </span>
+                                  <span className="inv-caption">
+                                    <ProxyLabel card={card} />
+                                    <span className="inv-quantity-badge">Qty: {card.quantity}</span>
+                                    {cardPrice > 0 && <span className="inv-price-badge">{formatPrice(cardPrice)}</span>}
+                                  </span>
+                                </button>
                               );
                             })}
                           </div>
@@ -2416,7 +2386,7 @@ export default function TradelistManager() {
                   <h3>Card Inspector</h3>
                   {inspectedCard ? (
                     <div className="inspector-card-details">
-                      <div className={`inspector-img-wrapper ${inspectedCard.is_foil ? "foil-rainbow" : ""}`}>
+                      <div className={`inspector-img-wrapper ${edgeClass(inspectedCard)} ${inspectedCard.is_foil ? "foil-rainbow" : ""}`}>
                         <img 
                           src={getCardImage(inspectedCard.card_name, inspectedCard.set_code)} 
                           alt={inspectedCard.card_name} 
@@ -2425,6 +2395,7 @@ export default function TradelistManager() {
                       </div>
                       <div className="inspector-details-list">
                         <h4>{inspectedCard.card_name}</h4>
+                        <ProxyLabel card={inspectedCard} />
                         {inspectedCard.set_code && (
                           <div className="detail-item">
                             <span className="lbl">Set Printing:</span>
@@ -2433,7 +2404,7 @@ export default function TradelistManager() {
                         )}
                         <div className="detail-item">
                           <span className="lbl">Finish:</span>
-                          <span className={`val ${inspectedCard.is_foil ? "text-emerald-400 font-bold" : ""}`}>
+                          <span className={`val ${inspectedCard.is_foil ? "is-foil" : ""}`}>
                             {inspectedCard.is_foil ? "Foil Printing" : "Normal Non-Foil"}
                           </span>
                         </div>
@@ -2444,12 +2415,12 @@ export default function TradelistManager() {
                           return (
                             <div className="inspector-price-section">
                               <div className="detail-item price-row low-price-row">
-                                <span className="lbl" style={{ color: "#94a3b8", fontWeight: 600 }}><ChevronDownIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Market Low:</span>
-                                <span className="val price-red">{formatPrice(marketLow)}</span>
+                                <span className="lbl"><ChevronDownIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Market Low:</span>
+                                <span className="val price-low">{formatPrice(marketLow)}</span>
                               </div>
 
                               <div className="detail-item price-row printing-price-row">
-                                <span className="lbl" style={{ color: "#94a3b8", fontWeight: 600 }}><TagIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} />️ Printing Specific:</span>
+                                <span className="lbl"><TagIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Printing Specific:</span>
                                 <span className="val price-green">{formatPrice(printingPrice)}</span>
                               </div>
 
@@ -2478,5 +2449,6 @@ export default function TradelistManager() {
         </div>
       )}
     </div>
+    </>
   );
 }

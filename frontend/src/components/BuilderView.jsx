@@ -1,12 +1,12 @@
 // src/components/BuilderView.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import { encodeSelection, decodeSelection } from "../utils/hashState";
 import Sidebar from "./Sidebar";
 import MainContent from "./MainContent";
 import BottomBar from "./BottomBar";
 import Presets, { CreatePresetModal } from "./Presets";
-import "../styles/builder.css"; // ️ builder-specific styles
+import "../styles/builder.css"; // builder-specific styles
 
 export default function BuilderView({ selected, setSelected, onDataLoaded, userCollection = [] }) {
   const [packages, setPackages] = useState([]);
@@ -17,6 +17,14 @@ export default function BuilderView({ selected, setSelected, onDataLoaded, userC
   const [collapsed, setCollapsed] = useState(true);
   const [showManagePresets, setShowManagePresets] = useState(false);
   const [showCreatePreset, setShowCreatePreset] = useState(false);
+
+  const sidebarCloseRef = useRef(null);
+
+  function openSidebar() {
+    setCollapsed(false);
+    // The button that was pressed may be gone once the sidebar is open
+    setTimeout(() => sidebarCloseRef.current?.focus(), 0);
+  }
 
   // restore hash
   useEffect(() => {
@@ -123,11 +131,16 @@ export default function BuilderView({ selected, setSelected, onDataLoaded, userC
           className="sidebar-hover-zone"
           onMouseEnter={() => setCollapsed((c) => !c)}
         >
-          <div className="sidebar-hover-indicator">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <button
+            type="button"
+            className="sidebar-hover-indicator"
+            onClick={openSidebar}
+            aria-label="Choose colors and lands"
+          >
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
-          </div>
+          </button>
         </div>
       )}
 
@@ -138,12 +151,20 @@ export default function BuilderView({ selected, setSelected, onDataLoaded, userC
         toggle={toggle}
         collapsed={collapsed}
         setCollapsed={setCollapsed}
+        closeRef={sidebarCloseRef}
         onShowManagePresets={() => setShowManagePresets(true)}
         onShowCreatePreset={() => setShowCreatePreset(true)}
         onMouseLeave={() => setCollapsed(true)}
       />
 
-      <MainContent data={data} status={status} error={error} userCollection={userCollection} />
+      <MainContent
+        data={data}
+        status={status}
+        error={error}
+        userCollection={userCollection}
+        selected={selected}
+        onOpenSidebar={openSidebar}
+      />
       <BottomBar data={data} />
 
       {showManagePresets && (
@@ -180,7 +201,7 @@ export default function BuilderView({ selected, setSelected, onDataLoaded, userC
         <CreatePresetModal
           currentSelection={{
             packages: Array.from(selected.packages),
-            landcycles: Array.from(selected.landcycles).reduce((acc, curr) => ({ ...acc, [curr]: true }), {})
+            landcycles: Array.from(selected.landcycles, (id) => [id, true]) // the modal expects entries
           }}
           onClose={() => setShowCreatePreset(false)}
           onSave={() => {

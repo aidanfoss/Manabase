@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { MagnifyingGlassIcon, SparklesIcon, BoltIcon, LightBulbIcon } from "@heroicons/react/24/solid";
+import { MagnifyingGlassIcon, SparklesIcon, BoltIcon, LightBulbIcon, XMarkIcon, PhotoIcon, ArrowTopRightOnSquareIcon } from "@heroicons/react/24/solid";
 
 
 
@@ -131,22 +131,22 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
 
   return (
     <div style={overlayStyle} onClick={onClose}>
-      <div style={drawerStyle} onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Marketplace & Shipping Finder" style={drawerStyle} onClick={(e) => e.stopPropagation()}>
         
         {/* Header Bar */}
         <div style={headerStyle}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <span style={{ fontSize: "1.25rem", fontWeight: "800", color: "#f8fafc" }}>
+              <span style={{ fontFamily: "var(--font-display)", fontSize: "1.6rem", lineHeight: 1.1, fontWeight: "700", color: "var(--dg-text)" }}>
                 Marketplace & Shipping Finder
               </span>
               <span style={badgeStyle}>Live Data</span>
             </div>
-            <p style={{ fontSize: "0.8rem", color: "#94a3b8", margin: "0.25rem 0 0 0" }}>
-              Compare <strong style={{ color: "#ec4899" }}>LotusVault.com</strong> ($0 Local Pickup) vs <strong style={{ color: "#818cf8" }}>ManaPool API</strong> (Cart Optimizer).
+            <p style={{ fontSize: "0.8rem", color: "var(--dg-muted)", margin: "0.25rem 0 0 0" }}>
+              Compare <strong style={{ color: "var(--dg-text)" }}>LotusVault.com</strong> ($0 Local Pickup) vs <strong style={{ color: "var(--dg-text)" }}>ManaPool API</strong> (Cart Optimizer).
             </p>
           </div>
-          <button style={closeBtnStyle} onClick={onClose} title="Close drawer"></button>
+          <button style={closeBtnStyle} onClick={onClose} title="Close drawer" aria-label="Close drawer"><XMarkIcon aria-hidden="true" style={{ width: "24px", height: "24px" }} /></button>
         </div>
 
         {/* Single Card Search Bar */}
@@ -155,6 +155,7 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
             <input
               type="text"
               style={searchInputStyle}
+              aria-label="Card name"
               placeholder="Search card name on LotusVault & ManaPool..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -172,9 +173,9 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
             onClick={() => setActiveTab("lotus")}
             style={{
               ...tabBtnStyle,
-              borderColor: activeTab === "lotus" ? "#ec4899" : "transparent",
-              color: activeTab === "lotus" ? "#f472b6" : "#94a3b8",
-              background: activeTab === "lotus" ? "rgba(236, 72, 153, 0.1)" : "transparent"
+              borderColor: activeTab === "lotus" ? "var(--dg-real)" : "transparent",
+              color: activeTab === "lotus" ? "var(--dg-text)" : "var(--dg-muted)",
+              background: activeTab === "lotus" ? "var(--dg-panel)" : "transparent"
             }}
           >
             <SparklesIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> LotusVault Local ($0 Shipping)
@@ -183,9 +184,9 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
             onClick={() => setActiveTab("manapool")}
             style={{
               ...tabBtnStyle,
-              borderColor: activeTab === "manapool" ? "#6366f1" : "transparent",
-              color: activeTab === "manapool" ? "#818cf8" : "#94a3b8",
-              background: activeTab === "manapool" ? "rgba(99, 102, 241, 0.1)" : "transparent"
+              borderColor: activeTab === "manapool" ? "var(--dg-real)" : "transparent",
+              color: activeTab === "manapool" ? "var(--dg-text)" : "var(--dg-muted)",
+              background: activeTab === "manapool" ? "var(--dg-panel)" : "transparent"
             }}
           >
             <BoltIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> ManaPool Cart & Shipping
@@ -197,7 +198,7 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
           {loading && (
             <div style={spinnerContainerStyle}>
               <div style={spinnerStyle}></div>
-              <p style={{ fontSize: "0.85rem", color: "#94a3b8" }}>Querying live marketplace inventory & calculating shipping...</p>
+              <p style={{ fontSize: "0.85rem", color: "var(--dg-muted)" }}>Querying live marketplace inventory & calculating shipping...</p>
             </div>
           )}
 
@@ -221,7 +222,7 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
                     </div>
                     <div style={{ textAlign: "right" }}>
                       <div style={summaryLabelStyle}>Local Pickup (MN Store)</div>
-                      <div style={{ fontSize: "0.85rem", fontWeight: "700", color: "#34d399", marginTop: "2px" }}>
+                      <div style={{ fontSize: "0.85rem", fontWeight: "700", color: "#8fd3a5", marginTop: "2px" }}>
                          $0.00 Shipping
                       </div>
                     </div>
@@ -243,30 +244,30 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
                             borderColor: item.inStock ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.04)"
                           }}
                         >
-                          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                          <div style={{ flex: "1 1 180px", minWidth: 0, display: "flex", alignItems: "center", gap: "0.75rem" }}>
                             {item.image ? (
                               <img src={item.image} alt="" style={thumbnailStyle} />
                             ) : (
-                              <div style={noThumbnailStyle}>🃏</div>
+                              <div style={noThumbnailStyle}><PhotoIcon aria-hidden="true" style={{ width: "20px", height: "20px", color: "var(--dg-muted)" }} /></div>
                             )}
                             <div>
-                              <div style={{ fontWeight: "700", fontSize: "0.9rem", color: "#f8fafc", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                              <div style={{ fontWeight: "700", fontSize: "0.9rem", color: "var(--dg-text)", display: "flex", alignItems: "center", gap: "0.5rem" }}>
                                 {item.title}
                                 {item.isFoil && <span style={foilBadgeStyle}>FOIL</span>}
                               </div>
-                              <div style={{ fontSize: "0.75rem", color: "#94a3b8", marginTop: "2px" }}>
+                              <div style={{ fontSize: "0.75rem", color: "var(--dg-muted)", marginTop: "2px" }}>
                                 Status:{" "}
                                 {item.inStock ? (
-                                  <span style={{ color: "#34d399", fontWeight: "600" }}>In Stock</span>
+                                  <span style={{ color: "#8fd3a5", fontWeight: "600" }}>In Stock</span>
                                 ) : (
-                                  <span style={{ color: "#f87171", fontWeight: "600" }}>Out of Stock</span>
+                                  <span style={{ color: "#f0968a", fontWeight: "600" }}>Out of Stock</span>
                                 )}
                               </div>
                             </div>
                           </div>
 
-                          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                            <span style={{ fontSize: "1.1rem", fontWeight: "800", color: "#ffffff" }}>
+                          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                            <span style={{ fontSize: "1.1rem", fontWeight: "800", color: "var(--dg-text)" }}>
                               {typeof item?.price === "number" ? `$${item.price.toFixed(2)}` : "--"}
                             </span>
                             {item.link && (
@@ -276,14 +277,14 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
                                 rel="noreferrer"
                                 style={buyBtnStyle}
                               >
-                                View / Buy ↗
+                                View / Buy <ArrowTopRightOnSquareIcon aria-hidden="true" style={{ width: "1.1em", height: "1.1em", verticalAlign: "-0.15em" }} />
                               </a>
                             )}
                           </div>
                         </div>
                       ))
                     ) : (
-                      <p style={{ color: "#94a3b8", fontSize: "0.85rem", textAlign: "center", padding: "2rem 0" }}>
+                      <p style={{ color: "var(--dg-muted)", fontSize: "0.85rem", textAlign: "center", padding: "2rem 0" }}>
                         No LotusVault listings found for "{searchTerm}".
                       </p>
                     )}
@@ -299,22 +300,22 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
                   {Object.entries(lotusResult).map(([cardNameKey, data], idx) => (
                     <div key={idx} style={itemRowStyle}>
                       <div>
-                        <div style={{ fontWeight: "700", fontSize: "0.9rem", color: "#f8fafc" }}>{cardNameKey}</div>
-                        <div style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
+                        <div style={{ fontWeight: "700", fontSize: "0.9rem", color: "var(--dg-text)" }}>{cardNameKey}</div>
+                        <div style={{ fontSize: "0.75rem", color: "var(--dg-muted)" }}>
                           {data.inStockCount > 0 ? (
-                            <span style={{ color: "#34d399", fontWeight: "600" }}>{data.inStockCount} in stock</span>
+                            <span style={{ color: "#8fd3a5", fontWeight: "600" }}>{data.inStockCount} in stock</span>
                           ) : (
-                            <span style={{ color: "#f87171", fontWeight: "600" }}>Out of stock</span>
+                            <span style={{ color: "#f0968a", fontWeight: "600" }}>Out of stock</span>
                           )}
                         </div>
                       </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                        <span style={{ fontSize: "1rem", fontWeight: "800", color: "#34d399" }}>
+                      <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                        <span style={{ fontSize: "1rem", fontWeight: "800", color: "#8fd3a5" }}>
                           {typeof data?.cheapestPrice === "number" ? `$${data.cheapestPrice.toFixed(2)}` : "N/A"}
                         </span>
                         {data.cheapestItem?.link && (
                           <a href={data.cheapestItem.link} target="_blank" rel="noreferrer" style={buyBtnStyle}>
-                            Buy ↗
+                            Buy <ArrowTopRightOnSquareIcon aria-hidden="true" style={{ width: "1.1em", height: "1.1em", verticalAlign: "-0.15em" }} />
                           </a>
                         )}
                       </div>
@@ -333,13 +334,13 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
                   
                   {/* Total Cost Box */}
                   <div style={manaPoolCardStyle}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.08)", paddingBottom: "0.75rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--dg-line)", paddingBottom: "0.75rem" }}>
                       <div>
-                        <div style={{ fontSize: "0.75rem", fontWeight: "700", color: "#818cf8", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                        <div style={{ fontSize: "0.75rem", fontWeight: "700", color: "var(--dg-text)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                           ManaPool Optimized Cart
                         </div>
-                        <div style={{ fontSize: "1.75rem", fontWeight: "900", color: "#ffffff", marginTop: "2px" }}>
-                          ${manaPoolResult.total} <span style={{ fontSize: "0.8rem", color: "#94a3b8", fontWeight: "normal" }}>USD total</span>
+                        <div style={{ fontSize: "1.75rem", fontWeight: "900", color: "var(--dg-text)", marginTop: "2px" }}>
+                          ${manaPoolResult.total} <span style={{ fontSize: "0.8rem", color: "var(--dg-muted)", fontWeight: "normal" }}>USD total</span>
                         </div>
                       </div>
                       <div style={packageBadgeStyle}>
@@ -352,9 +353,9 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
                         <div style={subMetricLabelStyle}>Items Subtotal</div>
                         <div style={subMetricValueStyle}>${manaPoolResult.subtotal}</div>
                       </div>
-                      <div style={{ ...subMetricStyle, background: "rgba(16, 185, 129, 0.12)", borderColor: "rgba(16, 185, 129, 0.3)" }}>
-                        <div style={{ ...subMetricLabelStyle, color: "#34d399" }}>Live Shipping</div>
-                        <div style={{ ...subMetricValueStyle, color: "#34d399" }}>${manaPoolResult.shipping}</div>
+                      <div style={{ ...subMetricStyle, background: "rgba(143, 211, 165, 0.12)", borderColor: "rgba(143, 211, 165, 0.3)" }}>
+                        <div style={{ ...subMetricLabelStyle, color: "#8fd3a5" }}>Live Shipping</div>
+                        <div style={{ ...subMetricValueStyle, color: "#8fd3a5" }}>${manaPoolResult.shipping}</div>
                       </div>
                       <div style={subMetricStyle}>
                         <div style={subMetricLabelStyle}>Platform Fee</div>
@@ -368,14 +369,14 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
                       rel="noreferrer"
                       style={manaPoolCheckoutBtnStyle}
                     >
-                      Build & Checkout Cart on ManaPool ↗
+                      Build & Checkout Cart on ManaPool <ArrowTopRightOnSquareIcon aria-hidden="true" style={{ width: "1.1em", height: "1.1em", verticalAlign: "-0.15em" }} />
                     </a>
                   </div>
 
                   {/* Information Box */}
                   <div style={infoBannerStyle}>
-                    <p style={{ fontWeight: "700", color: "#818cf8", margin: "0 0 0.25rem 0" }}><LightBulbIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> How ManaPool Cart Optimization Works:</p>
-                    <ul style={{ margin: 0, paddingLeft: "1.25rem", color: "#94a3b8", fontSize: "0.8rem", lineHeight: "1.4" }}>
+                    <p style={{ fontWeight: "700", color: "var(--dg-text)", margin: "0 0 0.25rem 0" }}><LightBulbIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> How ManaPool Cart Optimization Works:</p>
+                    <ul style={{ margin: 0, paddingLeft: "1.25rem", color: "var(--dg-muted)", fontSize: "0.8rem", lineHeight: "1.4" }}>
                       <li>Uses live market optimization algorithms across ManaPool sellers.</li>
                       <li>Minimizes total price by balancing item costs against package shipping thresholds.</li>
                       <li>Computes live shipping costs and package breakdown before checkout.</li>
@@ -411,74 +412,78 @@ const overlayStyle = {
   zIndex: 9999,
   display: "flex",
   justifyContent: "flex-end",
-  background: "rgba(0, 0, 0, 0.75)",
-  backdropFilter: "blur(6px)"
+  background: "rgba(15, 9, 13, 0.82)"
 };
 
 const drawerStyle = {
   width: "100%",
   maxWidth: "600px",
   height: "100%",
-  background: "#0f172a",
-  color: "#f8fafc",
-  boxShadow: "-8px 0 25px rgba(0,0,0,0.5)",
+  background: "var(--dg-ink)",
+  color: "var(--dg-text)",
   display: "flex",
   flexDirection: "column",
-  borderLeft: "1px solid rgba(255, 255, 255, 0.08)"
+  borderLeft: "1px solid var(--dg-line)"
 };
 
 const headerStyle = {
   padding: "1.25rem 1.5rem",
-  borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-  background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)",
+  borderBottom: "1px solid var(--dg-line)",
+  background: "var(--dg-panel)",
   display: "flex",
   justifyContent: "space-between",
   alignItems: "flex-start"
 };
 
 const badgeStyle = {
+  whiteSpace: "nowrap",
   fontSize: "0.7rem",
   fontWeight: "700",
   padding: "2px 8px",
   borderRadius: "12px",
-  background: "rgba(16, 185, 129, 0.15)",
-  color: "#34d399",
-  border: "1px solid rgba(16, 185, 129, 0.3)"
+  background: "rgba(143, 211, 165, 0.15)",
+  color: "#8fd3a5",
+  border: "1px solid rgba(143, 211, 165, 0.3)"
 };
 
 const closeBtnStyle = {
   background: "transparent",
   border: "none",
-  color: "#94a3b8",
+  color: "var(--dg-muted)",
   fontSize: "1.25rem",
   cursor: "pointer",
-  padding: "4px 8px",
+  flex: "none",
+  width: "44px",
+  height: "44px",
+  display: "grid",
+  placeItems: "center",
+  padding: 0,
   borderRadius: "6px",
   transition: "all 0.2s"
 };
 
 const searchRowStyle = {
   padding: "1rem 1.5rem",
-  borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-  background: "#1e293b",
+  borderBottom: "1px solid var(--dg-line)",
+  background: "var(--dg-panel)",
   display: "flex",
   gap: "0.5rem"
 };
 
 const searchInputStyle = {
   flex: 1,
-  background: "#0f172a",
-  border: "1px solid rgba(255, 255, 255, 0.15)",
+  background: "var(--dg-field)",
+  border: "1px solid var(--dg-line)",
   borderRadius: "8px",
   padding: "0.6rem 0.85rem",
   fontSize: "0.85rem",
-  color: "#ffffff",
-  outline: "none"
+  color: "var(--dg-text)",
+  minWidth: 0
 };
 
 const searchBtnStyle = {
-  background: "#4f46e5",
-  color: "#ffffff",
+  background: "var(--dg-real)",
+  color: "var(--dg-ink)",
   border: "none",
   borderRadius: "8px",
   padding: "0.6rem 1rem",
@@ -489,8 +494,8 @@ const searchBtnStyle = {
 
 const tabsRowStyle = {
   display: "flex",
-  borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-  background: "#090d16"
+  borderBottom: "1px solid var(--dg-line)",
+  background: "var(--dg-field)"
 };
 
 const tabBtnStyle = {
@@ -521,7 +526,7 @@ const spinnerContainerStyle = {
 const spinnerStyle = {
   width: "32px",
   height: "32px",
-  border: "3px solid #6366f1",
+  border: "3px solid var(--dg-real)",
   borderTopColor: "transparent",
   borderRadius: "50%",
   animation: "spin 1s linear infinite",
@@ -530,17 +535,17 @@ const spinnerStyle = {
 
 const errorBoxStyle = {
   padding: "1rem",
-  background: "rgba(225, 29, 72, 0.15)",
-  border: "1px solid rgba(225, 29, 72, 0.3)",
+  background: "rgba(217, 96, 79, 0.15)",
+  border: "1px solid rgba(217, 96, 79, 0.3)",
   borderRadius: "8px",
-  color: "#f87171",
+  color: "#f0968a",
   fontSize: "0.85rem"
 };
 
 const summaryCardStyle = {
   padding: "1.25rem",
-  background: "linear-gradient(135deg, #1e293b 0%, #0f172a 100%)",
-  border: "1px solid rgba(255, 255, 255, 0.1)",
+  background: "var(--dg-panel)",
+  border: "1px solid var(--dg-line)",
   borderRadius: "12px",
   display: "flex",
   justifyContent: "space-between",
@@ -549,7 +554,7 @@ const summaryCardStyle = {
 
 const summaryLabelStyle = {
   fontSize: "0.7rem",
-  color: "#94a3b8",
+  color: "var(--dg-muted)",
   fontWeight: "700",
   textTransform: "uppercase",
   letterSpacing: "0.05em"
@@ -558,23 +563,25 @@ const summaryLabelStyle = {
 const summaryValueStyle = {
   fontSize: "1.5rem",
   fontWeight: "900",
-  color: "#34d399",
+  color: "#8fd3a5",
   marginTop: "2px"
 };
 
 const sectionTitleStyle = {
   fontSize: "0.75rem",
   fontWeight: "700",
-  color: "#94a3b8",
+  color: "var(--dg-muted)",
   textTransform: "uppercase",
   letterSpacing: "0.05em",
   margin: "0.5rem 0"
 };
 
 const itemRowStyle = {
+  flexWrap: "wrap",
+  gap: "0.75rem",
   padding: "0.85rem 1rem",
-  background: "#1e293b",
-  border: "1px solid rgba(255, 255, 255, 0.08)",
+  background: "var(--dg-panel)",
+  border: "1px solid var(--dg-line)",
   borderRadius: "10px",
   display: "flex",
   alignItems: "center",
@@ -583,17 +590,18 @@ const itemRowStyle = {
 };
 
 const thumbnailStyle = {
+  flex: "none",
   width: "36px",
   height: "50px",
   objectFit: "cover",
-  borderRadius: "4px",
-  boxShadow: "0 2px 4px rgba(0,0,0,0.4)"
+  borderRadius: "4px"
 };
 
 const noThumbnailStyle = {
+  flex: "none",
   width: "36px",
   height: "50px",
-  background: "#0f172a",
+  background: "var(--dg-field)",
   borderRadius: "4px",
   display: "flex",
   alignItems: "center",
@@ -605,16 +613,18 @@ const foilBadgeStyle = {
   fontSize: "0.65rem",
   fontWeight: "700",
   padding: "1px 5px",
-  background: "rgba(245, 158, 11, 0.2)",
-  color: "#fbbf24",
-  border: "1px solid rgba(245, 158, 11, 0.3)",
+  background: "rgba(243, 178, 62, 0.2)",
+  color: "var(--dg-gold)",
+  border: "1px solid rgba(243, 178, 62, 0.3)",
   borderRadius: "4px"
 };
 
 const buyBtnStyle = {
+  whiteSpace: "nowrap",
   padding: "0.4rem 0.85rem",
-  background: "#db2777",
-  color: "#ffffff",
+  border: "1px solid #f0a078",
+  background: "transparent",
+  color: "var(--dg-text)",
   fontSize: "0.75rem",
   fontWeight: "700",
   borderRadius: "6px",
@@ -625,17 +635,17 @@ const buyBtnStyle = {
 
 const infoBannerStyle = {
   padding: "0.85rem 1rem",
-  background: "rgba(30, 41, 59, 0.6)",
-  border: "1px solid rgba(255, 255, 255, 0.08)",
+  background: "var(--dg-panel)",
+  border: "1px solid var(--dg-line)",
   borderRadius: "8px",
   fontSize: "0.8rem",
-  color: "#cbd5e1"
+  color: "#d6cbd2"
 };
 
 const manaPoolCardStyle = {
   padding: "1.5rem",
-  background: "linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%)",
-  border: "1px solid rgba(99, 102, 241, 0.3)",
+  background: "var(--dg-panel)",
+  border: "1px solid var(--dg-line)",
   borderRadius: "12px",
   display: "flex",
   flexDirection: "column",
@@ -644,9 +654,9 @@ const manaPoolCardStyle = {
 
 const packageBadgeStyle = {
   padding: "0.35rem 0.75rem",
-  background: "rgba(99, 102, 241, 0.2)",
-  color: "#a5b4fc",
-  border: "1px solid rgba(99, 102, 241, 0.4)",
+  background: "var(--dg-panel-raised)",
+  color: "var(--dg-text)",
+  border: "1px solid var(--dg-line)",
   borderRadius: "8px",
   fontSize: "0.75rem",
   fontWeight: "700"
@@ -654,28 +664,28 @@ const packageBadgeStyle = {
 
 const subMetricStyle = {
   padding: "0.6rem 0.5rem",
-  background: "#0f172a",
-  border: "1px solid rgba(255, 255, 255, 0.08)",
+  background: "var(--dg-field)",
+  border: "1px solid var(--dg-line)",
   borderRadius: "8px"
 };
 
 const subMetricLabelStyle = {
   fontSize: "0.65rem",
-  color: "#94a3b8",
+  color: "var(--dg-muted)",
   fontWeight: "700"
 };
 
 const subMetricValueStyle = {
   fontSize: "1rem",
   fontWeight: "800",
-  color: "#f8fafc",
+  color: "var(--dg-text)",
   marginTop: "2px"
 };
 
 const manaPoolCheckoutBtnStyle = {
   padding: "0.75rem",
-  background: "#4f46e5",
-  color: "#ffffff",
+  background: "var(--dg-real)",
+  color: "var(--dg-ink)",
   fontSize: "0.85rem",
   fontWeight: "700",
   borderRadius: "8px",
@@ -686,18 +696,18 @@ const manaPoolCheckoutBtnStyle = {
 
 const footerStyle = {
   padding: "1rem 1.5rem",
-  borderTop: "1px solid rgba(255, 255, 255, 0.08)",
-  background: "#090d16",
+  borderTop: "1px solid var(--dg-line)",
+  background: "var(--dg-field)",
   display: "flex",
   justifyContent: "space-between",
   alignItems: "center",
   fontSize: "0.75rem",
-  color: "#64748b"
+  color: "var(--dg-muted)"
 };
 
 const closeFooterBtnStyle = {
-  background: "#1e293b",
-  color: "#cbd5e1",
+  background: "var(--dg-panel)",
+  color: "#d6cbd2",
   border: "none",
   padding: "0.4rem 0.85rem",
   borderRadius: "6px",

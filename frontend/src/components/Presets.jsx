@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { SparklesIcon, FolderIcon, PlusIcon } from "@heroicons/react/24/solid";
+import { BookmarkIcon, FolderIcon, XMarkIcon } from "@heroicons/react/24/solid";
 import { PresetsService } from "../services/presetsService";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import PackageSelector from "./PackageSelector";
 import PresetEditor from "./PresetEditor";
+import "../styles/doppelgang.css";
 import "../styles/presets.css";
 
 export default function Presets({ currentSelection, onApplyPreset, landcycles, asModal, onCloseModal }) {
@@ -39,62 +40,69 @@ export default function Presets({ currentSelection, onApplyPreset, landcycles, a
   const filteredPresets = activeTab === "your" ? yourPresets : defaultPresets;
 
   return (
-    <div className="presets-screen">
-      <div className="presets-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <h1>Presets</h1>
-          {asModal && (
-            <button className="btn-secondary" onClick={onCloseModal} style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem' }}>
-               Close
+    <div className={`presets-screen ${asModal ? "as-modal" : ""}`}>
+      <header className="proxy-hero dg">
+        <div className="proxy-hero-inner presets-header">
+          <div>
+            <h1>Land presets</h1>
+            <p>Save a set of land cycles and packages, then load it into the builder.</p>
+          </div>
+          <div className="presets-header-buttons">
+            {asModal && (
+              <button className="dg-btn" onClick={onCloseModal}>
+                Close
+              </button>
+            )}
+            <button
+              className="dg-btn solid"
+              onClick={() => setShowCreateModal(true)}
+              disabled={!user}
+            >
+              Create New Preset
             </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="presets-body">
+        <div className="tabs-header">
+          <button
+            className={`tab-btn ${activeTab === "your" ? "active" : ""}`}
+            onClick={() => setActiveTab("your")}
+          >
+            <BookmarkIcon className="inline-icon" /> Your Presets
+            {yourPresets.length > 0 && <span className="tab-badge">{yourPresets.length}</span>}
+          </button>
+          <button
+            className={`tab-btn ${activeTab === "default" ? "active" : ""}`}
+            onClick={() => setActiveTab("default")}
+          >
+            <FolderIcon className="inline-icon" /> Default Presets
+            {defaultPresets.length > 0 && <span className="tab-badge">{defaultPresets.length}</span>}
+          </button>
+        </div>
+
+        <div className="presets-content">
+          {loading ? (
+            <div className="loading">Loading presets...</div>
+          ) : (
+            <div className="presets-grid">
+              {filteredPresets.map((preset) => (
+                <PresetCard
+                  key={preset.id}
+                  preset={preset}
+                  onEdit={() => setEditingPreset(preset)}
+                  onDelete={user ? () => handleDeletePreset(preset) : null}
+                />
+              ))}
+              {filteredPresets.length === 0 && (
+                <div className="empty-state">
+                  {activeTab === "your" ? "You haven't created any presets yet." : "No default presets available."}
+                </div>
+              )}
+            </div>
           )}
         </div>
-        <button
-          className="btn-primary"
-          onClick={() => setShowCreateModal(true)}
-          disabled={!user}
-        >
-          Create New Preset
-        </button>
-      </div>
-
-      <div className="tabs-header">
-        <button
-          className={`tab-btn ${activeTab === "your" ? "active" : ""}`}
-          onClick={() => setActiveTab("your")}
-        >
-          <SparklesIcon className="inline-icon" /> Your Presets
-          {yourPresets.length > 0 && <span className="tab-badge">{yourPresets.length}</span>}
-        </button>
-        <button
-          className={`tab-btn ${activeTab === "default" ? "active" : ""}`}
-          onClick={() => setActiveTab("default")}
-        >
-          <FolderIcon className="inline-icon" /> Default Presets
-          {defaultPresets.length > 0 && <span className="tab-badge">{defaultPresets.length}</span>}
-        </button>
-      </div>
-
-      <div className="presets-content">
-        {loading ? (
-          <div className="loading">Loading presets...</div>
-        ) : (
-          <div className="presets-grid">
-            {filteredPresets.map((preset) => (
-              <PresetCard
-                key={preset.id}
-                preset={preset}
-                onEdit={() => setEditingPreset(preset)}
-                onDelete={user ? () => handleDeletePreset(preset) : null}
-              />
-            ))}
-            {filteredPresets.length === 0 && (
-              <div className="empty-state">
-                {activeTab === "your" ? "You haven't created any presets yet." : "No default presets available."}
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
       {showCreateModal && (
@@ -143,8 +151,8 @@ function PresetCard({ preset, onEdit, onDelete }) {
           Select
         </button>
         {!preset.isDefaultPreset && onDelete && (
-          <button className="btn-delete-small" onClick={onDelete}>
-            ×
+          <button className="btn-delete-small" onClick={onDelete} aria-label={`Delete ${preset.name}`}>
+            <XMarkIcon />
           </button>
         )}
       </div>
@@ -196,7 +204,7 @@ export function CreatePresetModal({ onClose, onSave, currentSelection }) {
             />
           </div>
           <div className="modal-actions">
-            <button type="button" onClick={onClose}>Cancel</button>
+            <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
             <button type="submit" disabled={loading} className="btn-primary">
               {loading ? "Creating..." : "Create"}
             </button>

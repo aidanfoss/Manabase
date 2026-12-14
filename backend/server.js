@@ -35,6 +35,7 @@ import trendingRouter from "./routes/trending.js";
 import tradeIousRouter from "./routes/tradeIous.js";
 
 import ownedRouter from "./routes/owned.js";
+import decksRouter from "./routes/decks.js";
 import wishlistRouter from "./routes/wishlist.js";
 import tradelistRouter from "./routes/tradelist.js";
 import tradeRouter from "./routes/trade.js";
@@ -112,6 +113,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/users", usersRouter);
 
 app.use("/api/collection/owned", ownedRouter);
+app.use("/api/decks", decksRouter);
 app.use("/api/collection/wishlist", wishlistRouter);
 app.use("/api/collection/tradelist", tradelistRouter);
 app.use("/api/friends", friendsRouter);

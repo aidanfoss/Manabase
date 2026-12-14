@@ -53,6 +53,7 @@ import ProxyArtSettings from "./ProxyArtSettings";
 import { useToast } from "../context/ToastContext";
 import { useWishlist } from "../context/WishlistProvider";
 import "../styles/wishlist.css";
+import "../styles/doppelgang.css";
 
 export default function WishlistHub() {
   const { showToast } = useToast();
@@ -84,6 +85,11 @@ export default function WishlistHub() {
   const [importing, setImporting] = useState(false);
   const [importStatus, setImportStatus] = useState("");
   const [isDragging, setIsDragging] = useState(false);
+
+  // Which wanted cards have a real copy behind them, keyed by card name
+  const [proxySources, setProxySources] = useState({});
+  const [sourcesFailed, setSourcesFailed] = useState(false);
+  const [owningCard, setOwningCard] = useState(null);
 
   // User Proxy Arts
   const { userProxyArts, setUserProxyArts } = useWishlist();
@@ -442,6 +448,8 @@ export default function WishlistHub() {
         setOptionalProxies(newOptionalProxies);
       }
 
+      loadProxySources();
+
       const uniqueNames = [...new Set([
         ...newWishlist.map(c => c.card_name),
         ...newOptionalProxies.map(c => c.card_name)
@@ -456,6 +464,50 @@ export default function WishlistHub() {
       console.error("Failed to load lists:", e);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadProxySources = async () => {
+    try {
+      const res = await fetch("/api/collection/wishlist/sources", {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setProxySources(await res.json());
+      setSourcesFailed(false);
+    } catch (e) {
+      console.error("Failed to load proxy sources:", e);
+      setSourcesFailed(true);
+    }
+  };
+
+  // Record that the user owns the real card behind a proxy
+  const markOwned = async (card) => {
+    setOwningCard(card.card_name);
+    try {
+      const res = await fetch("/api/collection/owned", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`
+        },
+        body: JSON.stringify({
+          card_name: card.card_name,
+          set_code: card.set_code,
+          collector_number: card.collector_number,
+          is_foil: !!card.is_foil,
+          quantity: 1
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await loadProxySources();
+      showToast(`Added ${card.card_name} to your collection.`, "success");
+      window.dispatchEvent(new Event("refreshAlerts"));
+    } catch (e) {
+      console.error("Failed to add card to collection:", e);
+      showToast(`Could not add ${card.card_name} to your collection. Try again.`, "error");
+    } finally {
+      setOwningCard(null);
     }
   };
 
@@ -1288,15 +1340,14 @@ export default function WishlistHub() {
   }
 
   return (
-    <div className="wishlist-page-container">
-
-      {/* Header and Compliance Checker */}
-      <div className="wishlist-header">
-        <div>
-          <h1 className="wishlist-title"><SparklesIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Wishlist & Proxy Hub</h1>
-          <p className="wishlist-subtitle">Manage proxy lists, MakePlayingCards queues, and friends proxy manifests.</p>
-        </div>
+    <>
+    <header className="dg proxy-hero">
+      <div className="proxy-hero-inner">
+        <h1>What are you copying?</h1>
+        <p>Each row starts with the real card. Add as many proxies of it as your decks need.</p>
       </div>
+    </header>
+    <div className="wishlist-page-container">
 
       {/* Primary Tab Navigation */}
       <div className="tabs-header">
@@ -1373,6 +1424,11 @@ export default function WishlistHub() {
           updateCardDetails={updateCardDetails}
           loadingRetail={loadingRetail}
           deleteCard={deleteCard}
+          proxySources={proxySources}
+          sourcesFailed={sourcesFailed}
+          markOwned={markOwned}
+          owningCard={owningCard}
+          mpcUnitCost={mpcUnitCost}
           setDrawerCardName={setDrawerCardName}
           setDrawerCardList={setDrawerCardList}
           setShowMarketplaceDrawer={setShowMarketplaceDrawer}
@@ -1399,13 +1455,13 @@ export default function WishlistHub() {
       {/* Bulk Import Modal */}
       {showImportModal && (
         <div className="modal-overlay" onClick={() => !importing && setShowImportModal(false)}>
-          <div className="modal-container bulk-import-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-container bulk-import-modal" role="dialog" aria-modal="true" aria-label="Bulk import" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div className="modal-header-title">
                 <h2><InboxIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Bulk Import to Proxy Wishlist</h2>
                 <p>Paste decklists or drop CSV/text files (Moxfield, ManaBox, Scryfall CSV, Archidekt, etc.)</p>
               </div>
-              <button className="modal-close-btn" onClick={() => !importing && setShowImportModal(false)}></button>
+              <button type="button" className="modal-close-btn" aria-label="Close" onClick={() => !importing && setShowImportModal(false)}><XMarkIcon aria-hidden="true" /></button>
             </div>
 
             <div className="modal-body">
@@ -1520,13 +1576,13 @@ export default function WishlistHub() {
       {/* Remove Cheap Cards Modal */}
       {showCheapModal && (
         <div className="modal-overlay" onClick={() => !deletingCheap && setShowCheapModal(false)}>
-          <div className="modal-container cheap-cards-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-container cheap-cards-modal" role="dialog" aria-modal="true" aria-label="Remove cheap cards" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div className="modal-header-title">
                 <h2><TagIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Remove Cheap Cards from Proxy List</h2>
                 <p>Purge cards from your proxy wishlist if their purchase price is at or below your set threshold.</p>
               </div>
-              <button className="modal-close-btn" onClick={() => !deletingCheap && setShowCheapModal(false)}></button>
+              <button type="button" className="modal-close-btn" aria-label="Close" onClick={() => !deletingCheap && setShowCheapModal(false)}><XMarkIcon aria-hidden="true" /></button>
             </div>
 
             <div className="modal-body">
@@ -1545,11 +1601,11 @@ export default function WishlistHub() {
                   />
                 </div>
                 <div style={{ marginTop: "0.75rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                  <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase" }}>
+                  <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "var(--dg-muted)", textTransform: "uppercase" }}>
                     Active Retail Providers:
                   </span>
-                  <div style={{ display: "flex", gap: "1rem" }}>
-                    <label style={{ fontSize: "0.85rem", color: "#f472b6", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem 1rem" }}>
+                    <label style={{ fontSize: "0.85rem", color: "var(--dg-text)", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
                       <input
                         type="checkbox"
                         checked={showLotusColumn}
@@ -1558,7 +1614,7 @@ export default function WishlistHub() {
                       />
                       <SparklesIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> LotusVault ($0 Local)
                     </label>
-                    <label style={{ fontSize: "0.85rem", color: "#818cf8", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
+                    <label style={{ fontSize: "0.85rem", color: "var(--dg-text)", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
                       <input
                         type="checkbox"
                         checked={showManaPoolColumn}
@@ -1614,7 +1670,7 @@ export default function WishlistHub() {
               </div>
             </div>
 
-            <div className="modal-footer" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div className="modal-footer">
               <button
                 className="btn-secondary"
                 onClick={() => setShowCheapModal(false)}
@@ -1622,10 +1678,9 @@ export default function WishlistHub() {
               >
                 Cancel
               </button>
-              <div style={{ display: "flex", gap: "0.5rem" }}>
+              <div className="right-actions">
                 <button
                   className="btn-primary"
-                  style={{ background: "linear-gradient(135deg, #6366f1, #4f46e5)" }}
                   onClick={handleBuyCheapCardsOnManaPool}
                   disabled={cheapCardsList.length === 0}
                 >
@@ -1648,42 +1703,42 @@ export default function WishlistHub() {
       {/* CONFIRM ORDER MODAL */}
       {showConfirmModal && (
         <div className="modal-overlay" onClick={() => !confirmingOrder && setShowConfirmModal(false)}>
-          <div className="modal-container" style={{ maxWidth: "550px" }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-container" role="dialog" aria-modal="true" aria-label="Confirm proxy order" style={{ maxWidth: "550px" }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div className="modal-header-title">
                 <h2>
-                  <CheckCircleIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '6px', color: "#10b981" }} />
+                  <CheckCircleIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '6px', color: "#8fd3a5" }} />
                   Confirm Proxy Order
                 </h2>
                 <p>Verify and save your order into Order History</p>
               </div>
-              <button className="modal-close-btn" onClick={() => !confirmingOrder && setShowConfirmModal(false)}></button>
+              <button type="button" className="modal-close-btn" aria-label="Close" onClick={() => !confirmingOrder && setShowConfirmModal(false)}><XMarkIcon aria-hidden="true" /></button>
             </div>
 
             <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-              <div style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.3)", borderRadius: "8px", padding: "0.85rem", color: "#34d399", fontSize: "0.85rem" }}>
+              <div style={{ background: "rgba(143, 211, 165, 0.1)", border: "1px solid rgba(143, 211, 165, 0.3)", borderRadius: "8px", padding: "0.85rem", color: "#8fd3a5", fontSize: "0.85rem" }}>
                 <p style={{ margin: 0, fontWeight: "600" }}>
                   Confirming this order will save it to your Order History and clear the ordered cards from the proxy wishlist.
                 </p>
-                <p style={{ margin: "0.3rem 0 0 0", color: "#a7f3d0", fontSize: "0.78rem" }}>
+                <p style={{ margin: "0.3rem 0 0 0", color: "#b5e2c4", fontSize: "0.78rem" }}>
                    Any overflow/deferred cards beyond the 612 cap will <strong>NOT</strong> be cleared and will remain in wishlists for future orders.
                 </p>
               </div>
 
-              <div style={{ background: "rgba(15,23,42,0.6)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", padding: "0.85rem" }}>
+              <div style={{ background: "var(--dg-field)", border: "1px solid var(--dg-line)", borderRadius: "8px", padding: "0.85rem" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.5rem", fontSize: "0.9rem" }}>
-                  <span style={{ color: "#94a3b8" }}>Order Scope:</span>
-                  <strong style={{ color: "#f8fafc" }}>Personal Wishlist</strong>
+                  <span style={{ color: "var(--dg-muted)" }}>Order Scope:</span>
+                  <strong style={{ color: "var(--dg-text)" }}>Personal Wishlist</strong>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.5rem", fontSize: "0.9rem" }}>
-                  <span style={{ color: "#94a3b8" }}>Active Cards to Clear:</span>
-                  <strong style={{ color: "#34d399" }}>
+                  <span style={{ color: "var(--dg-muted)" }}>Active Cards to Clear:</span>
+                  <strong style={{ color: "#8fd3a5" }}>
                     {(selectedList === "optional_proxies" ? optionalProxies : wishlist).reduce((s, c) => s + c.quantity, 0)} cards
                   </strong>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.9rem" }}>
-                  <span style={{ color: "#94a3b8" }}>Est. Total Cost:</span>
-                  <strong style={{ color: "#f8fafc" }}>
+                  <span style={{ color: "var(--dg-muted)" }}>Est. Total Cost:</span>
+                  <strong style={{ color: "var(--dg-text)" }}>
                     ${(
                       (selectedList === "optional_proxies" ? optionalProxies : wishlist).reduce((s, c) => s + c.quantity, 0) * mpcUnitCost
                     ).toFixed(2)}
@@ -1691,12 +1746,12 @@ export default function WishlistHub() {
                 </div>
               </div>
 
-              <label style={{ display: "flex", alignItems: "center", gap: "0.6rem", fontSize: "0.88rem", color: "#f8fafc", cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: "0.6rem", fontSize: "0.88rem", color: "var(--dg-text)", cursor: "pointer" }}>
                 <input
                   type="checkbox"
                   checked={confirmChecked}
                   onChange={(e) => setConfirmChecked(e.target.checked)}
-                  style={{ width: "18px", height: "18px", accentColor: "#10b981" }}
+                  style={{ width: "18px", height: "18px", accentColor: "var(--dg-real)" }}
                 />
                 <span>I confirm that I have ordered these cards on MakePlayingCards / MPCfill.</span>
               </label>
@@ -1712,7 +1767,6 @@ export default function WishlistHub() {
               </button>
               <button
                 className="btn-primary"
-                style={{ background: "linear-gradient(135deg, #059669, #10b981)", borderColor: "#34d399" }}
                 onClick={handleConfirmOrderSubmit}
                 disabled={confirmingOrder || !confirmChecked}
               >
@@ -1741,7 +1795,7 @@ export default function WishlistHub() {
                 {imgUrl ? (
                   <img src={imgUrl} alt={hoveredCard.card_name} />
                 ) : (
-                  <div style={{ height: "180px", display: "flex", alignItems: "center", justifyContent: "center", color: "#64748b" }}>
+                  <div style={{ height: "180px", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--dg-muted)" }}>
                     No Image Available
                   </div>
                 )}
@@ -1749,8 +1803,8 @@ export default function WishlistHub() {
                   <div className="floating-preview-name">{hoveredCard.card_name}</div>
                   {cardMeta?.type_line && <div className="floating-preview-type">{cardMeta.type_line}</div>}
                   <div className="floating-preview-price-row">
-                    <span style={{ color: "#94a3b8" }}>Est. Price:</span>
-                    <strong style={{ color: "#34d399" }}>${price > 0 ? price.toFixed(2) : "N/A"}</strong>
+                    <span style={{ color: "var(--dg-muted)" }}>Est. Price:</span>
+                    <strong style={{ color: "#8fd3a5" }}>${price > 0 ? price.toFixed(2) : "N/A"}</strong>
                   </div>
                 </div>
               </>
@@ -1762,7 +1816,7 @@ export default function WishlistHub() {
       {/* Rich Card Detail & Configuration Modal */}
       {modalCard && (
         <div className="modal-overlay" onClick={() => setModalCard(null)}>
-          <div className="modal-container card-detail-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-container card-detail-modal" role="dialog" aria-modal="true" aria-label={modalCard.card_name} onClick={(e) => e.stopPropagation()}>
             {(() => {
               const cardMeta = printsCache[modalCard.card_name];
               const prints = cardMeta?.prints || [];
@@ -1785,11 +1839,11 @@ export default function WishlistHub() {
                     <div className="modal-header-title">
                       <h2 style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                         {modalCard.card_name}
-                        {cardMeta?.mana_cost && <span style={{ fontSize: "0.9rem", color: "#94a3b8", fontWeight: "normal" }}>({cardMeta.mana_cost})</span>}
+                        {cardMeta?.mana_cost && <span style={{ fontSize: "0.9rem", color: "var(--dg-muted)", fontWeight: "normal" }}>({cardMeta.mana_cost})</span>}
                       </h2>
                       <p>{cardMeta?.type_line || "Magic: The Gathering Card"}</p>
                     </div>
-                    <button className="modal-close-btn" onClick={() => setModalCard(null)}></button>
+                    <button type="button" className="modal-close-btn" aria-label="Close" onClick={() => setModalCard(null)}><XMarkIcon aria-hidden="true" /></button>
                   </div>
 
                   <div className="card-detail-grid">
@@ -1798,7 +1852,7 @@ export default function WishlistHub() {
                       {imgUrl ? (
                         <img src={imgUrl} alt={modalCard.card_name} className="card-detail-large-img" />
                       ) : (
-                        <div style={{ width: "240px", height: "336px", background: "#1e293b", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", color: "#64748b" }}>
+                        <div style={{ width: "240px", height: "336px", background: "var(--dg-field)", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--dg-muted)" }}>
                           No Art Available
                         </div>
                       )}
@@ -1808,7 +1862,7 @@ export default function WishlistHub() {
                     <div className="card-detail-info-col">
                       {cardMeta?.oracle_text && (
                         <div>
-                          <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em" }}>Oracle Rules Text:</span>
+                          <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "var(--dg-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Oracle Rules Text:</span>
                           <div className="card-detail-oracle-box">
                             {cardMeta.oracle_text}
                           </div>
@@ -1817,15 +1871,15 @@ export default function WishlistHub() {
 
                       {/* Price & Retail Breakdown */}
                       <div>
-                        <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em" }}>Market Pricing & Availability:</span>
+                        <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "var(--dg-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Market Pricing & Availability:</span>
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginTop: "0.4rem" }}>
-                          <div style={{ background: "rgba(15,23,42,0.6)", padding: "0.6rem 0.8rem", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.06)" }}>
-                            <div style={{ fontSize: "0.75rem", color: "#94a3b8" }}>Scryfall Market</div>
-                            <div style={{ fontSize: "1rem", fontWeight: "700", color: "#34d399" }}>${price > 0 ? price.toFixed(2) : "N/A"}</div>
+                          <div style={{ background: "var(--dg-field)", padding: "0.6rem 0.8rem", borderRadius: "6px", border: "1px solid var(--dg-line)" }}>
+                            <div style={{ fontSize: "0.75rem", color: "var(--dg-muted)" }}>Scryfall Market</div>
+                            <div style={{ fontSize: "1rem", fontWeight: "700", color: "#8fd3a5" }}>${price > 0 ? price.toFixed(2) : "N/A"}</div>
                           </div>
-                          <div style={{ background: "rgba(15,23,42,0.6)", padding: "0.6rem 0.8rem", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.06)" }}>
-                            <div style={{ fontSize: "0.75rem", color: "#f472b6" }}>LotusVault (Local)</div>
-                            <div style={{ fontSize: "1rem", fontWeight: "700", color: rData?.lotusInStock ? "#34d399" : "#f87171" }}>
+                          <div style={{ background: "var(--dg-field)", padding: "0.6rem 0.8rem", borderRadius: "6px", border: "1px solid var(--dg-line)" }}>
+                            <div style={{ fontSize: "0.75rem", color: "var(--dg-muted)" }}>LotusVault (Local)</div>
+                            <div style={{ fontSize: "1rem", fontWeight: "700", color: rData?.lotusInStock ? "#8fd3a5" : "#f0968a" }}>
                               {rData?.lotusInStock && rData.lotusPrice !== null && rData.lotusPrice !== undefined && !isNaN(Number(rData.lotusPrice)) ? `$${Number(rData.lotusPrice).toFixed(2)}` : "Out of Stock"}
                             </div>
                           </div>
@@ -1833,10 +1887,9 @@ export default function WishlistHub() {
                       </div>
 
                       {/* Quick Action Buttons */}
-                      <div style={{ display: "flex", gap: "0.5rem", marginTop: "auto", paddingTop: "0.75rem" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "auto", paddingTop: "0.75rem" }}>
                         <button
                           className="btn-secondary"
-                          style={{ background: "rgba(236,72,153,0.15)", borderColor: "rgba(236,72,153,0.3)", color: "#f472b6" }}
                           onClick={() => {
                             setDrawerCardName(modalCard.card_name);
                             setDrawerCardList([]);
@@ -1847,7 +1900,6 @@ export default function WishlistHub() {
                         </button>
                         <button
                           className="btn-secondary"
-                          style={{ background: "rgba(234,179,8,0.15)", borderColor: "rgba(234,179,8,0.3)", color: "#facc15" }}
                           onClick={() => {
                             const targetKind = modalCard.list_type === "wishlist" ? "optional_proxies" : "proxy_wishlist";
                             updateCardDetails(modalCard, {}, targetKind).then(() => {
@@ -1860,7 +1912,7 @@ export default function WishlistHub() {
                         </button>
                         <button
                           className="btn-secondary"
-                          style={{ background: "rgba(239,68,68,0.15)", borderColor: "rgba(239,68,68,0.3)", color: "#f87171", marginLeft: "auto" }}
+                          style={{ background: "transparent", borderColor: "#f0968a", color: "#f0968a", marginLeft: "auto" }}
                           onClick={() => {
                             deleteCard(modalCard);
                             setModalCard(null);
@@ -1886,5 +1938,6 @@ export default function WishlistHub() {
       />
 
     </div>
+    </>
   );
 }
