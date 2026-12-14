@@ -498,6 +498,8 @@
   transition: transform 0.2s;
 }
 
+.friends-toggle:has(input:disabled) { cursor: not-allowed; }
+.friends-toggle input:disabled + .friends-switch { opacity: 0.55; }
 .friends-toggle input:checked + .friends-switch {
   background: var(--dg-real);
 }

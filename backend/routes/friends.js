@@ -25,18 +25,21 @@ router.get("/", requireAuth, async (req, res) => {
         "u.avatar_url",
         "f1.allow_trading",
         "f1.allow_proxy_orders",
+        "f1.proxy_orders_forced",
         "f2.allow_trading as friend_allows_trading",
         "f2.allow_proxy_orders as friend_allows_proxy_orders",
+        "f2.proxy_orders_forced as friend_proxy_orders_forced",
         "f1.created_at as friendship_date"
       )
       .orderBy("u.username", "asc");
 
-    const enriched = friends.map((f) => ({
+    const enriched = friends.map(({ friend_proxy_orders_forced, ...f }) => ({
       ...f,
       allow_trading: !!f.allow_trading,
       allow_proxy_orders: !!f.allow_proxy_orders,
+      proxy_orders_forced: !!f.proxy_orders_forced,
       friend_allows_trading: f.friend_allows_trading !== null ? !!f.friend_allows_trading : true,
-      friend_allows_proxy_orders: !!f.friend_allows_proxy_orders,
+      friend_allows_proxy_orders: !!(f.friend_allows_proxy_orders || friend_proxy_orders_forced),
       is_online: isUserOnline(f.id),
     }));
 

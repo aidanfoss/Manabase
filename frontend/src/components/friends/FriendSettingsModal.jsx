@@ -118,14 +118,18 @@ export default function FriendSettingsModal({ friend, onClose, onSettingsUpdated
               <span className="friends-muted">
                 Lets this friend include cards from your proxy wishlist when they put together a shared printing order.
               </span>
+              {friend.proxy_orders_forced && (
+                <span className="friends-state pending">An admin turned this on, so it cannot be turned off here.</span>
+              )}
               {friend.friend_allows_proxy_orders && (
-                <span className="friends-state on">{friend.username} lets you order proxies for them.</span>
+                <span className="friends-state on">You can order proxies for {friend.username}.</span>
               )}
             </span>
             <input
               type="checkbox"
               aria-labelledby="allow-proxy-orders-label"
-              checked={allowProxyOrders}
+              checked={friend.proxy_orders_forced || allowProxyOrders}
+              disabled={friend.proxy_orders_forced}
               onChange={(e) => setAllowProxyOrders(e.target.checked)}
             />
             <span className="friends-switch" aria-hidden="true" />
