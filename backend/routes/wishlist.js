@@ -5,6 +5,7 @@ import { updateListCard } from "../utils/listCards.js";
 import { getLocalCardsBatch } from "./scryfallLocal.js";
 import { getCardFaces } from "../utils/cardHelpers.js";
 import { getTradePartners } from "../utils/tradePartners.js";
+import { cardKey } from "../services/deckStatus.js";
 
 const router = express.Router();
 
@@ -228,8 +229,12 @@ router.get("/overlap", requireAuth, async (req, res) => {
 });
 
 // GET /api/collection/wishlist/sources
-// For every card on the proxy lists: how many real copies the user owns, which
-// trade partners own one, and which synced decks asked for it.
+// For every card on the proxy lists:
+//   real_qty  real copies the user owns, in the collection or in a deck
+//   free_qty  how many of those are not in a deck
+//   in_decks  synced decks holding a real copy
+//   friends   trade partners who own a real copy
+//   decks     synced decks that asked for it
 router.get("/sources", requireAuth, async (req, res) => {
   try {
     const me = req.user.id;
@@ -240,11 +245,11 @@ router.get("/sources", requireAuth, async (req, res) => {
     if (wanted.length === 0) return res.json({});
 
     const sources = {};
-    const byLowerName = new Map();
+    const byCard = new Map();
     for (const { card_name } of wanted) {
-      sources[card_name] = { real_qty: 0, friends: [], decks: [] };
-      const key = card_name.toLowerCase();
-      byLowerName.set(key, [...(byLowerName.get(key) || []), sources[card_name]]);
+      sources[card_name] = { real_qty: 0, free_qty: 0, in_decks: [], friends: [], decks: [] };
+      const key = cardKey(card_name);
+      byCard.set(key, [...(byCard.get(key) || []), sources[card_name]]);
     }
 
     const partners = await getTradePartners(me);
@@ -252,17 +257,21 @@ router.get("/sources", requireAuth, async (req, res) => {
 
     const realCards = await db("user_cards")
       .whereIn("user_id", [me, ...partnerNames.keys()])
-      .where("list_type", "owned")
+      .where((q) => q
+        .where("list_type", "owned")
+        // Cards in someone else's decks are not up for trade, so only count your own.
+        .orWhere({ user_id: me, list_type: "deck" }))
       .whereRaw("COALESCE(is_proxy, 0) = 0")
       .where("quantity", ">", 0)
-      .groupBy("user_id", "card_name")
-      .select("user_id", "card_name")
+      .groupBy("user_id", "card_name", "list_type")
+      .select("user_id", "card_name", "list_type")
       .sum("quantity as quantity");
 
     for (const row of realCards) {
-      for (const source of byLowerName.get(row.card_name.toLowerCase()) || []) {
+      for (const source of byCard.get(cardKey(row.card_name)) || []) {
         if (row.user_id === me) {
           source.real_qty += Number(row.quantity);
+          if (row.list_type === "owned") source.free_qty += Number(row.quantity);
         } else if (!source.friends.some((f) => f.id === row.user_id)) {
           source.friends.push({ id: row.user_id, username: partnerNames.get(row.user_id) });
         }
@@ -274,13 +283,17 @@ router.get("/sources", requireAuth, async (req, res) => {
         this.on("d.deck_id", "=", "di.deck_id").andOn("d.user_id", "=", "di.user_id");
       })
       .where("di.user_id", me)
-      .whereIn("di.list_type", ["wishlist", "optional_proxies"])
-      .select("di.card_name", "d.deck_name")
+      .whereIn("di.list_type", ["wishlist", "optional_proxies", "owned", "deck"])
+      .select("di.card_name", "di.list_type", "di.quantity", "d.deck_name")
       .orderBy("d.deck_name", "asc");
 
     for (const row of deckRows) {
-      for (const source of byLowerName.get(row.card_name.toLowerCase()) || []) {
-        if (row.deck_name && !source.decks.includes(row.deck_name)) source.decks.push(row.deck_name);
+      const holdsReal = row.list_type === "owned" || row.list_type === "deck";
+      for (const source of byCard.get(cardKey(row.card_name)) || []) {
+        const names = holdsReal ? source.in_decks : source.decks;
+        if (row.deck_name && !names.includes(row.deck_name)) names.push(row.deck_name);
+        // "deck" copies were never counted as free.
+        if (row.list_type === "owned") source.free_qty = Math.max(0, source.free_qty - row.quantity);
       }
     }
 

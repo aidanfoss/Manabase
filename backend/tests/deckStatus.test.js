@@ -73,7 +73,7 @@ describe('Deck viewer API', () => {
     await tag('d1', 'Sol Ring', 'owned');
 
     expect((await statuses('d1'))['Sol Ring']).toMatchObject({ status: 'real', in_this_deck: true, real_in_decks: [] });
-    expect((await statuses('d2'))['Sol Ring']).toMatchObject({ status: 'missing', free_real: 0, real_in_decks: ['First'] });
+    expect((await statuses('d2'))['Sol Ring']).toMatchObject({ status: 'in_use', free_real: 0, real_in_decks: ['First'] });
 
     await db('user_cards').where({ user_id: me.id, card_name: 'Sol Ring' }).update({ quantity: 2 });
     expect((await statuses('d2'))['Sol Ring']).toMatchObject({ status: 'real', free_real: 1 });
@@ -86,10 +86,21 @@ describe('Deck viewer API', () => {
     await tag('d1', 'Sol Ring', 'deck');
 
     expect((await statuses('d1'))['Sol Ring']).toMatchObject({ status: 'real', in_this_deck: true, free_real: 0 });
-    expect((await statuses('d2'))['Sol Ring']).toMatchObject({ status: 'missing', free_real: 0, real_in_decks: ['Amalia'] });
+    expect((await statuses('d2'))['Sol Ring']).toMatchObject({ status: 'in_use', free_real: 0, real_in_decks: ['Amalia'] });
 
     await give(me, 'Sol Ring');
     expect((await statuses('d2'))['Sol Ring']).toMatchObject({ status: 'real', free_real: 1 });
+  });
+
+  it('counts an In Decks card that no synced deck accounts for as in use, ahead of a friend who has one', async () => {
+    await addDeck('d1', 'Clones', ['Doppelgang', 'Sol Ring']);
+    await give(me, 'Doppelgang', 'deck');
+    await give(friend, 'Doppelgang');
+    await give(me, 'Sol Ring', 'deck', { is_proxy: true });
+
+    const cards = await statuses('d1');
+    expect(cards['Doppelgang']).toMatchObject({ status: 'in_use', real_in_decks: [], friends: [{ username: 'deckfriend' }] });
+    expect(cards['Sol Ring'].status).toBe('proxy');
   });
 
   it('treats a card tagged as needing a real one as a proxy, and says when a real one is free', async () => {

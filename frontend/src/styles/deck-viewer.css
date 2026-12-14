@@ -1,5 +1,5 @@
 /* Deck viewer: one full-width band per status, using the Doppelgang grounds. */
-.deck-viewer { min-height: calc(100vh - 4rem); background: var(--dg-ink); color: var(--dg-text); }
+.deck-viewer { --dv-in-use: #f6c6ab; min-height: calc(100vh - 4rem); background: var(--dg-ink); color: var(--dg-text); }
 .dv-wrap { max-width: 1240px; margin: 0 auto; padding: 2rem clamp(16px, 4vw, 48px); }
 
 .dv-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2rem; }
@@ -47,6 +47,7 @@
 .dv-filters .dv-swatch.missing { background: transparent; border: 2px dashed var(--dg-stone); }
 .dv-bar .real, .dv-swatch.real { background: var(--dg-real); }
 .dv-bar .proxy { background: var(--dg-copy); }
+.dv-bar .in_use, .dv-swatch.in_use { background: var(--dv-in-use); }
 .dv-bar .tradable, .dv-swatch.tradable { background: var(--dg-gold); }
 .dv-bar .missing { background: repeating-linear-gradient(135deg, var(--dg-stone) 0 6px, #9c8f98 6px 12px); }
 .dv-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
@@ -55,6 +56,7 @@
 
 .dv-group.missing { background: var(--dg-stone); color: var(--dg-ink); }
 .dv-group.tradable { background: var(--dg-gold); color: var(--dg-ink); }
+.dv-group.in_use { background: var(--dv-in-use); color: var(--dg-ink); }
 .dv-group.proxy { background: var(--dg-panel); }
 .dv-group.real { background: var(--dg-real); color: var(--dg-ink); }
 .dv-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }

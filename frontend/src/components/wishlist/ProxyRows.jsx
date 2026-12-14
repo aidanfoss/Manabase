@@ -11,6 +11,7 @@ import {
 import CardTrace from "../CardTrace";
 import EdgeCard from "../EdgeCard";
 import { getCardImageUrl } from "../../utils/WishlistHelpers";
+import { joinNames } from "../../utils/joinNames";
 import "../../styles/doppelgang.css";
 
 const MAX_COPIES_SHOWN = 6;
@@ -32,8 +33,16 @@ function RetailPrices({ retail, loading, showLotus, showManaPool }) {
   );
 }
 
+// The user owns the card, but every real copy is already in a deck.
+const isInUse = (source) => !!source && source.real_qty > 0 && source.free_qty === 0;
+
 function getStatus(source, sourcesFailed) {
   if (!source) return sourcesFailed ? "Could not check your collection" : "Checking your collection...";
+  if (isInUse(source)) {
+    const copies = source.real_qty === 1 ? "Your real one is" : `Your ${source.real_qty} real ones are`;
+    return `${copies} in ${joinNames(source.in_decks) || "your decks"}`;
+  }
+  if (source.free_qty < source.real_qty) return `${source.real_qty} real, ${source.free_qty} not in a deck`;
   if (source.real_qty > 0) return `${source.real_qty} real in your collection`;
   const [friend, ...others] = source.friends;
   if (!friend) return "No real one yet";
@@ -54,9 +63,9 @@ function RealSide({ card, image, source, sourcesFailed, onOwn, owning, preview }
       <div>
         <h3>{card.card_name}</h3>
         <p>{getStatus(source, sourcesFailed)}</p>
-        {missing && (
+        {(missing || (friend && isInUse(source))) && (
           <div className="dg-row-links">
-            <button type="button" className="dg-btn" disabled={owning} onClick={() => onOwn(card)}>I own one</button>
+            {missing && <button type="button" className="dg-btn" disabled={owning} onClick={() => onOwn(card)}>I own one</button>}
             {friend && (
               <Link className="dg-btn" to={`/trade?partner=${encodeURIComponent(friend.id)}`}>Trade with {friend.username}</Link>
             )}
@@ -175,14 +184,17 @@ function ProxyRow({ card, source, sourcesFailed, ...props }) {
   );
 }
 
-// Proxy list grouped by whether a real card stands behind the copies. Cards
-// without one can still be printed; they are only called out.
+// Proxy list grouped by whether a real card stands behind the copies: one that is
+// free, one that is in use in another deck, or none. Cards without one can still be
+// printed; they are only called out.
 export default function ProxyRows({ cards, proxySources, sourcesFailed, ...props }) {
   const backed = [];
+  const inUse = [];
   const unbacked = [];
   for (const card of cards) {
     const source = proxySources[card.card_name];
-    (source && source.real_qty === 0 ? unbacked : backed).push({ card, source });
+    const group = isInUse(source) ? inUse : source && source.real_qty === 0 ? unbacked : backed;
+    group.push({ card, source });
   }
 
   const renderRow = ({ card, source }) => (
@@ -192,6 +204,15 @@ export default function ProxyRows({ cards, proxySources, sourcesFailed, ...props
   return (
     <div className="dg dg-groups">
       {backed.length > 0 && <div className="dg-rows">{backed.map(renderRow)}</div>}
+      {inUse.length > 0 && (
+        <section className="dg-rows" aria-labelledby="in-use-title">
+          <div className="dg-group-title">
+            <h2 id="in-use-title">In use in another deck</h2>
+            <p>You own the real card, but a deck already has it. These proxies are your extra copies.</p>
+          </div>
+          {inUse.map(renderRow)}
+        </section>
+      )}
       {unbacked.length > 0 && (
         <div className="dg-rows">
           <div className="dg-group-title">
