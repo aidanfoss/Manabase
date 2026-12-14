@@ -202,6 +202,7 @@
 .deck-status-bar span { min-width: 4px; }
 .deck-status-bar .real { background: var(--dg-real); }
 .deck-status-bar .proxy { background: var(--dg-copy); }
+.deck-status-bar .in_use { background: #f6c6ab; }
 .deck-status-bar .tradable { background: var(--dg-gold); }
 .deck-status-bar .missing { background: var(--dg-stone); }
 .deck-status-summary p { margin-top: 0.4rem; color: #d6cbd2; font-size: 0.85rem; }

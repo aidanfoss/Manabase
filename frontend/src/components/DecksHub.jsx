@@ -23,7 +23,7 @@ import { BOARD_NAMES, deckUrl, formatRelativeTime, platformName, syncDeck } from
 import "../styles/deck-hub.css";
 
 // Same order and colors as the bar in the deck viewer.
-const STATUSES = ["real", "proxy", "tradable", "missing"];
+const STATUSES = ["real", "proxy", "in_use", "tradable", "missing"];
 
 export default function DecksHub() {
   const [decks, setDecks] = useState([]);
@@ -721,7 +721,7 @@ function DeckStatusBar({ counts }) {
       <div className="deck-status-bar" aria-hidden="true">
         {shown.map((status) => <span key={status} className={status} style={{ flex: counts[status] }} />)}
       </div>
-      <p>{shown.map((status) => `${counts[status]} ${status}`).join(", ")}</p>
+      <p>{shown.map((status) => `${counts[status]} ${status.replace("_", " ")}`).join(", ")}</p>
     </div>
   );
 }

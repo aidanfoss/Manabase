@@ -6,15 +6,15 @@ const card = (name, status, extra = {}) => ({
 
 const DECK = {
   deck_id: 'demo', name: 'Clone Party', commander: 'Sol Ring', source: 'archidekt', status: 'active',
-  exclude_sideboard: true, exclude_maybeboard: true, lists: { owned: 1, deck: 0, tradelist: 1, wishlist: 0 }, total: 6,
+  exclude_sideboard: true, exclude_maybeboard: true, lists: { owned: 1, deck: 0, tradelist: 1, wishlist: 0 }, total: 7,
   updated_at: '2026-01-01 00:00:00',
-  counts: { real: 1, proxy: 1, tradable: 1, missing: 2, basic: 1 },
+  counts: { real: 1, proxy: 1, in_use: 1, tradable: 1, missing: 2, basic: 1 },
   boards: [
     {
-      board: 'sideboard', excluded: true, total: 3, counts: { real: 1, proxy: 0, tradable: 0, missing: 1, basic: 0 },
-      cards: [card('Rest in Peace', 'missing', { quantity: 2, kept_off_list: 'wishlist' }), card('Shadowspear', 'real')],
+      board: 'sideboard', excluded: true, total: 3, counts: { real: 0, proxy: 0, in_use: 1, tradable: 0, missing: 1, basic: 0 },
+      cards: [card('Rest in Peace', 'missing', { quantity: 2, kept_off_list: 'wishlist' }), card('Shadowspear', 'in_use', { real_in_decks: ['Muldrotha'] })],
     },
-    { board: 'maybeboard', excluded: true, total: 0, counts: { real: 0, proxy: 0, tradable: 0, missing: 0, basic: 0 }, cards: [] },
+    { board: 'maybeboard', excluded: true, total: 0, counts: { real: 0, proxy: 0, in_use: 0, tradable: 0, missing: 0, basic: 0 }, cards: [] },
   ],
   cards: [
     card('Ancient Tomb', 'tradable', { friends: [{ id: 'friend-1', username: 'Mira' }] }),
@@ -22,7 +22,8 @@ const DECK = {
     card('Island', 'basic'),
     card('Mana Crypt', 'proxy', { in_this_deck: true }),
     card('Sol Ring', 'real', { is_commander: true }),
-    card('Spore Frog', 'missing', { real_in_decks: ['Muldrotha'] }),
+    card('Spore Frog', 'in_use', { real_in_decks: ['Muldrotha'] }),
+    card('Zagoth Triome', 'missing'),
   ],
 };
 
@@ -54,7 +55,9 @@ test.describe('Deck viewer', () => {
     await expect(group('Real').locator('.dg-card.real')).toHaveCount(1);
     await expect(group('Proxies').locator('.dg-card.copy')).toHaveCount(1);
     await expect(group('Missing').locator('.dg-card.missing')).toHaveCount(2);
-    await expect(group('Missing')).toContainText('Your real one is in Muldrotha');
+    await expect(group('In use in another deck').locator('.dg-card.real')).toHaveCount(1);
+    await expect(group('In use in another deck')).toContainText('Your real one is in Muldrotha');
+    await expect(group('In use in another deck').getByRole('button', { name: 'Add Spore Frog to proxy list' })).toBeVisible();
     await expect(group('A friend has the real one').getByRole('link', { name: 'Trade with Mira' }))
       .toHaveAttribute('href', '/trade?partner=friend-1');
     await expect(page.getByText('Basic lands are not tracked: Island.')).toBeVisible();
@@ -74,7 +77,7 @@ test.describe('Deck viewer', () => {
     await expect(page.getByRole('region', { name: 'Missing', exact: true }).getByText('On your proxy list')).toHaveCount(2);
     expect(sent).toEqual({
       list_kind: 'proxy_wishlist',
-      cards: [{ card_name: 'Doppelgang', quantity: 1 }, { card_name: 'Spore Frog', quantity: 1 }],
+      cards: [{ card_name: 'Doppelgang', quantity: 1 }, { card_name: 'Zagoth Triome', quantity: 1 }],
     });
   });
 
@@ -82,6 +85,7 @@ test.describe('Deck viewer', () => {
     const side = page.getByRole('region', { name: 'Sideboard', exact: true });
     await expect(side).toContainText('2 tagged cards stay off your wishlist and tradelist');
     await expect(side.getByRole('listitem').filter({ hasText: 'Rest in Peace' })).toContainText('Tagged for your wishlist, not added');
+    await expect(side.getByRole('listitem').filter({ hasText: 'Shadowspear' })).toContainText('Your real one is in Muldrotha');
     await expect(page.getByRole('region', { name: 'Maybeboard and cuts' })).toHaveCount(0);
 
     let sent;
@@ -118,6 +122,6 @@ test.describe('Deck viewer', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     await page.getByLabel('Deck', { exact: true }).selectOption('other');
     await expect(page).toHaveURL(/\/decks\/other$/);
-    await expect(page.getByRole('heading', { name: 'Other Deck' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Other Deck', exact: true })).toBeVisible();
   });
 });

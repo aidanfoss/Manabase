@@ -1,15 +1,17 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { BOARD_NAMES } from "../utils/deckSync";
+import { joinNames } from "../utils/joinNames";
 
-const STATUS_LABELS = { real: "Real", proxy: "Proxy", tradable: "Tradable", missing: "Missing", basic: "Basic land" };
+const STATUS_LABELS = { real: "Real", proxy: "Proxy", in_use: "In use", tradable: "Tradable", missing: "Missing", basic: "Basic land" };
 
 const cardNote = (card) => {
   if (card.kept_off_list) return `Tagged for your ${card.kept_off_list}, not added`;
   if (card.status === "tradable") {
     return <Link to={`/trade?partner=${encodeURIComponent(card.friends[0].id)}`}>{card.friends[0].username} has a real one</Link>;
   }
-  if (card.status !== "real" && card.real_in_decks.length > 0) return `Your real one is in ${card.real_in_decks.join(", ")}`;
+  if (card.status !== "real" && card.real_in_decks.length > 0) return `Your real one is in ${joinNames(card.real_in_decks)}`;
+  if (card.status === "in_use") return "Your real one is on your In Decks list";
   return null;
 };
 

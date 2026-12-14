@@ -83,6 +83,16 @@ describe('Sideboards and maybeboards', () => {
     expect((await as('get', '/api/decks')).body[0].boards[0].cards).toBeUndefined();
   });
 
+  it('marks a sideboard card whose real copy is in another deck as in use', async () => {
+    await as('post', '/api/archidekt/sync/1').send({ mappings: MAPPINGS });
+    await db('user_archidekt_decks').insert({ user_id: user.id, deck_id: '2', deck_name: 'Other' });
+    await db('user_archidekt_deck_items').insert({ user_id: user.id, deck_id: '2', card_name: 'Side Want', list_type: 'owned' });
+
+    const { body } = await as('get', '/api/decks/1');
+    expect(body.boards[0].counts).toMatchObject({ in_use: 1 });
+    expect(body.boards[0].cards.find((c) => c.name === 'Side Want')).toMatchObject({ status: 'in_use', real_in_decks: ['Other'] });
+  });
+
   it('does not reactivate a deck that is being archived', async () => {
     await as('post', '/api/archidekt/sync/1').send({ mappings: MAPPINGS });
     const put = await as('put', '/api/archidekt/decks/1').send({ status: 'archived', exclude_sideboard: false });

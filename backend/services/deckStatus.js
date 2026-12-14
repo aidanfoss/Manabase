@@ -2,7 +2,7 @@ import { db } from "../db/connection.js";
 import { getTradePartners } from "../utils/tradePartners.js";
 import { SIDE_BOARDS, getDeckExclusions, isKeptOffList } from "./deckBoards.js";
 
-export const CARD_STATUSES = ["real", "proxy", "tradable", "missing", "basic"];
+export const CARD_STATUSES = ["real", "proxy", "in_use", "tradable", "missing", "basic"];
 
 const BASIC_LANDS = new Set(
   ["plains", "island", "swamp", "mountain", "forest", "wastes"].flatMap((n) => [n, `snow-covered ${n}`])
@@ -34,7 +34,8 @@ const addTo = (map, key, amount) => map.set(key, (map.get(key) || 0) + amount);
  *   deck      -> real (kept in this deck, not up for trade)
  *   tradelist -> proxy ("need real": a proxy is standing in)
  * Otherwise: real if a real copy is not already tagged to a deck, then proxy if
- * the user has one, then tradable if a trade partner owns a real one, else missing.
+ * the user has one, then in_use if every real copy they own is in another deck, then
+ * tradable if a trade partner owns a real one, else missing.
  * Basic lands are not tracked card by card, so they get their own status.
  *
  * `cards` and `counts` cover the main deck. The sideboard and maybeboard are in
@@ -48,7 +49,7 @@ export async function getDeckStatuses(userId) {
     db("user_cards")
       .where({ user_id: userId })
       .where("quantity", ">", 0)
-      .whereIn("list_type", ["owned", "proxy", "wishlist", "optional_proxies"])
+      .whereIn("list_type", ["owned", "deck", "proxy", "wishlist", "optional_proxies"])
       .select("card_name", "list_type", "quantity", "is_proxy"),
     getTradePartners(userId),
   ]);
@@ -56,11 +57,13 @@ export async function getDeckStatuses(userId) {
 
   const real = new Map();
   const proxies = new Map();
+  const inDecks = new Set(); // cards on the In Decks list, including ones no synced deck accounts for
   const proxyList = new Set();
   for (const card of myCards) {
     const key = cardKey(card.card_name);
     if (card.list_type === "wishlist" || card.list_type === "optional_proxies") proxyList.add(key);
     else if (card.list_type === "proxy" || card.is_proxy) addTo(proxies, key, card.quantity);
+    else if (card.list_type === "deck") inDecks.add(key);
     else addTo(real, key, card.quantity);
   }
 
@@ -124,6 +127,7 @@ export async function getDeckStatuses(userId) {
         else if (proxied) status = "proxy";
         else if (tags.owned > 0 || tags.deck > 0 || freeReal > 0) status = "real";
         else if (proxies.has(key)) status = "proxy";
+        else if (inDecks.has(key) || realDecks.has(key)) status = "in_use";
         else if (friends.length > 0) status = "tradable";
 
         cards.set(key, {

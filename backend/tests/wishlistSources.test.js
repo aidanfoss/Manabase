@@ -47,8 +47,44 @@ describe('GET /api/collection/wishlist/sources', () => {
 
     const { body } = await getSources(me);
     expect(body).toEqual({
-      'Breeding Pool': { real_qty: 3, friends: [], decks: ['Temur Lands'] },
-      'Ancient Tomb': { real_qty: 0, friends: [], decks: [] }
+      'Breeding Pool': { real_qty: 3, free_qty: 3, in_decks: [], friends: [], decks: ['Temur Lands'] },
+      'Ancient Tomb': { real_qty: 0, free_qty: 0, in_decks: [], friends: [], decks: [] }
+    });
+  });
+
+  it('counts real cards that are tied up in decks, and names those decks', async () => {
+    const me = await register('sourcetied');
+    const trader = await register('sourcetiedfriend');
+    await db('friends').insert([
+      { user_id: me.id, friend_id: trader.id, allow_trading: true },
+      { user_id: trader.id, friend_id: me.id, allow_trading: true }
+    ]);
+    await db('user_cards').insert([
+      ...['Doppelgang', 'Sol Ring', 'Boggart Trawler', 'Mana Crypt'].map((name) => card(me, name, 'wishlist')),
+      card(me, 'Doppelgang', 'deck'),
+      card(me, 'Sol Ring', 'owned', { quantity: 2 }),
+      card(me, 'Boggart Trawler // Boggart Bog', 'owned'),
+      card(me, 'Mana Crypt', 'deck', { is_proxy: true }),
+      card(trader, 'Doppelgang', 'deck')
+    ]);
+    await db('user_archidekt_decks').insert([
+      { user_id: me.id, deck_id: 'd1', deck_name: 'Temur Clones' },
+      { user_id: me.id, deck_id: 'd2', deck_name: 'Second Clones' }
+    ]);
+    const tag = (deck_id, card_name, list_type) => ({ user_id: me.id, deck_id, card_name, list_type, quantity: 1 });
+    await db('user_archidekt_deck_items').insert([
+      tag('d1', 'Doppelgang', 'deck'),
+      tag('d2', 'Doppelgang', 'wishlist'),
+      tag('d1', 'Sol Ring', 'owned'),
+      tag('d1', 'Boggart Trawler // Boggart Bog', 'owned')
+    ]);
+
+    const { body } = await getSources(me);
+    expect(body).toEqual({
+      'Doppelgang': { real_qty: 1, free_qty: 0, in_decks: ['Temur Clones'], friends: [], decks: ['Second Clones'] },
+      'Sol Ring': { real_qty: 2, free_qty: 1, in_decks: ['Temur Clones'], friends: [], decks: [] },
+      'Boggart Trawler': { real_qty: 1, free_qty: 0, in_decks: ['Temur Clones'], friends: [], decks: [] },
+      'Mana Crypt': { real_qty: 0, free_qty: 0, in_decks: [], friends: [], decks: [] }
     });
   });
 
