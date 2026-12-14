@@ -758,23 +758,25 @@ function DeckCardItem({ deck, commanderMeta, syncing, onQuickSync, onOpenImporte
  */
 function DeckRequestedCardsDropdown({ deck, onHoverCard }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [activeFilter, setActiveFilter] = useState("requested"); // "requested", "wishlist", "tradelist", "owned", "all"
+  const [activeFilter, setActiveFilter] = useState("requested"); // "requested", "wishlist", "tradelist", "owned", "deck", "all"
   const [searchTerm, setSearchTerm] = useState("");
 
   const items = deck.items || [];
   const wishlistItems = items.filter(i => i.list_type === "wishlist");
   const tradelistItems = items.filter(i => i.list_type === "tradelist");
   const ownedItems = items.filter(i => i.list_type === "owned");
+  const inDeckItems = items.filter(i => i.list_type === "deck");
   const requestedItems = items.filter(i => i.list_type === "wishlist" || i.list_type === "tradelist");
 
   const totalRequestedCount = requestedItems.reduce((sum, i) => sum + (i.quantity || 1), 0);
   const wishlistCount = wishlistItems.reduce((sum, i) => sum + (i.quantity || 1), 0);
   const tradelistCount = tradelistItems.reduce((sum, i) => sum + (i.quantity || 1), 0);
   const ownedCount = ownedItems.reduce((sum, i) => sum + (i.quantity || 1), 0);
+  const inDeckCount = inDeckItems.reduce((sum, i) => sum + (i.quantity || 1), 0);
   const totalAllCount = items.reduce((sum, i) => sum + (i.quantity || 1), 0);
 
   let effectiveFilter = activeFilter;
-  if (requestedItems.length === 0 && ownedItems.length > 0 && activeFilter === "requested") {
+  if (requestedItems.length === 0 && items.length > 0 && activeFilter === "requested") {
     effectiveFilter = "all";
   }
 
@@ -783,6 +785,7 @@ function DeckRequestedCardsDropdown({ deck, onHoverCard }) {
   else if (effectiveFilter === "wishlist") displayedItems = wishlistItems;
   else if (effectiveFilter === "tradelist") displayedItems = tradelistItems;
   else if (effectiveFilter === "owned") displayedItems = ownedItems;
+  else if (effectiveFilter === "deck") displayedItems = inDeckItems;
   else displayedItems = items;
 
   if (searchTerm.trim()) {
@@ -800,6 +803,7 @@ function DeckRequestedCardsDropdown({ deck, onHoverCard }) {
     wishlistItems.length > 0 && ["wishlist", `Wishlist (${wishlistCount})`],
     tradelistItems.length > 0 && ["tradelist", `Tradelist (${tradelistCount})`],
     ownedItems.length > 0 && ["owned", `Collection (${ownedCount})`],
+    inDeckItems.length > 0 && ["deck", `In Deck (${inDeckCount})`],
     ["all", `All (${totalAllCount})`]
   ].filter(Boolean);
 

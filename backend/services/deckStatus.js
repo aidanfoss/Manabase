@@ -26,6 +26,7 @@ const addTo = (map, key, amount) => map.set(key, (map.get(key) || 0) + amount);
  *
  * A deck tag wins, because it is the user saying what is sleeved in that deck:
  *   owned     -> real
+ *   deck      -> real (kept in this deck, not up for trade)
  *   tradelist -> proxy ("need real": a proxy is standing in)
  * Otherwise: real if a real copy is not already tagged to a deck, then proxy if
  * the user has one, then tradable if a trade partner owns a real one, else missing.
@@ -71,7 +72,7 @@ export async function getDeckStatuses(userId) {
   }
 
   const deckNames = new Map(decks.map((d) => [d.deck_id, d.deck_name]));
-  const tagsByDeck = new Map(); // deck_id -> card key -> { owned, tradelist, wishlist }
+  const tagsByDeck = new Map(); // deck_id -> card key -> { owned, deck, tradelist, wishlist }
   const placedReal = new Map(); // card key -> real copies tagged to any deck
   const realDecks = new Map(); // card key -> deck ids holding a real copy
   for (const item of items) {
@@ -79,10 +80,11 @@ export async function getDeckStatuses(userId) {
     const key = cardKey(item.card_name);
     if (!tagsByDeck.has(item.deck_id)) tagsByDeck.set(item.deck_id, new Map());
     const deckTags = tagsByDeck.get(item.deck_id);
-    if (!deckTags.has(key)) deckTags.set(key, { name: item.card_name, owned: 0, tradelist: 0, wishlist: 0 });
+    if (!deckTags.has(key)) deckTags.set(key, { name: item.card_name, owned: 0, deck: 0, tradelist: 0, wishlist: 0 });
     if (item.list_type in deckTags.get(key)) deckTags.get(key)[item.list_type] += item.quantity;
-    if (item.list_type === "owned") {
-      addTo(placedReal, key, item.quantity);
+    // "deck" copies are not in the owned list, so they never use up a free real copy.
+    if (item.list_type === "owned") addTo(placedReal, key, item.quantity);
+    if (item.list_type === "owned" || item.list_type === "deck") {
       realDecks.set(key, (realDecks.get(key) || new Set()).add(item.deck_id));
     }
   }
@@ -97,14 +99,14 @@ export async function getDeckStatuses(userId) {
       const key = cardKey(name);
       if (cards.has(key)) continue;
 
-      const tags = deckTags.get(key) || { owned: 0, tradelist: 0, wishlist: 0 };
+      const tags = deckTags.get(key) || { owned: 0, deck: 0, tradelist: 0, wishlist: 0 };
       const freeReal = Math.max(0, (real.get(key) || 0) - (placedReal.get(key) || 0));
       const friends = [...(holders.get(key)?.values() || [])];
 
       let status = "missing";
       if (BASIC_LANDS.has(key)) status = "basic";
       else if (tags.tradelist > 0) status = "proxy";
-      else if (tags.owned > 0 || freeReal > 0) status = "real";
+      else if (tags.owned > 0 || tags.deck > 0 || freeReal > 0) status = "real";
       else if (proxies.has(key)) status = "proxy";
       else if (friends.length > 0) status = "tradable";
 
@@ -112,7 +114,7 @@ export async function getDeckStatuses(userId) {
         name,
         status,
         is_commander: !!deck.commander && cardKey(deck.commander) === key,
-        in_this_deck: tags.owned > 0 || tags.tradelist > 0,
+        in_this_deck: tags.owned > 0 || tags.deck > 0 || tags.tradelist > 0,
         free_real: freeReal,
         real_in_decks: [...(realDecks.get(key) || [])].filter((id) => id !== deck.deck_id).map((id) => deckNames.get(id)),
         friends,

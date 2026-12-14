@@ -79,6 +79,19 @@ describe('Deck viewer API', () => {
     expect((await statuses('d2'))['Sol Ring']).toMatchObject({ status: 'real', free_real: 1 });
   });
 
+  it('counts a card mapped to In Decks as real in that deck only', async () => {
+    await addDeck('d1', 'Amalia', ['Sol Ring']);
+    await addDeck('d2', 'Second', ['Sol Ring']);
+    await give(me, 'Sol Ring', 'deck');
+    await tag('d1', 'Sol Ring', 'deck');
+
+    expect((await statuses('d1'))['Sol Ring']).toMatchObject({ status: 'real', in_this_deck: true, free_real: 0 });
+    expect((await statuses('d2'))['Sol Ring']).toMatchObject({ status: 'missing', free_real: 0, real_in_decks: ['Amalia'] });
+
+    await give(me, 'Sol Ring');
+    expect((await statuses('d2'))['Sol Ring']).toMatchObject({ status: 'real', free_real: 1 });
+  });
+
   it('treats a card tagged as needing a real one as a proxy, and says when a real one is free', async () => {
     await addDeck('d1', 'Proxied', ['Mana Crypt', 'Rhystic Study']);
     await tag('d1', 'Mana Crypt', 'tradelist');
