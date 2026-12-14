@@ -137,6 +137,23 @@ export function ChatProvider({ children }) {
     };
   }, [token, user, refreshUnreadCounts, refreshConversations]);
 
+  // Show a message the current user sent, unless the WebSocket already delivered it
+  const addSentMessage = useCallback((msg) => {
+    if (msg && activeChatFriendRef.current?.id === msg.recipient_id) {
+      setActiveMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+    }
+    refreshConversations();
+  }, [refreshConversations]);
+
+  // Replace a message whose contents changed (e.g. an IOU was confirmed)
+  const applyMessageUpdate = useCallback((msg) => {
+    setActiveMessages((prev) =>
+      prev.some((m) => m.id === msg.id)
+        ? prev.map((m) => (m.id === msg.id ? { ...m, metadata: msg.metadata } : m))
+        : prev
+    );
+  }, []);
+
   // Handle incoming WS events
   const handleWsEvent = useCallback((data) => {
     if (!data || !data.type) return;
@@ -164,6 +181,11 @@ export function ChatProvider({ children }) {
           setUnreadMessagesCount((prev) => prev + 1);
         }
 
+        if (msg.message_type === "iou") {
+          window.dispatchEvent(new Event("refreshAlerts"));
+          window.dispatchEvent(new Event("iousChanged"));
+        }
+
         // Update conversations
         setConversations((prev) => {
           const partnerId = msg.sender_id;
@@ -188,15 +210,17 @@ export function ChatProvider({ children }) {
       }
 
       case "message_sent": {
-        const msg = data.message;
-        const currentFriend = activeChatFriendRef.current;
-        if (currentFriend && msg.recipient_id === currentFriend.id) {
-          setActiveMessages((prev) => {
-            if (prev.some((m) => m.id === msg.id)) return prev;
-            return [...prev, msg];
-          });
+        addSentMessage(data.message);
+        if (data.message.message_type === "iou") {
+          window.dispatchEvent(new Event("iousChanged"));
         }
-        refreshConversations();
+        break;
+      }
+
+      case "message_updated": {
+        applyMessageUpdate(data.message);
+        window.dispatchEvent(new Event("refreshAlerts"));
+        window.dispatchEvent(new Event("iousChanged"));
         break;
       }
 
@@ -250,7 +274,7 @@ export function ChatProvider({ children }) {
       default:
         break;
     }
-  }, [refreshConversations]);
+  }, [refreshConversations, addSentMessage, applyMessageUpdate]);
 
   // Open Chat with a specific friend
   const openChatWithFriend = useCallback(async (friend) => {
@@ -296,13 +320,9 @@ export function ChatProvider({ children }) {
     } else {
       // REST fallback
       const saved = await api.sendMessage(recipientId, content.trim());
-      setActiveMessages((prev) => {
-        if (prev.some((m) => m.id === saved.id)) return prev;
-        return [...prev, saved];
-      });
-      refreshConversations();
+      addSentMessage(saved?.message || saved);
     }
-  }, [refreshConversations]);
+  }, [addSentMessage]);
 
   // Send typing indicator
   const sendTyping = useCallback((recipientId, isTyping) => {
@@ -335,6 +355,8 @@ export function ChatProvider({ children }) {
         closeChat,
         sendMessage,
         sendTyping,
+        addSentMessage,
+        applyMessageUpdate,
       }}
     >
       {children}

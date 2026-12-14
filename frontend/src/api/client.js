@@ -182,6 +182,8 @@ export const api = {
   tradeAction: (tradeId, action, offer = null, demand = null) => api.post(`/trade/${tradeId}/action`, { action, offer, demand }),
   getTradeHistory: () => api.json("/trade/history"),
   getTradeLedger: () => api.json("/trade/ledger"),
+  logIou: (payload) => api.post("/trade/ious", payload),
+  iouAction: (iouId, action) => api.post(`/trade/ious/${iouId}/action`, { action }),
 
   // ---------------------------------------
   // === Archidekt Sync ===

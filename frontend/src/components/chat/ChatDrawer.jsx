@@ -1,5 +1,6 @@
 // frontend/src/components/chat/ChatDrawer.jsx
 import React, { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   XMarkIcon,
   PaperAirplaneIcon,
@@ -7,9 +8,14 @@ import {
   CheckIcon,
   ArrowsRightLeftIcon,
   UserCircleIcon,
+  BanknotesIcon,
 } from "@heroicons/react/24/solid";
 import { useChat } from "../../context/ChatContext";
 import { useAuth } from "../../context/AuthContext";
+import { parseIouMessage } from "../../utils/iou";
+import IouCard from "./IouCard";
+import IouForm from "./IouForm";
+import "../../styles/iou.css";
 
 export default function ChatDrawer() {
   const { user } = useAuth();
@@ -24,21 +30,51 @@ export default function ChatDrawer() {
     onlineUsers,
   } = useChat();
 
+  const navigate = useNavigate();
   const [inputContent, setInputContent] = useState("");
+  const [showIouForm, setShowIouForm] = useState(false);
   const messagesEndRef = useRef(null);
   const typingTimerRef = useRef(null);
+  const logIouButtonRef = useRef(null);
+  const restoreIouFocusRef = useRef(false);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
+  // Keyed on the newest message so edits to older ones do not move the view.
+  const lastMessageId = activeMessages[activeMessages.length - 1]?.id;
   useEffect(() => {
     scrollToBottom();
-  }, [activeMessages, isPartnerTyping]);
+  }, [lastMessageId, loadingMessages, isPartnerTyping]);
+
+  // An IOU draft belongs to one friend, so drop it when the conversation changes.
+  useEffect(() => {
+    setShowIouForm(false);
+  }, [activeChatFriend?.id]);
+
+  // Return keyboard focus to the button that opened the form.
+  useEffect(() => {
+    if (!showIouForm && restoreIouFocusRef.current) {
+      restoreIouFocusRef.current = false;
+      logIouButtonRef.current?.focus();
+    }
+  }, [showIouForm]);
+
+  const closeIouForm = () => {
+    restoreIouFocusRef.current = true;
+    setShowIouForm(false);
+  };
 
   if (!activeChatFriend) return null;
 
   const isOnline = onlineUsers.has(activeChatFriend.id) || activeChatFriend.is_online;
+
+  const handleStartTrade = () => {
+    navigate(`/trade?partner=${encodeURIComponent(activeChatFriend.id)}`);
+    // On small screens the drawer would cover the trade page.
+    if (window.matchMedia("(max-width: 768px)").matches) closeChat();
+  };
 
   const handleInputChange = (e) => {
     const val = e.target.value;
@@ -90,7 +126,7 @@ export default function ChatDrawer() {
         width: "380px",
         maxWidth: "calc(100vw - 2rem)",
         height: "540px",
-        maxHeight: "calc(100vh - 5rem)",
+        maxHeight: "calc(100dvh - 5rem)",
         backgroundColor: "#0f172a",
         border: "1px solid #334155",
         borderRadius: "12px",
@@ -186,6 +222,8 @@ export default function ChatDrawer() {
 
       {/* Messages Stream */}
       <div
+        role="log"
+        aria-label={`Conversation with ${activeChatFriend.username}`}
         style={{
           flex: 1,
           overflowY: "auto",
@@ -220,6 +258,7 @@ export default function ChatDrawer() {
         ) : (
           activeMessages.map((msg) => {
             const isMe = msg.sender_id === user?.id;
+            const iou = parseIouMessage(msg);
             return (
               <div
                 key={msg.id}
@@ -231,20 +270,29 @@ export default function ChatDrawer() {
                   alignSelf: isMe ? "flex-end" : "flex-start",
                 }}
               >
-                <div
-                  style={{
-                    backgroundColor: isMe ? "#4f46e5" : "#1e293b",
-                    color: isMe ? "#ffffff" : "#f1f5f9",
-                    padding: "0.6rem 0.85rem",
-                    borderRadius: isMe ? "12px 12px 2px 12px" : "12px 12px 12px 2px",
-                    fontSize: "0.88rem",
-                    lineHeight: "1.4",
-                    wordBreak: "break-word",
-                    whiteSpace: "pre-wrap",
-                  }}
-                >
-                  {msg.content}
-                </div>
+                {iou ? (
+                  <IouCard
+                    iou={iou}
+                    isCreator={isMe}
+                    currentUserId={user?.id}
+                    partnerName={activeChatFriend.username}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      backgroundColor: isMe ? "#4f46e5" : "#1e293b",
+                      color: isMe ? "#ffffff" : "#f1f5f9",
+                      padding: "0.6rem 0.85rem",
+                      borderRadius: isMe ? "12px 12px 2px 12px" : "12px 12px 12px 2px",
+                      fontSize: "0.88rem",
+                      lineHeight: "1.4",
+                      wordBreak: "break-word",
+                      whiteSpace: "pre-wrap",
+                    }}
+                  >
+                    {msg.content}
+                  </div>
+                )}
                 <div
                   style={{
                     display: "flex",
@@ -293,11 +341,24 @@ export default function ChatDrawer() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input Footer */}
+      {showIouForm ? (
+        <IouForm key={activeChatFriend.id} friend={activeChatFriend} onClose={closeIouForm} />
+      ) : (
+        <div className="chat-quick-actions">
+          <button ref={logIouButtonRef} type="button" className="iou-btn" onClick={() => setShowIouForm(true)}>
+            <BanknotesIcon aria-hidden="true" /> Log IOU
+          </button>
+          <button type="button" className="iou-btn" onClick={handleStartTrade}>
+            <ArrowsRightLeftIcon aria-hidden="true" /> Start trade
+          </button>
+        </div>
+      )}
+
+      {/* Input Footer: hidden while logging an IOU to leave room for the form */}
       <form
         onSubmit={handleSend}
         style={{
-          display: "flex",
+          display: showIouForm ? "none" : "flex",
           alignItems: "center",
           gap: "0.5rem",
           padding: "0.75rem",

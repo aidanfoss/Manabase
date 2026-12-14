@@ -1,7 +1,11 @@
 // src/components/TradelistManager.jsx
 import React, { useState, useEffect, useRef } from "react";
 import { MagnifyingGlassIcon, ExclamationTriangleIcon, XMarkIcon, HandRaisedIcon, BoltIcon, PrinterIcon, ArrowUpTrayIcon, InboxIcon, PencilIcon, BriefcaseIcon, StarIcon, GiftIcon, RocketLaunchIcon, CheckCircleIcon, NoSymbolIcon, ArrowPathIcon, ChartBarIcon, XCircleIcon, MinusCircleIcon, UserIcon, SparklesIcon, ChevronDownIcon, TagIcon, Cog6ToothIcon, ClockIcon, ChatBubbleLeftRightIcon } from "@heroicons/react/24/solid";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useChat } from "../context/ChatContext";
+import { useToast } from "../context/ToastContext";
+import IouActions from "./chat/IouActions";
+import { formatIouAmount } from "../utils/iou";
 
 
 
@@ -93,6 +97,9 @@ const getCardImageUrl = (card, cardMeta) => {
 
 export default function TradelistManager() {
   const { openChatWithFriend } = useChat();
+  const { showToast } = useToast();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("trading"); // "trading" or "manage"
   
   // State for Manage My Tradelist
@@ -213,13 +220,51 @@ export default function TradelistManager() {
     }
   }, [activeTab]);
 
-  // Load My Tradelist & Check URL tab params
+  // Keep the ledger current when an IOU changes in chat or on the other side
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
+    if (activeTab !== "history") return undefined;
+    window.addEventListener("iousChanged", loadHistoryAndLedger);
+    return () => window.removeEventListener("iousChanged", loadHistoryAndLedger);
+  }, [activeTab]);
+
+  // Open the tab or trade partner named in the URL. Keyed on location so links
+  // also work while this page is already open.
+  useEffect(() => {
+    const urlParams = new URLSearchParams(location.search);
     const tabParam = urlParams.get("tab");
-    if (tabParam && ["trading", "active", "manage", "history"].includes(tabParam)) {
+    if (["trading", "active", "manage", "history"].includes(tabParam)) {
       setActiveTab(tabParam);
     }
+
+    const partnerId = urlParams.get("partner");
+    if (!partnerId) return undefined;
+
+    setActiveTab("trading");
+    let stale = false;
+    api.getTradeUsers()
+      .then((users) => {
+        if (stale) return;
+        setPartners(users || []);
+        const partner = (users || []).find((u) => String(u.id) === partnerId);
+        if (partner) {
+          // Keep the same object for the current partner so a draft offer is not reset.
+          setActivePartner((prev) => (prev?.id === partner.id ? prev : partner));
+        } else {
+          showToast("You both need trading enabled on the Friends page to start a trade.", "warning");
+        }
+        // Drop the param so "Back to Matchmaker" does not reopen this partner.
+        navigate("/trade", { replace: true });
+      })
+      .catch((err) => {
+        if (!stale) showToast(err.message || "Failed to open trade.", "error");
+      });
+    return () => {
+      stale = true;
+    };
+  }, [location.key]);
+
+  // Load My Tradelist
+  useEffect(() => {
     loadTradelist();
     loadMyWishlist();
     loadActiveTrades();
@@ -232,17 +277,6 @@ export default function TradelistManager() {
       loadPartners();
     }
   }, [activeTab]);
-
-  useEffect(() => {
-    if (activeTab === "trading" && !activePartner && partners.length > 0) {
-      const urlParams = new URLSearchParams(window.location.search);
-      const partnerId = urlParams.get("partner");
-      if (partnerId) {
-        const p = partners.find(usr => String(usr.id) === partnerId);
-        if (p) setActivePartner(p);
-      }
-    }
-  }, [activeTab, partners, activePartner]);
 
   // Load partner's details when activePartner changes
   useEffect(() => {
@@ -1740,7 +1774,7 @@ export default function TradelistManager() {
           <div className="ledger-section">
             <div className="arcane-section-header">
               <h2><ChartBarIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Per-User Debt & Credit Ledger</h2>
-              <p>Net card value balances calculated from completed and accepted trades.</p>
+              <p>Net card value balances calculated from completed and accepted trades plus confirmed IOUs.</p>
             </div>
 
             {ledgerData.length === 0 ? (
@@ -1787,6 +1821,31 @@ export default function TradelistManager() {
                           <span className="stat-val get-val">{formatPrice(userLedger.total_received_value)}</span>
                         </div>
                       </div>
+
+                      {userLedger.ious?.length > 0 && (
+                        <ul className="ledger-iou-list" aria-label={`Open IOUs with ${userLedger.partner_username}`}>
+                          {userLedger.ious.map((iou) => (
+                            <li key={iou.id} className="ledger-iou-row">
+                              <div className="ledger-iou-summary">
+                                <span>
+                                  {iou.owed_to_me ? `${userLedger.partner_username} owes you` : `You owe ${userLedger.partner_username}`} <strong>{formatIouAmount(iou.amount)}</strong>
+                                  {iou.card_name ? ` for ${iou.card_name}` : ""}
+                                </span>
+                                <span className={`iou-status ${iou.status}`}>
+                                  {iou.status === "pending" ? "Pending" : "Confirmed"}
+                                </span>
+                              </div>
+                              {iou.notes && <span className="iou-muted">{iou.notes}</span>}
+                              <IouActions
+                                iouId={iou.id}
+                                status={iou.status}
+                                isCreator={iou.is_creator}
+                                owedToMe={iou.owed_to_me}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
 
                       <div className="ledger-card-actions">
                         <button 

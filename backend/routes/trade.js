@@ -62,10 +62,19 @@ router.get("/pending-count", requireAuth, async (req, res) => {
     // Also if status=accepted, maybe both have alerts to "complete" it, but let's just count pending requests.
     const proposedToMe = await db("trades").where({ receiver_id: req.user.id, status: "proposed" }).count("id as count").first();
     const counteredToMe = await db("trades").where({ sender_id: req.user.id, status: "countered" }).count("id as count").first();
-    
+
+    const pendingIousToMe = await db("trade_ious")
+      .where(function() {
+        this.where("debtor_id", req.user.id).orWhere("creditor_id", req.user.id);
+      })
+      .whereNot("creator_id", req.user.id)
+      .where("status", "pending")
+      .count("id as count")
+      .first();
+
     const count = (parseInt(proposedToMe?.count) || 0) + (parseInt(counteredToMe?.count) || 0);
 
-    res.json({ count });
+    res.json({ count, iou_count: parseInt(pendingIousToMe?.count) || 0 });
   } catch (err) {
     console.error(" Failed to fetch trade alerts:", err);
     res.status(500).json({ error: "Failed to fetch trade alerts" });
@@ -228,7 +237,8 @@ router.get("/ledger", requireAuth, async (req, res) => {
         net_balance: 0,
         completed_trades_count: 0,
         accepted_trades_count: 0,
-        trades: []
+        trades: [],
+        ious: []
       };
     });
 
@@ -257,7 +267,8 @@ router.get("/ledger", requireAuth, async (req, res) => {
           net_balance: 0,
           completed_trades_count: 0,
           accepted_trades_count: 0,
-          trades: []
+          trades: [],
+          ious: []
         };
       }
 
@@ -291,8 +302,40 @@ router.get("/ledger", requireAuth, async (req, res) => {
       });
     });
 
+    // IOUs: list the open ones, but only confirmed IOUs affect the balance. Settled
+    // ones were repaid outside of a logged trade, so they no longer count.
+    const ious = await db("trade_ious")
+      .where(function() {
+        this.where("creditor_id", me).orWhere("debtor_id", me);
+      })
+      .whereIn("status", ["pending", "confirmed"])
+      .orderBy("created_at", "desc");
+
+    ious.forEach(iou => {
+      const owedToMe = iou.creditor_id === me;
+      const entry = ledgerMap[owedToMe ? iou.debtor_id : iou.creditor_id];
+      if (!entry) return;
+
+      const amount = parseFloat(iou.amount);
+      entry.ious.push({
+        id: iou.id,
+        amount,
+        card_name: iou.card_name,
+        notes: iou.notes,
+        status: iou.status,
+        created_at: iou.created_at,
+        is_creator: iou.creator_id === me,
+        owed_to_me: owedToMe
+      });
+
+      if (iou.status !== "confirmed") return;
+      if (owedToMe) entry.total_given_value += amount;
+      else entry.total_received_value += amount;
+    });
+
     const ledger = Object.values(ledgerMap).map(l => {
-      const net = l.total_given_value - l.total_received_value;
+      // Round to cents so float drift cannot leave an even pair owing a fraction.
+      const net = Math.round((l.total_given_value - l.total_received_value) * 100) / 100;
       return {
         ...l,
         net_balance: net,
