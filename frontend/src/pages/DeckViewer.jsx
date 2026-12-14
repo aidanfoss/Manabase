@@ -1,10 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { ArrowPathIcon } from "@heroicons/react/24/solid";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
+import DeckBoard from "../components/DeckBoard";
+import DeckImporter from "../components/DeckImporter";
+import DeckMenu from "../components/DeckMenu";
 import EdgeCard from "../components/EdgeCard";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { getCardImageUrl } from "../utils/WishlistHelpers";
+import { BOARD_NAMES, describeSync, formatRelativeTime, platformName, syncDeck, updateDeckOptions } from "../utils/deckSync";
 import "../styles/doppelgang.css";
 import "../styles/deck-viewer.css";
 
@@ -100,6 +105,15 @@ function Group({ group, cards, images, adding, onAdd }) {
   );
 }
 
+function Fact({ label, value, note }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}{note && <small>{note}</small>}</dd>
+    </div>
+  );
+}
+
 function Message({ title, children }) {
   return (
     <div className="dg deck-viewer">
@@ -123,6 +137,8 @@ export default function DeckViewer() {
   const [filter, setFilter] = useState(null);
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState(null); // "sync" or "options" while the deck is changing
+  const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -136,6 +152,7 @@ export default function DeckViewer() {
     setError(null);
     setFilter(null);
     setSearch("");
+    setShowSettings(false);
     api.getDeck(deckId)
       .then((result) => {
         if (!current) return;
@@ -150,6 +167,44 @@ export default function DeckViewer() {
       });
     return () => { current = false; };
   }, [deckId, user]);
+
+  const reload = useCallback(async () => {
+    const result = await api.getDeck(deckId);
+    // The user may have switched decks while this was running.
+    setDeck((prev) => (prev?.deck_id === result.deck_id ? result : prev));
+    window.dispatchEvent(new Event("refreshAlerts"));
+  }, [deckId]);
+
+  const change = async (kind, action, failure) => {
+    setBusy(kind);
+    try {
+      const message = await action();
+      await reload();
+      showToast(message, "success");
+    } catch (err) {
+      console.error(failure, err);
+      showToast(failure, "error");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const sync = () => change("sync", async () => {
+    const { stats } = await syncDeck(deck);
+    return `Synced ${deck.name}. ${describeSync(stats)}`;
+  }, `Could not sync from ${platformName(deck)}. Try again.`);
+
+  const toggleBoard = ({ board, excluded }) => change("options", async () => {
+    const { resynced } = await updateDeckOptions(deck, { [`exclude_${board}`]: !excluded });
+    const saved = `${BOARD_NAMES[board]} ${excluded ? "included" : "left out"}.`;
+    return resynced ? `${saved} Your lists are up to date.` : `${saved} Your lists change the next time this deck syncs.`;
+  }, "Could not save that. Try again.");
+
+  const toggleArchive = () => change("options", async () => {
+    const archived = deck.status === "archived";
+    await updateDeckOptions(deck, { status: archived ? "active" : "archived" });
+    return archived ? `Restored ${deck.name}.` : `Archived ${deck.name}.`;
+  }, "Could not save that. Try again.");
 
   const addToProxyList = async (cards) => {
     setAdding(true);
@@ -180,14 +235,26 @@ export default function DeckViewer() {
   }
   if (!deck) return <Message title="Checking every card..." />;
 
+  if (showSettings) {
+    return (
+      <DeckImporter
+        initialDeck={deck}
+        backLabel="Back to deck"
+        onBack={() => {
+          setShowSettings(false);
+          reload().catch((err) => console.error("Failed to reload deck:", err));
+        }}
+      />
+    );
+  }
+
   const tracked = GROUPS.reduce((sum, g) => sum + deck.counts[g.status], 0);
   const basics = deck.cards.filter((c) => c.status === "basic").map((c) => c.name);
   const query = search.trim().toLowerCase();
-  const shown = deck.cards.filter((c) => c.name.toLowerCase().includes(query) && (!filter || c.status === filter));
+  const matches = (c) => c.name.toLowerCase().includes(query) && (!filter || c.status === filter);
+  const shown = deck.cards.filter(matches);
   const groups = GROUPS.map((group) => ({ group, cards: shown.filter((c) => c.status === group.status) })).filter((g) => g.cards.length > 0);
-  const remoteUrl = deck.source === "moxfield"
-    ? `https://www.moxfield.com/decks/${deck.deck_id}`
-    : `https://archidekt.com/decks/${deck.deck_id}/`;
+  const boards = (deck.boards || []).map((board) => ({ board, cards: board.cards.filter(matches) })).filter((b) => b.cards.length > 0);
 
   return (
     <div className="dg deck-viewer">
@@ -198,7 +265,6 @@ export default function DeckViewer() {
             {deck.commander && <p>{deck.commander}</p>}
             <p className="dv-links">
               <Link to="/decks">All decks</Link>
-              <a href={remoteUrl} target="_blank" rel="noreferrer">Open on {deck.source === "moxfield" ? "Moxfield" : "Archidekt"}</a>
             </p>
           </div>
           {decks.length > 1 && (
@@ -210,6 +276,29 @@ export default function DeckViewer() {
             </div>
           )}
         </div>
+
+        <div className="dv-actions">
+          <button type="button" className="dg-btn solid" disabled={busy !== null} onClick={sync}>
+            <ArrowPathIcon className={`dv-icon ${busy === "sync" ? "icon-spin" : ""}`} aria-hidden="true" />
+            {busy === "sync" ? "Syncing..." : deck.status === "disabled" ? "Turn on and sync" : "Sync now"}
+          </button>
+          <DeckMenu deck={deck} disabled={busy !== null} onSettings={() => setShowSettings(true)} onArchive={toggleArchive} />
+        </div>
+
+        <dl className="dv-facts">
+          <Fact label="Main deck" value={deck.total} />
+          {(deck.boards || []).map((b) => (
+            <Fact key={b.board} label={BOARD_NAMES[b.board]} value={b.total} note={b.total > 0 && (b.excluded ? "Left out" : "Included")} />
+          ))}
+          <Fact label="Sent to wishlist" value={deck.lists.wishlist} />
+          <Fact label="Sent to tradelist" value={deck.lists.tradelist} />
+          <Fact label="Last synced" value={formatRelativeTime(deck.updated_at)} />
+        </dl>
+        {!deck.boards && (
+          <p className="dv-note dv-callout">
+            Sync this deck to see its sideboard and maybeboard. Cards from a board you leave out also come off your wishlist and tradelist.
+          </p>
+        )}
 
         {tracked > 0 && (
           <>
@@ -235,7 +324,7 @@ export default function DeckViewer() {
         </div>
         {deck.status === "disabled" && (
           <p className="dv-note" style={{ marginTop: "1rem" }}>
-            This deck is switched off, so its tags are not counted. Resync it from <Link to="/decks" style={{ color: "inherit" }}>your decks</Link> for exact results.
+            This deck is switched off, so its tags are not counted. Sync it to turn it back on.
           </p>
         )}
       </div>
@@ -243,7 +332,10 @@ export default function DeckViewer() {
       {groups.map(({ group, cards }) => (
         <Group key={group.status} group={group} cards={cards} images={images} adding={adding} onAdd={addToProxyList} />
       ))}
-      {groups.length === 0 && <div className="dv-wrap"><p>No cards match.</p></div>}
+      {boards.map(({ board, cards }) => (
+        <DeckBoard key={board.board} board={board} cards={cards} busy={busy !== null} onToggle={() => toggleBoard(board)} />
+      ))}
+      {groups.length === 0 && boards.length === 0 && <div className="dv-wrap"><p>No cards match.</p></div>}
     </div>
   );
 }

@@ -3,14 +3,24 @@ import { db } from "../db/connection.js";
 import { requireAuth } from "../middleware/auth.js";
 import { getStrictlyBetterUpgrades, getEDHRecSuggestions, syncStrictlyBetterData } from "../services/deckUpdater.js";
 import { getLocalCardsBatch } from "./scryfallLocal.js";
-import { fetchMoxfieldDeck } from "../services/moxfieldSync.js";
+import { fetchMoxfieldDeck, getMoxfieldBoards } from "../services/moxfieldSync.js";
 import axios from "axios";
 import { analyzeLands } from "../services/landAnalyzer.js";
-import { isCardInSideboard, isCardInMaybeboard } from "../services/archidektSync.js";
-import { isMoxfieldCardInSideboard, isMoxfieldCardInMaybeboard } from "../services/moxfieldSync.js";
+import { getArchidektBoards, getArchidektCommander } from "../services/archidektSync.js";
+import { getActiveCardNames, getDeckExclusions, getTagMappings } from "../services/deckBoards.js";
 import { recordFeatureUsage } from "../services/analyticsService.js";
 
 const router = express.Router();
+
+/** Fetch a saved deck from its platform, split into boards. */
+async function fetchLiveDeck(deck, tagMappings = {}) {
+  if (deck.source === "moxfield") {
+    const live = await fetchMoxfieldDeck(deck.deck_id);
+    return { boards: getMoxfieldBoards(live, tagMappings), commander: live.commander };
+  }
+  const { data } = await axios.get(`https://archidekt.com/api/decks/${deck.deck_id}/`);
+  return { boards: getArchidektBoards(data, tagMappings), commander: getArchidektCommander(data) };
+}
 
 const DEFAULT_LAND_PREFERENCES = {
   budgetTier: "all",
@@ -235,70 +245,22 @@ async function runAnalyzeAll(req, res, customPreferences = null) {
         commanderName = null;
       }
 
-      const shouldExcludeSideboard = deck.exclude_sideboard !== undefined && deck.exclude_sideboard !== null
-        ? (deck.exclude_sideboard !== 0 && deck.exclude_sideboard !== false)
-        : (deck.exclude_side_and_maybeboards !== 0 && deck.exclude_side_and_maybeboards !== false);
-
-      const shouldExcludeMaybeboard = deck.exclude_maybeboard !== undefined && deck.exclude_maybeboard !== null
-        ? (deck.exclude_maybeboard !== 0 && deck.exclude_maybeboard !== false)
-        : (deck.exclude_side_and_maybeboards !== 0 && deck.exclude_side_and_maybeboards !== false);
-
       const forceRefresh = req.query.refresh === "true";
 
       // If the deck is missing the 'cards' JSON array (e.g. older sync) or refresh was requested, fetch directly to heal/update it
       if (!deck.cards || forceRefresh) {
         try {
-          if (deck.source === "moxfield") {
-            const moxfieldData = await fetchMoxfieldDeck(deck.deck_id);
-            deckCardNames = moxfieldData.cards
-              .filter(c => {
-                if (shouldExcludeSideboard && isMoxfieldCardInSideboard(c)) return false;
-                if (shouldExcludeMaybeboard && isMoxfieldCardInMaybeboard(c)) return false;
-                return true;
-              })
-              .map(c => c.cardName);
-            if (!commanderName && moxfieldData.commander) commanderName = moxfieldData.commander;
-          } else {
-            const archidektRes = await axios.get(`https://archidekt.com/api/decks/${deck.deck_id}/`);
-            const archidektDeck = archidektRes.data;
-            if (archidektDeck.cards) {
-              const maybeboardExcludedCategoryNames = new Set();
-              if (Array.isArray(archidektDeck.categories)) {
-                for (const cat of archidektDeck.categories) {
-                  if (cat && cat.name && cat.includedInDeck === false) {
-                    const lower = cat.name.toLowerCase();
-                    if (lower !== "sideboard") {
-                      maybeboardExcludedCategoryNames.add(lower);
-                    }
-                  }
-                }
-              }
-
-              deckCardNames = archidektDeck.cards
-                .filter(item => {
-                  if (!item.card || !item.card.oracleCard) return false;
-                  if (shouldExcludeSideboard && isCardInSideboard(item)) return false;
-                  if (shouldExcludeMaybeboard && isCardInMaybeboard(item, maybeboardExcludedCategoryNames)) return false;
-                  return true;
-                })
-                .map(item => item.card.oracleCard.name);
-
-              if (!commanderName) {
-                for (const item of archidektDeck.cards) {
-                  if (item.categories && item.categories.some(cat => typeof cat === "string" && (cat.toLowerCase().includes("commander") || cat.toLowerCase().includes("general"))) && item.card && item.card.oracleCard) {
-                    commanderName = item.card.oracleCard.name;
-                    break;
-                  }
-                }
-              }
-            }
-          }
+          const user = await db("users").where({ id: userId }).first();
+          const live = await fetchLiveDeck(deck, getTagMappings(user, deck.source));
+          deckCardNames = getActiveCardNames(live.boards, getDeckExclusions(deck));
+          if (!commanderName && live.commander) commanderName = live.commander;
 
           // Heal/update the DB cache
           await db("user_archidekt_decks")
             .where({ id: deck.id })
             .update({
               cards: JSON.stringify(deckCardNames),
+              boards: JSON.stringify(live.boards),
               commander: commanderName
             });
         } catch (e) {
@@ -586,61 +548,10 @@ router.get("/:deckId", requireAuth, async (req, res, next) => {
     let deckCardNames = [];
     let commanderName = deck.commander;
 
-    const shouldExcludeSideboard = deck.exclude_sideboard !== undefined && deck.exclude_sideboard !== null
-      ? (deck.exclude_sideboard !== 0 && deck.exclude_sideboard !== false)
-      : (deck.exclude_side_and_maybeboards !== 0 && deck.exclude_side_and_maybeboards !== false);
-
-    const shouldExcludeMaybeboard = deck.exclude_maybeboard !== undefined && deck.exclude_maybeboard !== null
-      ? (deck.exclude_maybeboard !== 0 && deck.exclude_maybeboard !== false)
-      : (deck.exclude_side_and_maybeboards !== 0 && deck.exclude_side_and_maybeboards !== false);
-
     try {
-      if (deck.source === "moxfield") {
-        const moxfieldData = await fetchMoxfieldDeck(deckId);
-        deckCardNames = moxfieldData.cards
-          .filter(c => {
-            if (shouldExcludeSideboard && isMoxfieldCardInSideboard(c)) return false;
-            if (shouldExcludeMaybeboard && isMoxfieldCardInMaybeboard(c)) return false;
-            return true;
-          })
-          .map(c => c.cardName);
-        if (!commanderName) commanderName = moxfieldData.commander;
-      } else {
-        const archidektRes = await axios.get(`https://archidekt.com/api/decks/${deckId}/`);
-        const archidektDeck = archidektRes.data;
-
-        if (archidektDeck.cards) {
-          const maybeboardExcludedCategoryNames = new Set();
-          if (Array.isArray(archidektDeck.categories)) {
-            for (const cat of archidektDeck.categories) {
-              if (cat && cat.name && cat.includedInDeck === false) {
-                const lower = cat.name.toLowerCase();
-                if (lower !== "sideboard") {
-                  maybeboardExcludedCategoryNames.add(lower);
-                }
-              }
-            }
-          }
-
-          deckCardNames = archidektDeck.cards
-            .filter(item => {
-              if (!item.card || !item.card.oracleCard) return false;
-              if (shouldExcludeSideboard && isCardInSideboard(item)) return false;
-              if (shouldExcludeMaybeboard && isCardInMaybeboard(item, maybeboardExcludedCategoryNames)) return false;
-              return true;
-            })
-            .map(item => item.card.oracleCard.name);
-
-          if (!commanderName) {
-            for (const item of archidektDeck.cards) {
-              if (item.categories && item.categories.some(cat => typeof cat === "string" && (cat.toLowerCase().includes("commander") || cat.toLowerCase().includes("general"))) && item.card && item.card.oracleCard) {
-                commanderName = item.card.oracleCard.name;
-                break;
-              }
-            }
-          }
-        }
-      }
+      const live = await fetchLiveDeck(deck);
+      deckCardNames = getActiveCardNames(live.boards, getDeckExclusions(deck));
+      if (!commanderName) commanderName = live.commander;
     } catch (e) {
       console.warn(`Could not fetch live deck ${deckId} (${deck.source || "archidekt"}), falling back to DB cache/items.`);
       if (deck.cards) {

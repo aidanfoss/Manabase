@@ -1,5 +1,6 @@
 import { db } from "../db/connection.js";
 import { getTradePartners } from "../utils/tradePartners.js";
+import { SIDE_BOARDS, getDeckExclusions, isKeptOffList } from "./deckBoards.js";
 
 export const CARD_STATUSES = ["real", "proxy", "tradable", "missing", "basic"];
 
@@ -10,13 +11,17 @@ const BASIC_LANDS = new Set(
 // Lists store double-faced cards under either the full name or the front face.
 const cardKey = (name) => name.split(" // ")[0].trim().toLowerCase();
 
-const parseCards = (cards) => {
+const parseJson = (value) => {
   try {
-    const parsed = typeof cards === "string" ? JSON.parse(cards) : cards;
-    return Array.isArray(parsed) ? parsed.filter(Boolean) : null;
+    return typeof value === "string" ? JSON.parse(value) : value;
   } catch {
     return null;
   }
+};
+
+const parseCards = (cards) => {
+  const parsed = parseJson(cards);
+  return Array.isArray(parsed) ? parsed.filter(Boolean) : null;
 };
 
 const addTo = (map, key, amount) => map.set(key, (map.get(key) || 0) + amount);
@@ -31,6 +36,10 @@ const addTo = (map, key, amount) => map.set(key, (map.get(key) || 0) + amount);
  * Otherwise: real if a real copy is not already tagged to a deck, then proxy if
  * the user has one, then tradable if a trade partner owns a real one, else missing.
  * Basic lands are not tracked card by card, so they get their own status.
+ *
+ * `cards` and `counts` cover the main deck. The sideboard and maybeboard are in
+ * `boards`, each with its own cards and counts and whether it is left out of the deck.
+ * Decks synced before boards were stored have `boards: null` until the next sync.
  */
 export async function getDeckStatuses(userId) {
   const [decks, items, myCards, partners] = await Promise.all([
@@ -91,39 +100,62 @@ export async function getDeckStatuses(userId) {
 
   return decks.map((deck) => {
     const deckTags = tagsByDeck.get(deck.deck_id) || new Map();
+    const boards = parseJson(deck.boards);
+    const exclusions = getDeckExclusions(deck);
+
+    const describe = (entries, board) => {
+      const cards = new Map();
+      for (const { name, quantity = 1, list } of entries) {
+        const key = cardKey(name);
+        if (cards.has(key)) {
+          cards.get(key).quantity += quantity;
+          continue;
+        }
+
+        const tags = deckTags.get(key) || { owned: 0, deck: 0, tradelist: 0, wishlist: 0 };
+        // Excluded boards write no wishlist or tradelist rows, so read the tag itself.
+        const keptOff = deck.status === "active" && isKeptOffList(board, list, exclusions) ? list : null;
+        const proxied = tags.tradelist > 0 || keptOff === "tradelist";
+        const freeReal = Math.max(0, (real.get(key) || 0) - (placedReal.get(key) || 0));
+        const friends = [...(holders.get(key)?.values() || [])];
+
+        let status = "missing";
+        if (BASIC_LANDS.has(key)) status = "basic";
+        else if (proxied) status = "proxy";
+        else if (tags.owned > 0 || tags.deck > 0 || freeReal > 0) status = "real";
+        else if (proxies.has(key)) status = "proxy";
+        else if (friends.length > 0) status = "tradable";
+
+        cards.set(key, {
+          name,
+          quantity,
+          status,
+          is_commander: !!deck.commander && cardKey(deck.commander) === key,
+          in_this_deck: tags.owned > 0 || tags.deck > 0 || proxied,
+          free_real: freeReal,
+          real_in_decks: [...(realDecks.get(key) || [])].filter((id) => id !== deck.deck_id).map((id) => deckNames.get(id)),
+          friends,
+          on_proxy_list: proxyList.has(key),
+          kept_off_list: keptOff,
+        });
+      }
+
+      const counts = Object.fromEntries(CARD_STATUSES.map((s) => [s, 0]));
+      let total = 0;
+      for (const card of cards.values()) {
+        counts[card.status] += 1;
+        total += card.quantity;
+      }
+      return { total, counts, cards: [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)) };
+    };
+
     // Decks saved before card names were stored only know their tagged cards.
-    const cardNames = parseCards(deck.cards) || [...deckTags.values()].map((t) => t.name);
-    const cards = new Map();
-
-    for (const name of cardNames) {
-      const key = cardKey(name);
-      if (cards.has(key)) continue;
-
-      const tags = deckTags.get(key) || { owned: 0, deck: 0, tradelist: 0, wishlist: 0 };
-      const freeReal = Math.max(0, (real.get(key) || 0) - (placedReal.get(key) || 0));
-      const friends = [...(holders.get(key)?.values() || [])];
-
-      let status = "missing";
-      if (BASIC_LANDS.has(key)) status = "basic";
-      else if (tags.tradelist > 0) status = "proxy";
-      else if (tags.owned > 0 || tags.deck > 0 || freeReal > 0) status = "real";
-      else if (proxies.has(key)) status = "proxy";
-      else if (friends.length > 0) status = "tradable";
-
-      cards.set(key, {
-        name,
-        status,
-        is_commander: !!deck.commander && cardKey(deck.commander) === key,
-        in_this_deck: tags.owned > 0 || tags.deck > 0 || tags.tradelist > 0,
-        free_real: freeReal,
-        real_in_decks: [...(realDecks.get(key) || [])].filter((id) => id !== deck.deck_id).map((id) => deckNames.get(id)),
-        friends,
-        on_proxy_list: proxyList.has(key),
-      });
+    const mainEntries = boards?.main
+      || (parseCards(deck.cards) || [...deckTags.values()].map((t) => t.name)).map((name) => ({ name }));
+    const lists = { owned: 0, deck: 0, tradelist: 0, wishlist: 0 };
+    for (const item of items) {
+      if (item.deck_id === deck.deck_id && item.list_type in lists) lists[item.list_type] += item.quantity;
     }
-
-    const counts = Object.fromEntries(CARD_STATUSES.map((s) => [s, 0]));
-    for (const card of cards.values()) counts[card.status] += 1;
 
     return {
       deck_id: deck.deck_id,
@@ -131,9 +163,17 @@ export async function getDeckStatuses(userId) {
       commander: deck.commander,
       source: deck.source || "archidekt",
       status: deck.status,
+      is_public: !!deck.is_public,
       updated_at: deck.updated_at,
-      counts,
-      cards: [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)),
+      exclude_sideboard: exclusions.sideboard,
+      exclude_maybeboard: exclusions.maybeboard,
+      lists,
+      ...describe(mainEntries, "main"),
+      boards: boards && SIDE_BOARDS.map((board) => ({
+        board,
+        excluded: exclusions[board],
+        ...describe(boards[board] || [], board),
+      })),
     };
   });
 }

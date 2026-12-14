@@ -19,27 +19,15 @@ import {
 
 import { api } from "../api/client";
 import DeckImporter from "./DeckImporter";
+import { BOARD_NAMES, deckUrl, formatRelativeTime, platformName, syncDeck } from "../utils/deckSync";
 import "../styles/deck-hub.css";
 
-// Helper to format relative time
-function formatRelativeTime(dateString) {
-  if (!dateString) return "Never";
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffInSeconds = Math.floor((now - date) / 1000);
-
-  if (diffInSeconds < 60) return "Just now";
-  const diffInMinutes = Math.floor(diffInSeconds / 60);
-  if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-  const diffInHours = Math.floor(diffInMinutes / 60);
-  if (diffInHours < 24) return `${diffInHours}h ago`;
-  const diffInDays = Math.floor(diffInHours / 24);
-  if (diffInDays < 30) return `${diffInDays}d ago`;
-  return date.toLocaleDateString();
-}
+// Same order and colors as the bar in the deck viewer.
+const STATUSES = ["real", "proxy", "tradable", "missing"];
 
 export default function DecksHub() {
   const [decks, setDecks] = useState([]);
+  const [summaries, setSummaries] = useState({}); // deck_id -> board sizes and card status counts
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -69,13 +57,15 @@ export default function DecksHub() {
   const loadDecks = async () => {
     setLoading(true);
     try {
-      const [archidektDecks, moxfieldDecks] = await Promise.all([
+      const [archidektDecks, moxfieldDecks, deckSummaries] = await Promise.all([
         api.getSavedArchidektDecks().catch(() => []),
-        api.getSavedMoxfieldDecks().catch(() => [])
+        api.getSavedMoxfieldDecks().catch(() => []),
+        api.getDecks().catch(() => [])
       ]);
       const combined = [...(archidektDecks || []), ...(moxfieldDecks || [])];
       combined.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
       setDecks(combined);
+      setSummaries(Object.fromEntries(deckSummaries.map((d) => [d.deck_id, d])));
 
       // Extract unique commander names to batch fetch high-res artwork and metadata
       const commanderNames = new Set();
@@ -133,19 +123,11 @@ export default function DecksHub() {
     setSyncingId(deck.deck_id);
     setPopupStats(null);
     try {
-      const isMoxfield = deck.source === "moxfield";
-      const syncOpts = {
-        exclude_sideboard: deck.exclude_sideboard !== undefined ? !!deck.exclude_sideboard : true,
-        exclude_maybeboard: deck.exclude_maybeboard !== undefined ? !!deck.exclude_maybeboard : true,
-        exclude_side_and_maybeboards: deck.exclude_side_and_maybeboards !== undefined ? !!deck.exclude_side_and_maybeboards : true
-      };
-      const res = isMoxfield
-        ? await api.syncMoxfieldDeck(deck.deck_id, undefined, syncOpts)
-        : await api.syncArchidektDeck(deck.deck_id, undefined, syncOpts);
+      const res = await syncDeck(deck);
 
       setPopupStats({
         title: "Sync Complete",
-        message: `Successfully synced ${isMoxfield ? 'Moxfield' : 'Archidekt'} deck: ${deck.deck_name}`,
+        message: `Successfully synced ${platformName(deck)} deck: ${deck.deck_name}`,
         stats: res.stats
       });
       loadDecks();
@@ -186,25 +168,19 @@ export default function DecksHub() {
     setSyncingAll(true);
     setPopupStats(null);
 
-    let totalStats = { added: 0, removed: 0, ignored: 0 };
+    let totalStats = { added: 0, removed: 0, ignored: 0, excluded: 0 };
     let successCount = 0;
 
     try {
       for (const deck of decksToSync) {
         setSyncingId(deck.deck_id);
-        const syncOpts = {
-          exclude_sideboard: deck.exclude_sideboard !== undefined ? !!deck.exclude_sideboard : true,
-          exclude_maybeboard: deck.exclude_maybeboard !== undefined ? !!deck.exclude_maybeboard : true,
-          exclude_side_and_maybeboards: deck.exclude_side_and_maybeboards !== undefined ? !!deck.exclude_side_and_maybeboards : true
-        };
-        const res = deck.source === "moxfield"
-          ? await api.syncMoxfieldDeck(deck.deck_id, undefined, syncOpts)
-          : await api.syncArchidektDeck(deck.deck_id, undefined, syncOpts);
+        const res = await syncDeck(deck);
 
         if (res.stats) {
           totalStats.added += (res.stats.added || 0);
           totalStats.removed += (res.stats.removed || 0);
           totalStats.ignored += (res.stats.ignored || 0);
+          totalStats.excluded += (res.stats.excluded || 0);
         }
         successCount++;
       }
@@ -248,11 +224,12 @@ export default function DecksHub() {
       const added = (archidektRes.stats?.added || 0) + (moxfieldRes.stats?.added || 0);
       const removed = (archidektRes.stats?.removed || 0) + (moxfieldRes.stats?.removed || 0);
       const ignored = (archidektRes.stats?.ignored || 0) + (moxfieldRes.stats?.ignored || 0);
+      const excluded = (archidektRes.stats?.excluded || 0) + (moxfieldRes.stats?.excluded || 0);
 
       setPopupStats({
         title: "Refresh Complete",
         message: "Tradelist and wishlist have been refreshed from your decks.",
-        stats: { added, removed, ignored }
+        stats: { added, removed, ignored, excluded }
       });
       loadDecks();
     } catch (err) {
@@ -310,11 +287,8 @@ export default function DecksHub() {
 
   // Aggregate stats
   const totalCardsCount = useMemo(() => {
-    return decks.reduce((sum, d) => {
-      const cardList = typeof d.cards === 'string' ? JSON.parse(d.cards || "[]") : (d.cards || []);
-      return sum + (cardList.length || d.items?.length || 0);
-    }, 0);
-  }, [decks]);
+    return Object.values(summaries).reduce((sum, d) => sum + d.total, 0);
+  }, [summaries]);
 
   const totalDemandsCount = useMemo(() => {
     return decks.reduce((sum, d) => {
@@ -397,6 +371,7 @@ export default function DecksHub() {
                   <span className="added">Added / Updated: <strong>+{popupStats.stats.added}</strong></span>
                   <span className="removed">Removed: <strong>-{popupStats.stats.removed}</strong></span>
                   <span>Ignored: <strong>{popupStats.stats.ignored}</strong></span>
+                  {popupStats.stats.excluded > 0 && <span>Left off (side/maybeboard): <strong>{popupStats.stats.excluded}</strong></span>}
                 </div>
               )}
             </div>
@@ -423,7 +398,7 @@ export default function DecksHub() {
               <div className="deck-stat-lbl">Commanders</div>
             </div>
             <div>
-              <div className="deck-stat-val">{totalCardsCount > 0 ? totalCardsCount : decks.length * 100}</div>
+              <div className="deck-stat-val">{totalCardsCount}</div>
               <div className="deck-stat-lbl">Cards in synced decks</div>
             </div>
             <div>
@@ -520,6 +495,7 @@ export default function DecksHub() {
               <DeckCardItem
                 key={deck.id}
                 deck={deck}
+                summary={summaries[deck.deck_id]}
                 commanderMeta={deck.commander ? commanderCache[deck.commander] : null}
                 syncing={syncingAll || syncingId === deck.deck_id}
                 onQuickSync={() => handleQuickResync(deck)}
@@ -549,6 +525,7 @@ export default function DecksHub() {
                   <DeckCardItem
                     key={deck.id}
                     deck={deck}
+                    summary={summaries[deck.deck_id]}
                     commanderMeta={deck.commander ? commanderCache[deck.commander] : null}
                     syncing={syncingAll || syncingId === deck.deck_id}
                     onQuickSync={() => handleQuickResync(deck)}
@@ -589,12 +566,8 @@ export default function DecksHub() {
 /**
  * One synced deck: commander art, name, actions and sync details.
  */
-function DeckCardItem({ deck, commanderMeta, syncing, onQuickSync, onOpenImporter, onHoverCard }) {
-  const isMoxfield = deck.source === "moxfield";
+function DeckCardItem({ deck, summary, commanderMeta, syncing, onQuickSync, onOpenImporter, onHoverCard }) {
   const viewerPath = `/decks/${encodeURIComponent(deck.deck_id)}`;
-  const remoteUrl = isMoxfield
-    ? `https://www.moxfield.com/decks/${deck.deck_id}`
-    : `https://archidekt.com/decks/${deck.deck_id}/`;
 
   // Commander artwork (art_crop for the banner, normal/large for the hover preview)
   // The batch endpoint only returns full card images; Scryfall serves the art crop at the same path.
@@ -609,26 +582,6 @@ function DeckCardItem({ deck, commanderMeta, syncing, onQuickSync, onOpenImporte
     || commanderArtCrop;
 
   const colorIdentity = commanderMeta?.color_identity || [];
-  const cardCount = typeof deck.cards === 'string'
-    ? JSON.parse(deck.cards || "[]").length
-    : (deck.cards?.length || 100);
-
-  const isExcludingSide = deck.exclude_sideboard !== 0 && deck.exclude_sideboard !== false && deck.exclude_sideboard !== null && deck.exclude_sideboard !== undefined;
-  const isExcludingMaybe = deck.exclude_maybeboard !== 0 && deck.exclude_maybeboard !== false && deck.exclude_maybeboard !== null && deck.exclude_maybeboard !== undefined;
-  const isExcludingBoth = (isExcludingSide && isExcludingMaybe) || (deck.exclude_side_and_maybeboards !== 0 && deck.exclude_side_and_maybeboards !== false && deck.exclude_side_and_maybeboards !== null && deck.exclude_side_and_maybeboards !== undefined);
-
-  let boardLabel = null;
-  let boardTitle = "All boards included in active deck";
-  if (isExcludingBoth) {
-    boardLabel = " (Main)";
-    boardTitle = "Mainboard only (sideboard and maybeboard/cut cards excluded)";
-  } else if (isExcludingSide) {
-    boardLabel = " (No Side)";
-    boardTitle = "Sideboard excluded, maybeboard included";
-  } else if (isExcludingMaybe) {
-    boardLabel = " (No Maybe)";
-    boardTitle = "Maybeboard/cut cards excluded, sideboard included";
-  }
 
   return (
     <article className={`deck-tile ${deck.status === 'disabled' ? 'disabled' : ''}`}>
@@ -645,7 +598,7 @@ function DeckCardItem({ deck, commanderMeta, syncing, onQuickSync, onOpenImporte
             <h2 className="deck-name-heading" title={deck.deck_name}>
               <Link to={viewerPath}>{deck.deck_name}</Link>
             </h2>
-            <span className="deck-platform-pill">{isMoxfield ? 'Moxfield' : 'Archidekt'}</span>
+            <span className="deck-platform-pill">{platformName(deck)}</span>
           </div>
 
           {deck.commander && (
@@ -716,20 +669,26 @@ function DeckCardItem({ deck, commanderMeta, syncing, onQuickSync, onOpenImporte
           </button>
 
           <a
-            href={remoteUrl}
+            href={deckUrl(deck)}
             target="_blank"
             rel="noopener noreferrer"
             className="deck-btn icon"
-            title={`Open deck on ${isMoxfield ? 'Moxfield' : 'Archidekt'}`}
+            title={`Open deck on ${platformName(deck)}`}
           >
             <ArrowTopRightOnSquareIcon className="deck-btn-icon" />
           </a>
         </div>
 
+        {summary && <DeckStatusBar counts={summary.counts} />}
+
         <div className="deck-meta-grid">
-          <div title={boardTitle}>
-            Cards: <strong>{cardCount}</strong>{boardLabel}
-          </div>
+          {summary && <div>Main deck: <strong>{summary.total}</strong></div>}
+          {summary?.boards?.filter((b) => b.total > 0).map((b) => (
+            <div key={b.board}>
+              {BOARD_NAMES[b.board]}: <strong>{b.total}</strong> {b.excluded ? "(left out)" : "(included)"}
+            </div>
+          ))}
+          {summary && !summary.boards && <div>Sync to see sideboard</div>}
           <div>
             Synced: <strong>{formatRelativeTime(deck.updated_at)}</strong>
           </div>
@@ -750,6 +709,20 @@ function DeckCardItem({ deck, commanderMeta, syncing, onQuickSync, onOpenImporte
         <DeckRequestedCardsDropdown deck={deck} onHoverCard={onHoverCard} />
       </div>
     </article>
+  );
+}
+
+/** How much of the main deck is real, proxied, tradable or missing. */
+function DeckStatusBar({ counts }) {
+  const shown = STATUSES.filter((status) => counts[status] > 0);
+  if (shown.length === 0) return null;
+  return (
+    <div className="deck-status-summary">
+      <div className="deck-status-bar" aria-hidden="true">
+        {shown.map((status) => <span key={status} className={status} style={{ flex: counts[status] }} />)}
+      </div>
+      <p>{shown.map((status) => `${counts[status]} ${status}`).join(", ")}</p>
+    </div>
   );
 }
 

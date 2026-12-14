@@ -129,6 +129,7 @@ export async function initDB() {
       t.boolean("exclude_side_and_maybeboards").defaultTo(true);
       t.boolean("exclude_sideboard").defaultTo(true);
       t.boolean("exclude_maybeboard").defaultTo(true);
+      t.json("boards").nullable(); // { main, sideboard, maybeboard }, each [{ name, quantity, list }]
       t.timestamps(true, true);
       t.unique(["user_id", "deck_id"]); // One entry per deck per user
     });
@@ -183,6 +184,13 @@ export async function initDB() {
     if (!hasExcludeMaybeboard) {
       await db.schema.alterTable("user_archidekt_decks", (t) => {
         t.boolean("exclude_maybeboard").defaultTo(true);
+      });
+    }
+
+    const hasBoards = await db.schema.hasColumn("user_archidekt_decks", "boards");
+    if (!hasBoards) {
+      await db.schema.alterTable("user_archidekt_decks", (t) => {
+        t.json("boards").nullable();
       });
     }
   }

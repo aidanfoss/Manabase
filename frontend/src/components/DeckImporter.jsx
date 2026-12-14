@@ -94,7 +94,7 @@ export function isCardCutOrExcluded(item, platform, excludedCategoryNames = null
   return isCardInSideboard(item, platform) || isCardInMaybeboard(item, platform, excludedCategoryNames);
 }
 
-export default function DeckImporter({ initialDeck = null, onBack }) {
+export default function DeckImporter({ initialDeck = null, onBack, backLabel = "Back to Hub" }) {
   const { user } = useAuth();
   const [platform, setPlatform] = useState(initialDeck ? (initialDeck.source || "archidekt") : "archidekt");
   const [deckId, setDeckId] = useState(initialDeck ? initialDeck.deck_id : "");
@@ -309,7 +309,7 @@ export default function DeckImporter({ initialDeck = null, onBack }) {
       <header className="dg proxy-hero">
         <div className="proxy-hero-inner">
           <button type="button" onClick={onBack} className="dg-btn deck-back-btn">
-            <ArrowLeftIcon className="deck-btn-icon" /> Back to Hub
+            <ArrowLeftIcon className="deck-btn-icon" /> {backLabel}
           </button>
           <h1>{initialDeck ? "Deck settings" : "Import a deck"}</h1>
           <p>Choose which of your Archidekt or Moxfield tags go to which Manabase list.</p>
@@ -416,9 +416,9 @@ export default function DeckImporter({ initialDeck = null, onBack }) {
                 </div>
 
                 <div>
-                  <h4>Active Deck Filtering</h4>
+                  <h4>Sideboard and maybeboard</h4>
                   <small>
-                    Controls which cards are tracked in the active deck for Deck Updater and Land Suggester. Corner tags still apply to Wishlist/Collection sync regardless.
+                    Cards on an excluded board stay off your wishlist and tradelist, and Deck Updater ignores them. Cards tagged as owned still go to your collection.
                   </small>
                 </div>
 
@@ -469,7 +469,7 @@ export default function DeckImporter({ initialDeck = null, onBack }) {
             </div>
             <p>
               {platform === 'archidekt'
-                ? 'Map your Archidekt corner color tags (e.g. Have, Proxied) to Manabase collection lists. Tagged cards will be added even if in maybeboard or sideboard.'
+                ? 'Map your Archidekt corner color tags (e.g. Have, Proxied) to Manabase collection lists. Wishlist and tradelist tags are skipped on boards you exclude.'
                 : 'Map tags from your Moxfield deck to actions in Manabase.'}
             </p>
 
@@ -488,12 +488,12 @@ export default function DeckImporter({ initialDeck = null, onBack }) {
                         <strong>{tag}</strong>
                         {isSide && (
                           <span className={`deck-tag ${excludeSideboard ? 'gold' : ''}`}>
-                            {excludeSideboard ? 'Sideboard (Excluded from Deck)' : 'Sideboard'}
+                            {excludeSideboard ? 'Sideboard (Excluded)' : 'Sideboard'}
                           </span>
                         )}
                         {isMaybe && (
                           <span className={`deck-tag ${excludeMaybeboard ? 'gold' : ''}`}>
-                            {excludeMaybeboard ? 'Maybeboard (Excluded from Deck)' : 'Maybeboard'}
+                            {excludeMaybeboard ? 'Maybeboard (Excluded)' : 'Maybeboard'}
                           </span>
                         )}
                       </div>
@@ -534,6 +534,7 @@ export default function DeckImporter({ initialDeck = null, onBack }) {
                       <span className="added">Cards Added/Moved: <strong>+{syncStatus.stats.added}</strong></span>
                       <span className="removed">Cards Removed: <strong>-{syncStatus.stats.removed}</strong></span>
                       <span>Cards Ignored: <strong>{syncStatus.stats.ignored}</strong></span>
+                      {syncStatus.stats.excluded > 0 && <span>Left off (side/maybeboard): <strong>{syncStatus.stats.excluded}</strong></span>}
                     </div>
                   )}
                 </div>
