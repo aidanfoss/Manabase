@@ -5,6 +5,7 @@ import EdgeCard from "../components/EdgeCard";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { getCardImageUrl } from "../utils/WishlistHelpers";
+import { joinNames } from "../utils/joinNames";
 import "../styles/doppelgang.css";
 import "../styles/deck-viewer.css";
 
@@ -12,14 +13,12 @@ import "../styles/deck-viewer.css";
 const GROUPS = [
   { status: "missing", label: "Missing", title: "Missing", text: "No real one, no proxy, and no trade partner has it." },
   { status: "tradable", label: "Tradable", title: "A friend has the real one", text: "You have neither a real one nor a proxy for this deck." },
+  { status: "in_use", label: "In use", title: "In use in another deck", text: "You own the real card, but another deck has it. Proxy it to play it here too." },
   { status: "proxy", label: "Proxy", title: "Proxies", text: "A copy is standing in for the real card." },
   { status: "real", label: "Real", title: "Real", text: "The real card is in this deck or free in your collection." },
 ];
 
-const EDGES = { real: "real", tradable: "real", proxy: "copy", missing: "missing" };
-
-const joinNames = (names) =>
-  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+const EDGES = { real: "real", in_use: "real", tradable: "real", proxy: "copy", missing: "missing" };
 
 const tradeLink = (friend) => `/trade?partner=${encodeURIComponent(friend.id)}`;
 
@@ -33,7 +32,8 @@ function CardNotes({ card }) {
       {card.status !== "real" && card.real_in_decks.length > 0 && (
         <p>Your real one is in {joinNames(card.real_in_decks)}</p>
       )}
-      {card.status === "proxy" && friend && (
+      {card.status === "in_use" && card.real_in_decks.length === 0 && <p>Your real one is on your In Decks list</p>}
+      {(card.status === "proxy" || card.status === "in_use") && friend && (
         <p><Link to={tradeLink(friend)}>{friend.username} has a real one</Link></p>
       )}
     </>
@@ -42,7 +42,7 @@ function CardNotes({ card }) {
 
 function DeckCard({ card, image, adding, onAdd }) {
   const [friend, ...otherFriends] = card.friends;
-  const needsCopy = card.status === "missing" || card.status === "tradable";
+  const needsCopy = ["missing", "tradable", "in_use"].includes(card.status);
 
   return (
     <li className="dv-card" data-status={card.status}>
@@ -84,7 +84,7 @@ function Group({ group, cards, images, adding, onAdd }) {
             <h2>{group.title}</h2>
             <p>{group.text}</p>
           </div>
-          {group.status === "missing" && toAdd.length > 1 && (
+          {(group.status === "missing" || group.status === "in_use") && toAdd.length > 1 && (
             <button type="button" className="dg-btn solid" disabled={adding} onClick={() => onAdd(toAdd)}>
               Add all {toAdd.length} to proxy list
             </button>

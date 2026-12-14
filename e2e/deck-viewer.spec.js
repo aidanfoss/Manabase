@@ -6,14 +6,15 @@ const card = (name, status, extra = {}) => ({
 
 const DECK = {
   deck_id: 'demo', name: 'Clone Party', commander: 'Sol Ring', source: 'archidekt', status: 'active',
-  counts: { real: 1, proxy: 1, tradable: 1, missing: 2, basic: 1 },
+  counts: { real: 1, proxy: 1, in_use: 1, tradable: 1, missing: 2, basic: 1 },
   cards: [
     card('Ancient Tomb', 'tradable', { friends: [{ id: 'friend-1', username: 'Mira' }] }),
     card('Doppelgang', 'missing'),
     card('Island', 'basic'),
     card('Mana Crypt', 'proxy', { in_this_deck: true }),
     card('Sol Ring', 'real', { is_commander: true }),
-    card('Spore Frog', 'missing', { real_in_decks: ['Muldrotha'] }),
+    card('Spore Frog', 'in_use', { real_in_decks: ['Muldrotha'] }),
+    card('Zagoth Triome', 'missing'),
   ],
 };
 
@@ -45,7 +46,9 @@ test.describe('Deck viewer', () => {
     await expect(group('Real').locator('.dg-card.real')).toHaveCount(1);
     await expect(group('Proxies').locator('.dg-card.copy')).toHaveCount(1);
     await expect(group('Missing').locator('.dg-card.missing')).toHaveCount(2);
-    await expect(group('Missing')).toContainText('Your real one is in Muldrotha');
+    await expect(group('In use in another deck').locator('.dg-card.real')).toHaveCount(1);
+    await expect(group('In use in another deck')).toContainText('Your real one is in Muldrotha');
+    await expect(group('In use in another deck').getByRole('button', { name: 'Add Spore Frog to proxy list' })).toBeVisible();
     await expect(group('A friend has the real one').getByRole('link', { name: 'Trade with Mira' }))
       .toHaveAttribute('href', '/trade?partner=friend-1');
     await expect(page.getByText('Basic lands are not tracked: Island.')).toBeVisible();
@@ -65,7 +68,7 @@ test.describe('Deck viewer', () => {
     await expect(page.getByRole('region', { name: 'Missing', exact: true }).getByText('On your proxy list')).toHaveCount(2);
     expect(sent).toEqual({
       list_kind: 'proxy_wishlist',
-      cards: [{ card_name: 'Doppelgang', quantity: 1 }, { card_name: 'Spore Frog', quantity: 1 }],
+      cards: [{ card_name: 'Doppelgang', quantity: 1 }, { card_name: 'Zagoth Triome', quantity: 1 }],
     });
   });
 
@@ -74,6 +77,6 @@ test.describe('Deck viewer', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     await page.getByLabel('Deck', { exact: true }).selectOption('other');
     await expect(page).toHaveURL(/\/decks\/other$/);
-    await expect(page.getByRole('heading', { name: 'Other Deck' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Other Deck', exact: true })).toBeVisible();
   });
 });

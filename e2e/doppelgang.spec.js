@@ -113,6 +113,25 @@ test.describe('Proxy list', () => {
     await expect(page.getByRole('heading', { name: 'Trading with E2EProxyFriend' })).toBeVisible();
   });
 
+  test('sets apart cards whose real copy is in another deck', async ({ page }) => {
+    const source = (extra) => ({ real_qty: 0, free_qty: 0, in_decks: [], friends: [], decks: [], ...extra });
+    await page.route(/\/api\/collection\/wishlist\/sources$/, (route) => route.fulfill({
+      json: {
+        'Breeding Pool': source({ real_qty: 2, free_qty: 1, in_decks: ['Temur Lands'] }),
+        'Ancient Tomb': source({ real_qty: 1, in_decks: ['Temur Lands'] }),
+        'Zagoth Triome': source(),
+      },
+    }));
+    await page.reload();
+
+    const inUse = page.getByRole('region', { name: 'In use in another deck' });
+    await expect(inUse.getByTestId('proxy-row')).toHaveCount(1);
+    await expect(inUse).toContainText('Your real one is in Temur Lands');
+    await expect(inUse.getByRole('button', { name: 'I own one' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Breeding Pool', exact: true })).toContainText('2 real, 1 not in a deck');
+    await expect(page.getByRole('region', { name: 'Zagoth Triome', exact: true })).toContainText('No real one yet');
+  });
+
   test('adds copies and marks a card as owned', async ({ page }) => {
     const triome = page.getByRole('region', { name: 'Zagoth Triome', exact: true });
     await triome.getByRole('button', { name: 'Add a copy of Zagoth Triome' }).click();
