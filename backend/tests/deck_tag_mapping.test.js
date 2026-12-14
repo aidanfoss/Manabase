@@ -51,10 +51,10 @@ describe('"deck" tag mapping', () => {
 
     const first = await sync('archidekt', 999001, token, mappings);
     expect(first.status).toBe(200);
-    expect(first.body.stats).toEqual({ added: 2, removed: 0, ignored: 0 });
+    expect(first.body.stats).toEqual({ added: 2, removed: 0, ignored: 0, excluded: 0 });
 
     const second = await sync('archidekt', 999001, token, mappings);
-    expect(second.body.stats).toEqual({ added: 0, removed: 0, ignored: 0 });
+    expect(second.body.stats).toEqual({ added: 0, removed: 0, ignored: 0, excluded: 0 });
 
     expect(await cardsFor(userId)).toEqual([
       { card_name: 'Amalia Benavides Aguirre', list_type: 'deck', quantity: 1 },

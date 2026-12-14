@@ -1,5 +1,6 @@
 import axios from "axios";
 import { db } from "../db/connection.js";
+import { getActiveCardNames, getTagMappings, isKeptOffList, listForDestination } from "./deckBoards.js";
 import { adjustSyncedCard } from "./syncedCards.js";
 
 /**
@@ -99,6 +100,70 @@ export function isCardCutOrExcluded(item, excludedCategoryNames = null) {
 }
 
 /**
+ * Names of categories Archidekt marks as not part of the deck, apart from the sideboard.
+ * @param {object} deck Raw Archidekt deck
+ */
+function getMaybeboardCategoryNames(deck) {
+  const names = new Set();
+  for (const cat of Array.isArray(deck.categories) ? deck.categories : []) {
+    if (cat?.name && cat.includedInDeck === false && cat.name.toLowerCase() !== "sideboard") {
+      names.add(cat.name.toLowerCase());
+    }
+  }
+  return names;
+}
+
+/** Name of the first card filed under a commander category, or null. */
+export function getArchidektCommander(deck) {
+  const item = (Array.isArray(deck.cards) ? deck.cards : []).find(({ card, categories }) =>
+    card?.oracleCard && Array.isArray(categories) && categories.some(cat => {
+      const lower = (typeof cat === "string" ? cat : cat?.name || "").toLowerCase();
+      return lower.includes("commander") || lower.includes("general");
+    })
+  );
+  return item ? item.card.oracleCard.name : null;
+}
+
+/** Which list a card's tag sends it to, or null when it is ignored. */
+function getArchidektList(item, tagMappings) {
+  // Corner color tag name (item.label e.g. "Have,#37d67a", "Proxied,#00ffb8", ",#656565")
+  const labelName = (item.label || "").split(",")[0].trim() || "Default color tag";
+  if (tagMappings[labelName]) return listForDestination(tagMappings[labelName]);
+
+  // Fallback for legacy setups where categories were mapped
+  const categories = Array.isArray(item.categories)
+    ? item.categories.map(c => typeof c === "string" ? c : c?.name).filter(Boolean)
+    : [];
+  const mapped = categories.find(cat => tagMappings[cat]);
+  return mapped ? listForDestination(tagMappings[mapped]) : null;
+}
+
+/**
+ * Split an Archidekt deck into main, sideboard and maybeboard.
+ * @param {object} deck Raw Archidekt deck
+ * @param {object} tagMappings The user's tag mappings, used to record where each card's tag points
+ * @returns {{ main: object[], sideboard: object[], maybeboard: object[] }}
+ */
+export function getArchidektBoards(deck, tagMappings = {}) {
+  const maybeboardNames = getMaybeboardCategoryNames(deck);
+  const boards = { main: [], sideboard: [], maybeboard: [] };
+  for (const item of Array.isArray(deck.cards) ? deck.cards : []) {
+    if (!item.card?.oracleCard) continue;
+    let board = "main";
+    if (isCardInSideboard(item)) board = "sideboard";
+    else if (isCardInMaybeboard(item, maybeboardNames)) board = "maybeboard";
+    boards[board].push({
+      name: item.card.oracleCard.name,
+      quantity: item.quantity || 1,
+      list: getArchidektList(item, tagMappings),
+      set: item.card.edition?.editioncode?.toUpperCase() || "",
+      foil: item.modifier === "Foil"
+    });
+  }
+  return boards;
+}
+
+/**
  * Perform a differential sync of an Archidekt deck.
  * @param {string} deckId The Archidekt Deck ID
  * @param {string} userId The owner's user ID
@@ -111,11 +176,7 @@ export async function syncDeckInternal(deckId, userId, customMappings = null, op
   const user = await db("users").where({ id: userId }).first();
   if (!user) throw new Error("User not found");
 
-  const dbMappings = user.archidekt_tag_mappings ?
-    (typeof user.archidekt_tag_mappings === 'string' ? JSON.parse(user.archidekt_tag_mappings) : user.archidekt_tag_mappings)
-    : {};
-
-  const tagMappings = customMappings || dbMappings;
+  const tagMappings = customMappings || getTagMappings(user, "archidekt");
 
   // Determine exclude_sideboard and exclude_maybeboard preferences
   const existingDeckRow = await db("user_archidekt_decks")
@@ -158,83 +219,30 @@ export async function syncDeckInternal(deckId, userId, customMappings = null, op
   const response = await axios.get(`https://archidekt.com/api/decks/${deckId}/`);
   const deck = response.data;
 
-  // Build set of categories marked includedInDeck: false by Archidekt (excluding sideboard)
-  const maybeboardExcludedCategoryNames = new Set();
-  const allExcludedCategoryNames = new Set();
-  if (Array.isArray(deck.categories)) {
-    for (const cat of deck.categories) {
-      if (cat && cat.name && cat.includedInDeck === false) {
-        const lower = cat.name.toLowerCase();
-        allExcludedCategoryNames.add(lower);
-        if (lower !== "sideboard") {
-          maybeboardExcludedCategoryNames.add(lower);
-        }
-      }
-    }
-  }
+  const boards = getArchidektBoards(deck, tagMappings);
+  const exclusions = { sideboard: excludeSideboard, maybeboard: excludeMaybeboard };
 
-  let syncStats = { added: 0, removed: 0, ignored: 0 };
+  // `excluded` counts cards whose tag asked for a list but whose board is left out
+  let syncStats = { added: 0, removed: 0, ignored: 0, excluded: 0 };
 
   // 3. Process cards
   await db.transaction(async (trx) => {
     // Step A: Calculate the New State (what cards the deck currently provides based on mappings)
     const newState = {}; // Map of "cardName|listType|setCode|isFoil" -> quantity
 
-    for (const item of deck.cards) {
-      if (!item.card || !item.card.oracleCard) continue;
-
-      const cardName = item.card.oracleCard.name;
-      const setCode = item.card.edition?.editioncode?.toUpperCase() || "";
-      const quantity = item.quantity || 1;
-      const isFoil = item.modifier === "Foil";
-
-      // Extract corner color tag name (item.label e.g. "Have,#37d67a", "Proxied,#00ffb8", ",#656565")
-      let labelName = (item.label || "").split(',')[0].trim();
-      if (!labelName) labelName = "Default color tag";
-
-      // The corner color tag determines destination list in collection/wishlist/tradelist.
-      // Cards in maybeboard/sideboard can still be proxied or owned if tagged as such.
-      let destination = "ignore";
-      if (tagMappings[labelName]) {
-        destination = tagMappings[labelName];
-      } else {
-        // Fallback for legacy setups where categories were mapped
-        const itemCategories = Array.isArray(item.categories)
-          ? item.categories.map(c => typeof c === 'string' ? c : c?.name).filter(Boolean)
-          : [];
-        for (const cat of itemCategories) {
-          if (tagMappings[cat]) {
-            destination = tagMappings[cat];
-            break;
-          }
+    for (const [board, cards] of Object.entries(boards)) {
+      for (const { name, quantity, list, set, foil } of cards) {
+        if (!list) {
+          syncStats.ignored += quantity;
+          continue;
         }
+        if (isKeptOffList(board, list, exclusions)) {
+          syncStats.excluded += quantity;
+          continue;
+        }
+        const key = `${name}|${list}|${set}|${foil}`;
+        newState[key] = (newState[key] || 0) + quantity;
       }
-
-      if (destination === "ignore" || destination === "Ignore") {
-        syncStats.ignored += quantity;
-        continue;
-      }
-
-      // Add to owned, wishlist, tradelist, or deck
-      let targetListType = "";
-      if (destination === "owned" || destination === "Add to Collection (Others can trade for)") {
-        targetListType = "owned";
-      } else if (destination === "wishlist" || destination === "Add to Wishlist (need proxy OR real)") {
-        targetListType = "wishlist";
-      } else if (destination === "tradelist" || destination === "Add to Tradelist (need real)") {
-        targetListType = "tradelist";
-      } else if (destination === "deck") {
-        // Owned, but in use by this deck: tracked under "In Decks" and never offered for trade
-        targetListType = "deck";
-      }
-
-      if (!targetListType) {
-        syncStats.ignored += quantity;
-        continue;
-      }
-
-      const key = `${cardName}|${targetListType}|${setCode}|${isFoil ? "true" : "false"}`;
-      newState[key] = (newState[key] || 0) + quantity;
     }
 
     // Step B: Fetch the Previous State
@@ -305,36 +313,8 @@ export async function syncDeckInternal(deckId, userId, customMappings = null, op
     }
   });
 
-  // Find commander and all cards
-  let commanderName = null;
-  const allCardNames = [];
-  if (deck.cards && Array.isArray(deck.cards)) {
-    for (const item of deck.cards) {
-      if (item.card && item.card.oracleCard) {
-        const cardOracleName = item.card.oracleCard.name;
-        if (!commanderName) {
-          const itemCategories = Array.isArray(item.categories)
-            ? item.categories.map(c => typeof c === 'string' ? c : c?.name).filter(Boolean)
-            : [];
-          if (itemCategories.some(cat => cat.toLowerCase().includes("commander") || cat.toLowerCase().includes("general"))) {
-            commanderName = cardOracleName;
-          }
-        }
-
-        // Exclude sideboard cards if excludeSideboard is enabled
-        if (excludeSideboard && isCardInSideboard(item)) {
-          continue;
-        }
-
-        // Exclude maybeboard/cut cards if excludeMaybeboard is enabled
-        if (excludeMaybeboard && isCardInMaybeboard(item, maybeboardExcludedCategoryNames)) {
-          continue;
-        }
-
-        allCardNames.push(cardOracleName);
-      }
-    }
-  }
+  const commanderName = getArchidektCommander(deck);
+  const allCardNames = getActiveCardNames(boards, exclusions);
 
   // Save the deck to user_archidekt_decks (insert/merge just in case it doesn't exist)
   // Always restore status to "active" on successful resync (in case it was disabled after a proxy list clear)
@@ -346,6 +326,7 @@ export async function syncDeckInternal(deckId, userId, customMappings = null, op
       deck_name: deckName,
       commander: commanderName,
       cards: JSON.stringify(allCardNames),
+      boards: JSON.stringify(boards),
       status: "active",
       exclude_sideboard: excludeSideboard,
       exclude_maybeboard: excludeMaybeboard,
@@ -357,6 +338,7 @@ export async function syncDeckInternal(deckId, userId, customMappings = null, op
       deck_name: deckName,
       commander: commanderName,
       cards: JSON.stringify(allCardNames),
+      boards: JSON.stringify(boards),
       status: "active",
       exclude_sideboard: excludeSideboard,
       exclude_maybeboard: excludeMaybeboard,

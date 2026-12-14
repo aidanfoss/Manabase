@@ -1,5 +1,6 @@
 import fetch from "node-fetch";
 import { db } from "../db/connection.js";
+import { getActiveCardNames, getTagMappings, isKeptOffList, listForDestination } from "./deckBoards.js";
 import { adjustSyncedCard } from "./syncedCards.js";
 
 /**
@@ -131,6 +132,30 @@ export async function fetchMoxfieldDeck(deckIdOrUrl) {
 }
 
 /**
+ * Split a normalized Moxfield deck into main, sideboard and maybeboard.
+ * @param {object} deck Result of fetchMoxfieldDeck
+ * @param {object} tagMappings The user's tag mappings, used to record where each card's tag points
+ * @returns {{ main: object[], sideboard: object[], maybeboard: object[] }}
+ */
+export function getMoxfieldBoards(deck, tagMappings = {}) {
+  const boards = { main: [], sideboard: [], maybeboard: [] };
+  for (const item of deck.cards) {
+    let board = "main";
+    if (isMoxfieldCardInSideboard(item)) board = "sideboard";
+    else if (isMoxfieldCardInMaybeboard(item)) board = "maybeboard";
+    const tag = item.categories.find(cat => tagMappings[cat]);
+    boards[board].push({
+      name: item.cardName,
+      quantity: item.quantity,
+      list: tag ? listForDestination(tagMappings[tag]) : null,
+      set: item.setCode,
+      foil: item.isFoil
+    });
+  }
+  return boards;
+}
+
+/**
  * Perform a differential sync of a Moxfield deck.
  * @param {string} deckId The Moxfield Deck ID or URL
  * @param {string} userId The owner's user ID
@@ -145,11 +170,7 @@ export async function syncMoxfieldDeckInternal(deckId, userId, customMappings = 
   const user = await db("users").where({ id: userId }).first();
   if (!user) throw new Error("User not found");
 
-  const dbMappings = user.moxfield_tag_mappings ?
-    (typeof user.moxfield_tag_mappings === "string" ? JSON.parse(user.moxfield_tag_mappings) : user.moxfield_tag_mappings)
-    : {};
-
-  const tagMappings = customMappings || dbMappings;
+  const tagMappings = customMappings || getTagMappings(user, "moxfield");
 
   // Determine exclude_sideboard and exclude_maybeboard preferences
   const existingDeckRow = await db("user_archidekt_decks")
@@ -191,53 +212,30 @@ export async function syncMoxfieldDeckInternal(deckId, userId, customMappings = 
   // 2. Fetch deck from Moxfield
   const deck = await fetchMoxfieldDeck(cleanId);
 
-  let syncStats = { added: 0, removed: 0, ignored: 0 };
+  const boards = getMoxfieldBoards(deck, tagMappings);
+  const exclusions = { sideboard: excludeSideboard, maybeboard: excludeMaybeboard };
+
+  // `excluded` counts cards whose tag asked for a list but whose board is left out
+  let syncStats = { added: 0, removed: 0, ignored: 0, excluded: 0 };
 
   // 3. Process cards
   await db.transaction(async (trx) => {
     // Step A: Calculate the New State (what cards the deck currently provides based on mappings)
     const newState = {}; // Map of "cardName|listType|setCode|isFoil" -> quantity
 
-    for (const item of deck.cards) {
-      const cardName = item.cardName;
-      const setCode = item.setCode;
-      const quantity = item.quantity;
-      const isFoil = item.isFoil;
-
-      // Determine destination list based on tags
-      let destination = "ignore";
-      for (const tag of item.categories) {
-        if (tagMappings[tag]) {
-          destination = tagMappings[tag];
-          break;
+    for (const [board, cards] of Object.entries(boards)) {
+      for (const { name, quantity, list, set, foil } of cards) {
+        if (!list) {
+          syncStats.ignored += quantity;
+          continue;
         }
+        if (isKeptOffList(board, list, exclusions)) {
+          syncStats.excluded += quantity;
+          continue;
+        }
+        const key = `${name}|${list}|${set}|${foil}`;
+        newState[key] = (newState[key] || 0) + quantity;
       }
-
-      if (destination === "ignore" || destination === "Ignore") {
-        syncStats.ignored += quantity;
-        continue;
-      }
-
-      // Add to owned, wishlist, tradelist, or deck
-      let targetListType = "";
-      if (destination === "owned" || destination === "Add to Collection (Others can trade for)") {
-        targetListType = "owned";
-      } else if (destination === "wishlist" || destination === "Add to Wishlist (need proxy OR real)") {
-        targetListType = "wishlist";
-      } else if (destination === "tradelist" || destination === "Add to Tradelist (need real)") {
-        targetListType = "tradelist";
-      } else if (destination === "deck") {
-        // Owned, but in use by this deck: tracked under "In Decks" and never offered for trade
-        targetListType = "deck";
-      }
-
-      if (!targetListType) {
-        syncStats.ignored += quantity;
-        continue;
-      }
-
-      const key = `${cardName}|${targetListType}|${setCode}|${isFoil ? "true" : "false"}`;
-      newState[key] = (newState[key] || 0) + quantity;
     }
 
     // Step B: Fetch the Previous State
@@ -311,13 +309,7 @@ export async function syncMoxfieldDeckInternal(deckId, userId, customMappings = 
     }
   });
 
-  const allCardNames = deck.cards
-    .filter(c => {
-      if (excludeSideboard && isMoxfieldCardInSideboard(c)) return false;
-      if (excludeMaybeboard && isMoxfieldCardInMaybeboard(c)) return false;
-      return true;
-    })
-    .map(c => c.cardName);
+  const allCardNames = getActiveCardNames(boards, exclusions);
 
   // Save/merge into user_archidekt_decks
   await db("user_archidekt_decks")
@@ -327,6 +319,7 @@ export async function syncMoxfieldDeckInternal(deckId, userId, customMappings = 
       deck_name: deck.name,
       commander: deck.commander,
       cards: JSON.stringify(allCardNames),
+      boards: JSON.stringify(boards),
       status: "active",
       source: "moxfield",
       exclude_sideboard: excludeSideboard,
@@ -339,6 +332,7 @@ export async function syncMoxfieldDeckInternal(deckId, userId, customMappings = 
       deck_name: deck.name,
       commander: deck.commander,
       cards: JSON.stringify(allCardNames),
+      boards: JSON.stringify(boards),
       status: "active",
       source: "moxfield",
       exclude_sideboard: excludeSideboard,

@@ -77,9 +77,75 @@
 .dv-message h1 { margin-bottom: 0.6rem; font-size: 2.4rem; }
 .dv-message a { color: var(--dg-text); }
 
+/* Actions and deck facts. These sit on the dark page ground, so buttons swap ink for light. */
+.dv-icon { width: 1.2em; height: 1.2em; flex: none; }
+.dv-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem; }
+.dv-actions .dg-btn, .dv-board .dg-btn { border-color: var(--dg-line); color: var(--dg-text); }
+.dv-actions .dg-btn:hover:not(:disabled), .dv-board .dg-btn:hover:not(:disabled) { background: var(--dg-panel-raised); }
+.dv-actions .dg-btn.solid { border-color: var(--dg-real); background: var(--dg-real); color: var(--dg-ink); }
+.dv-actions .dg-btn.solid:hover:not(:disabled) { border-color: #f0854f; background: #f0854f; }
+.dv-menu { position: relative; }
+.dv-menu-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 0.35rem;
+  border: 1px solid var(--dg-line);
+  border-radius: 8px;
+  background: var(--dg-panel-raised);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  list-style: none;
+}
+.dv-menu-list a, .dv-menu-list button {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--dg-text);
+  font: inherit;
+  font-size: 1rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dv-menu-list a:hover, .dv-menu-list button:hover { background: var(--dg-panel); }
+.dg .dv-menu-list a:focus-visible, .dg .dv-menu-list button:focus-visible { outline-offset: -3px; }
+
+.dv-facts { display: flex; flex-wrap: wrap; gap: 1rem 2.25rem; margin: 1.5rem 0 0; }
+.dv-facts dt { color: var(--dg-muted); font-size: 0.95rem; }
+.dv-facts dd { display: flex; align-items: baseline; gap: 0.5rem; margin: 0; font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.dv-facts small { color: var(--dg-gold); font-family: var(--font-read); font-size: 0.9rem; font-weight: 400; }
+.dv-callout { max-width: 62ch; margin-top: 1rem; }
+
+/* Sideboard and maybeboard: a plain list, so it reads as secondary to the deck itself. */
+.dv-board { border-top: 1px solid var(--dg-line); background: var(--dg-ink); }
+.dv-board .dv-group-head p { color: var(--dg-muted); }
+.dv-count { color: var(--dg-muted); font-size: 0.7em; }
+.dv-rows { margin: 0; padding: 0; columns: 320px; column-gap: 2.5rem; list-style: none; }
+.dv-rows li { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; padding: 0.4rem 0; border-bottom: 1px solid var(--dg-line); break-inside: avoid; font-size: 1rem; line-height: 1.25; }
+.dv-rows .dv-swatch { flex: none; }
+.dv-rows .dv-swatch.proxy { box-shadow: inset 0 0 0 3px var(--dg-copy); }
+.dv-rows .dv-swatch.missing { border: 2px dashed var(--dg-stone); }
+.dv-rows .dv-swatch.basic { background: var(--dg-line); }
+.dv-row-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dv-row-name a { color: inherit; text-decoration: none; }
+.dv-row-name a:hover, .dv-row-name small a { text-decoration: underline; }
+.dv-row-name small { display: block; color: var(--dg-muted); font-size: 0.9rem; }
+.dv-row-status { color: var(--dg-muted); font-size: 0.95rem; }
+
 @media (max-width: 600px) {
   .dv-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1.1rem; }
   .dv-filters { display: grid; grid-template-columns: 1fr 1fr; }
   .dv-filters button { justify-content: flex-start; padding: 0 0.8rem; }
   .dv-search { max-width: none; }
+  .dv-menu-list { right: 0; left: auto; }
 }

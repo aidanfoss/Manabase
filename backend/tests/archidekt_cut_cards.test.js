@@ -220,7 +220,7 @@ describe('Archidekt Cut Cards & Category Filter', () => {
   });
 
   describe('Archidekt Deck 25052111 Live Verification', () => {
-    it('should exclude cut cards and sideboards from active deck while preserving wishlist mapping', async () => {
+    it('should keep cut cards and sideboards out of the deck and off the wishlist, but still track owned cards', async () => {
       const regRes = await request(app)
         .post('/api/auth/register')
         .send({ email: 'live25052111@example.com', username: 'LiveUser', password: 'password123' });
@@ -237,8 +237,9 @@ describe('Archidekt Cut Cards & Category Filter', () => {
         excludeSideboard: true,
         excludeMaybeboard: true
       });
-      // 12 untagged cards (Default color tag) are unmapped -> ignored
-      expect(result.stats.ignored).toBe(12);
+      // This is a live deck that gets edited, so only check what its boards guarantee.
+      expect(result.stats.ignored).toBeGreaterThan(0);
+      expect(result.stats.excluded).toBeGreaterThan(0);
       expect(result.stats.added).toBeGreaterThan(0);
 
       const deckRow = await db('user_archidekt_decks')
@@ -246,32 +247,25 @@ describe('Archidekt Cut Cards & Category Filter', () => {
         .first();
       expect(deckRow).toBeDefined();
       const parsedCards = JSON.parse(deckRow.cards || '[]');
-      // Active deck has 97 cards (main deck cards)
-      expect(parsedCards.length).toBe(97);
+      expect(parsedCards.length).toBeGreaterThan(0);
       expect(parsedCards).not.toContain('Cut a Deal');
       expect(parsedCards).not.toContain('Authority of the Consuls');
       expect(parsedCards).toContain('Ghostly Prison');
 
-      // Crucial requirement: tagged cards in Cut Cards / Sideboard STILL import to collection/wishlist
+      // Excluded boards ask for nothing, but a card the user owns is owned wherever it sits
       // 1. 'Cut a Deal' is in the 'Cut Cards' category and tagged 'Have' -> should be in owned!
       const cutCardOwned = await db('user_cards')
         .where({ user_id: userId, card_name: 'Cut a Deal', list_type: 'owned' })
         .first();
       expect(cutCardOwned).toBeDefined();
 
-      // 2. 'Dawn\'s Truce' is in the 'Sideboard' and tagged 'Getting' -> should be in wishlist!
-      const sideCardWishlist = await db('user_cards')
-        .where({ user_id: userId, card_name: "Dawn's Truce", list_type: 'wishlist' })
-        .first();
-      expect(sideCardWishlist).toBeDefined();
+      // 2. 'Dawn's Truce' (Getting) and 'Unstoppable Plan' (Proxied) are in the 'Sideboard' -> not on the wishlist
+      const sideboardWishes = await db('user_cards')
+        .where({ user_id: userId, list_type: 'wishlist' })
+        .whereIn('card_name', ["Dawn's Truce", 'Unstoppable Plan']);
+      expect(sideboardWishes).toEqual([]);
 
-      // 3. 'Unstoppable Plan' is in the 'Sideboard' and tagged 'Proxied' -> should be in wishlist!
-      const sideCardProxied = await db('user_cards')
-        .where({ user_id: userId, card_name: 'Unstoppable Plan', list_type: 'wishlist' })
-        .first();
-      expect(sideCardProxied).toBeDefined();
-
-      // But all of them are excluded from the active deck!
+      // And all of them are excluded from the active deck!
       expect(parsedCards).not.toContain("Dawn's Truce");
       expect(parsedCards).not.toContain('Unstoppable Plan');
     }, 30000);

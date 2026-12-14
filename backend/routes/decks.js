@@ -8,7 +8,10 @@ const router = express.Router();
 router.get("/", requireAuth, async (req, res) => {
   try {
     const decks = await getDeckStatuses(req.user.id);
-    res.json(decks.map(({ cards, ...summary }) => summary));
+    res.json(decks.map(({ cards, boards, ...summary }) => ({
+      ...summary,
+      boards: boards && boards.map(({ cards: boardCards, ...board }) => board),
+    })));
   } catch (err) {
     console.error("Failed to fetch deck statuses:", err);
     res.status(500).json({ error: "Failed to fetch decks" });

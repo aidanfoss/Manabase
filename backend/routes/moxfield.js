@@ -89,7 +89,7 @@ router.get("/decks", requireAuth, async (req, res) => {
       itemsByDeckId[item.deck_id].push(item);
     }
 
-    const result = decks.map(deck => ({
+    const result = decks.map(({ boards, ...deck }) => ({
       ...deck,
       items: itemsByDeckId[deck.deck_id] || []
     }));
@@ -127,7 +127,12 @@ router.put("/decks/:deckId", requireAuth, async (req, res) => {
       .where({ user_id: req.user.id, deck_id: cleanId, source: "moxfield" })
       .update(updateData);
 
-    if (exclude_sideboard !== undefined || exclude_maybeboard !== undefined || exclude_side_and_maybeboards !== undefined) {
+    // Board changes move cards on and off the user's lists, so resync to apply them now.
+    // A sync switches the deck back on, so leave disabled and archived decks alone.
+    const saved = await db("user_archidekt_decks").where({ user_id: req.user.id, deck_id: cleanId }).first("status");
+    const isActive = (saved?.status || "active") === "active";
+    let resynced = false;
+    if (isActive && (exclude_sideboard !== undefined || exclude_maybeboard !== undefined || exclude_side_and_maybeboards !== undefined)) {
       try {
         const syncOptions = {};
         if (exclude_sideboard !== undefined) syncOptions.excludeSideboard = !!exclude_sideboard;
@@ -135,12 +140,13 @@ router.put("/decks/:deckId", requireAuth, async (req, res) => {
         if (exclude_side_and_maybeboards !== undefined) syncOptions.excludeSideAndMaybeboards = !!exclude_side_and_maybeboards;
 
         await syncMoxfieldDeckInternal(cleanId, req.user.id, null, syncOptions);
+        resynced = true;
       } catch (syncErr) {
         console.warn("Could not resync Moxfield cards on options update:", syncErr.message);
       }
     }
 
-    res.json({ message: "Deck options updated" });
+    res.json({ message: "Deck options updated", resynced });
   } catch (error) {
     console.error("Moxfield update deck error:", error.message);
     res.status(500).json({ error: "Failed to update deck options" });
@@ -179,7 +185,7 @@ router.post("/refresh-lists", requireAuth, async (req, res) => {
         .delete();
     });
 
-    let totalStats = { added: 0, removed: 0, ignored: 0 };
+    let totalStats = { added: 0, removed: 0, ignored: 0, excluded: 0 };
     const errors = [];
 
     for (const deck of activeDecks) {
@@ -189,6 +195,7 @@ router.post("/refresh-lists", requireAuth, async (req, res) => {
           totalStats.added += result.stats.added || 0;
           totalStats.removed += result.stats.removed || 0;
           totalStats.ignored += result.stats.ignored || 0;
+          totalStats.excluded += result.stats.excluded || 0;
         }
       } catch (err) {
         console.error(`Failed to resync Moxfield deck ${deck.deck_id} during refresh:`, err.message);

@@ -198,6 +198,15 @@
 .deck-action-cluster { display: flex; gap: 0.5rem; }
 .deck-btn.sync { flex: 1; }
 
+.deck-status-bar { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: 4px; }
+.deck-status-bar span { min-width: 4px; }
+.deck-status-bar .real { background: var(--dg-real); }
+.deck-status-bar .proxy { background: var(--dg-copy); }
+.deck-status-bar .in_use { background: #f6c6ab; }
+.deck-status-bar .tradable { background: var(--dg-gold); }
+.deck-status-bar .missing { background: var(--dg-stone); }
+.deck-status-summary p { margin-top: 0.4rem; color: #d6cbd2; font-size: 0.85rem; }
+
 .deck-meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.35rem 1rem; color: var(--dg-muted); font-size: 0.85rem; }
 .deck-meta-grid strong { color: var(--dg-text); }
 .deck-meta-grid .deck-status { color: #93d3a6; text-transform: capitalize; }
