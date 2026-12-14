@@ -1,6 +1,7 @@
 import axios from "axios";
 import { db } from "../db/connection.js";
 import { getActiveCardNames, getTagMappings, isKeptOffList, listForDestination } from "./deckBoards.js";
+import { adjustSyncedCard } from "./syncedCards.js";
 
 /**
  * Check if a category name represents a sideboard.
@@ -278,37 +279,12 @@ export async function syncDeckInternal(deckId, userId, customMappings = null, op
       if (diffQty > 0) syncStats.added += diffQty;
       else syncStats.removed += Math.abs(diffQty);
 
-      const existing = await trx("user_cards")
-        .where({
-          user_id: userId,
-          card_name: cardName,
-          list_type: listType,
-          set_code: setCode,
-          is_foil: isFoil,
-          card_condition: "NM",
-          card_language: "EN"
-        })
-        .first();
-
-      if (existing) {
-        const newTotal = existing.quantity + diffQty;
-        if (newTotal <= 0) {
-          await trx("user_cards").where({ id: existing.id }).delete();
-        } else {
-          await trx("user_cards").where({ id: existing.id }).update({ quantity: newTotal, updated_at: trx.fn.now() });
-        }
-      } else if (diffQty > 0) {
-        await trx("user_cards").insert({
-          user_id: userId,
-          card_name: cardName,
-          list_type: listType,
-          quantity: diffQty,
-          set_code: setCode,
-          is_foil: isFoil,
-          card_condition: "NM",
-          card_language: "EN"
-        });
-      }
+      await adjustSyncedCard(
+        trx,
+        userId,
+        { card_name: cardName, list_type: listType, set_code: setCode, is_foil: isFoil },
+        diffQty
+      );
     }
 
     // Step E: Save New State to user_archidekt_deck_items
@@ -387,36 +363,7 @@ export async function disableUserDecksAndClearItems(userId) {
 
     // 2. For each deck item, reduce the quantity in user_cards accordingly
     for (const item of deckItems) {
-      const [cardName, listType, setCode, isFoilStr] = [
-        item.card_name,
-        item.list_type,
-        item.set_code,
-        item.is_foil
-      ];
-      const isFoil = isFoilStr === true || isFoilStr === 1;
-
-      const existing = await trx("user_cards")
-        .where({
-          user_id: userId,
-          card_name: cardName,
-          list_type: listType,
-          set_code: setCode,
-          is_foil: isFoil,
-          card_condition: "NM",
-          card_language: "EN"
-        })
-        .first();
-
-      if (existing) {
-        const newTotal = existing.quantity - item.quantity;
-        if (newTotal <= 0) {
-          await trx("user_cards").where({ id: existing.id }).delete();
-        } else {
-          await trx("user_cards")
-            .where({ id: existing.id })
-            .update({ quantity: newTotal, updated_at: trx.fn.now() });
-        }
-      }
+      await adjustSyncedCard(trx, userId, item, -item.quantity);
     }
 
     // 3. Clear deck item tracking rows (so next resync treats it as a fresh import)

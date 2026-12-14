@@ -1,0 +1,38 @@
+/* Where a listed card comes from: source, line, destination list. */
+.card-trace { min-width: 0; font-size: 0.85rem; font-weight: 400; line-height: 1.3; color: var(--dg-muted); }
+.card-trace summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 28px;
+  border-radius: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+.card-trace summary::-webkit-details-marker { display: none; }
+.card-trace summary:hover { color: var(--dg-text); }
+.card-trace summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.card-trace svg { flex: none; width: 14px; height: 14px; }
+.card-trace[open] summary svg { transform: rotate(180deg); }
+.card-trace.conflict summary { color: var(--dg-gold); }
+
+.card-trace ul { display: grid; gap: 0.4rem; max-width: 560px; margin: 0.4rem 0 0.5rem; padding: 0; list-style: none; }
+.card-trace li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(48px, 0.5fr) 8.5em;
+  align-items: center;
+  color: var(--dg-muted);
+}
+.card-trace-from, .card-trace-to { padding: 0.3rem 0.6rem; border: 1px solid var(--dg-line); border-radius: 6px; }
+.card-trace-from { display: flex; align-items: center; gap: 0.4rem; overflow-wrap: anywhere; }
+.card-trace-to { text-align: center; }
+.card-trace-line { display: grid; place-items: center; background: linear-gradient(var(--dg-line), var(--dg-line)) center / 100% 2px no-repeat; }
+.card-trace-line span { padding: 0 0.4rem; border-radius: 10px; background: var(--dg-panel-raised); color: var(--dg-text); font-weight: 700; }
+
+.card-trace .here { color: var(--dg-text); }
+.card-trace .here .card-trace-from, .card-trace .here .card-trace-to { border-color: var(--dg-real); }
+.card-trace .here .card-trace-line { background-image: linear-gradient(var(--dg-real), var(--dg-real)); }
+.card-trace .here .card-trace-to { background: var(--dg-real); color: var(--dg-ink); font-weight: 700; }
+.card-trace p { margin: 0 0 0.4rem; }
+
+.dg-row > .card-trace { flex: 1 0 100%; padding: 0.4rem 1.25rem; font-size: 1rem; }

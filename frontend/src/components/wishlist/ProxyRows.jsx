@@ -8,6 +8,7 @@ import {
   SparklesIcon,
   TrashIcon,
 } from "@heroicons/react/24/solid";
+import CardTrace from "../CardTrace";
 import EdgeCard from "../EdgeCard";
 import { getCardImageUrl } from "../../utils/WishlistHelpers";
 import "../../styles/doppelgang.css";
@@ -169,6 +170,7 @@ function ProxyRow({ card, source, sourcesFailed, ...props }) {
           </div>
         </div>
       </div>
+      <CardTrace origin={props.cardOrigins?.[name]} listType={card.list_type} />
     </section>
   );
 }

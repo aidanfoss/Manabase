@@ -190,6 +190,7 @@ export const api = {
   // ---------------------------------------
   getDecks: () => api.json("/decks"),
   getDeck: (deckId) => api.json(`/decks/${encodeURIComponent(deckId)}`),
+  getCardOrigins: () => api.json("/lists/origins"),
   addToProxyList: (names) =>
     api.json("/lists/bulk", {
       method: "POST",
