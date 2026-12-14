@@ -1,11 +1,13 @@
 // src/components/TradelistManager.jsx
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { MagnifyingGlassIcon, XMarkIcon, HandRaisedIcon, BoltIcon, PrinterIcon, ArrowUpTrayIcon, InboxIcon, PencilIcon, BriefcaseIcon, StarIcon, GiftIcon, RocketLaunchIcon, CheckCircleIcon, NoSymbolIcon, ChartBarIcon, UserIcon, ChevronDownIcon, TagIcon, Cog6ToothIcon, ClockIcon, ChatBubbleLeftRightIcon, RectangleStackIcon, ArrowLeftIcon, ArrowsRightLeftIcon, ChevronUpIcon, ExclamationTriangleIcon } from "@heroicons/react/24/solid";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useChat } from "../context/ChatContext";
 import { useToast } from "../context/ToastContext";
+import CardTrace from "./CardTrace";
 import IouActions from "./chat/IouActions";
 import { formatIouAmount } from "../utils/iou";
+import { useCardOrigins } from "../hooks/useCardOrigins";
 import { api } from "../api/client";
 import "../styles/doppelgang.css";
 import "../styles/tradelist.css";
@@ -122,6 +124,7 @@ export default function TradelistManager() {
   // Active Trade States
   const [partnerInventory, setPartnerInventory] = useState([]); // Partner's cards (tradelist & wishlist)
   const [myWishlist, setMyWishlist] = useState([]); // Current user's wishlist
+  const cardOrigins = useCardOrigins(useMemo(() => [tradelist, myWishlist], [tradelist, myWishlist]));
   const [offer, setOffer] = useState([]); // Cards current user is giving
   const [demand, setDemand] = useState([]); // Cards current user is getting
   const [filterPartnerWishlist, setFilterPartnerWishlist] = useState(true);
@@ -466,6 +469,7 @@ export default function TradelistManager() {
       if (!token) return;
 
       const payload = {
+        id: card.id,
         card_name: card.card_name,
         quantity: updates.quantity !== undefined ? Math.max(0, updates.quantity) : card.quantity,
         set_code: updates.set_code !== undefined ? updates.set_code : card.set_code,
@@ -502,7 +506,7 @@ export default function TradelistManager() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          card_name: card.card_name,
+          id: card.id,
         }),
       });
 
@@ -520,6 +524,7 @@ export default function TradelistManager() {
       if (!token) return;
 
       const payload = {
+        id: card.id,
         card_name: card.card_name,
         quantity: updates.quantity !== undefined ? Math.max(0, updates.quantity) : card.quantity,
         set_code: updates.set_code !== undefined ? updates.set_code : card.set_code,
@@ -556,7 +561,7 @@ export default function TradelistManager() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          card_name: card.card_name,
+          id: card.id,
         }),
       });
 
@@ -1058,6 +1063,7 @@ export default function TradelistManager() {
                                   )}
                                 </div>
                               </div>
+                              <CardTrace origin={cardOrigins?.[card.card_name]} listType="wishlist" />
                             </td>
                             <td className="col-print">
                               {uniqueSets.length > 0 ? (
@@ -1235,6 +1241,7 @@ export default function TradelistManager() {
                               )}
                             </div>
                           </div>
+                          <CardTrace origin={cardOrigins?.[card.card_name]} listType="tradelist" />
                         </td>
                         <td className="col-print">
                           {uniqueSets.length > 0 ? (

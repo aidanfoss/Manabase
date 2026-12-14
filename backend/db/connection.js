@@ -526,6 +526,27 @@ export async function initDB() {
     }
   }
 
+  // sync_printing remembers which printing a deck sync asked for ("SET|foil"), so the
+  // row is still found after the user edits it. Existing rows get it if they still match.
+  const hasSyncPrinting = await db.schema.hasColumn("user_cards", "sync_printing");
+  if (!hasSyncPrinting) {
+    await db.schema.alterTable("user_cards", (t) => {
+      t.string("sync_printing");
+    });
+    await db.raw(`
+      UPDATE user_cards
+      SET sync_printing = COALESCE(set_code, '') || '|' || COALESCE(is_foil, 0)
+      WHERE card_condition = 'NM' AND card_language = 'EN' AND EXISTS (
+        SELECT 1 FROM user_archidekt_deck_items di
+        WHERE di.user_id = user_cards.user_id
+          AND di.card_name = user_cards.card_name
+          AND di.list_type = user_cards.list_type
+          AND COALESCE(di.set_code, '') = COALESCE(user_cards.set_code, '')
+          AND COALESCE(di.is_foil, 0) = COALESCE(user_cards.is_foil, 0)
+      )
+    `);
+  }
+
   // Create DB performance indices for fast trade/collection lookups
   try {
     await db.raw('CREATE INDEX IF NOT EXISTS idx_user_cards_user_list ON user_cards (user_id, list_type);');

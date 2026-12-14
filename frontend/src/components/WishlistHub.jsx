@@ -52,6 +52,7 @@ import MarketplacePriceDrawer from "./MarketplacePriceDrawer";
 import ProxyArtSettings from "./ProxyArtSettings";
 import { useToast } from "../context/ToastContext";
 import { useWishlist } from "../context/WishlistProvider";
+import { useCardOrigins } from "../hooks/useCardOrigins";
 import "../styles/wishlist.css";
 import "../styles/doppelgang.css";
 
@@ -88,6 +89,7 @@ export default function WishlistHub() {
 
   // Which wanted cards have a real copy behind them, keyed by card name
   const [proxySources, setProxySources] = useState({});
+  const cardOrigins = useCardOrigins(proxySources); // proxySources reloads with the lists
   const [sourcesFailed, setSourcesFailed] = useState(false);
   const [owningCard, setOwningCard] = useState(null);
 
@@ -1425,6 +1427,7 @@ export default function WishlistHub() {
           loadingRetail={loadingRetail}
           deleteCard={deleteCard}
           proxySources={proxySources}
+          cardOrigins={cardOrigins}
           sourcesFailed={sourcesFailed}
           markOwned={markOwned}
           owningCard={owningCard}

@@ -1,6 +1,7 @@
 import express from "express";
 import { db } from "../db/connection.js";
 import { requireAuth } from "../middleware/auth.js";
+import { updateListCard } from "../utils/listCards.js";
 import { fetchCardData } from "../services/scryfall.js";
 
 const router = express.Router();
@@ -50,18 +51,14 @@ router.post("/", requireAuth, async (req, res) => {
         return res.json({ message: "Card removed due to zero quantity", deleted: true });
       }
 
-      const [updated] = await db("user_cards")
-        .where({ id })
-        .update({
-          quantity: newQty,
-          set_code: normSetCode,
-          collector_number: normCollectorNum,
-          is_foil: normFoil,
-          card_condition: normCondition,
-          card_language: normLanguage,
-          updated_at: db.fn.now()
-        })
-        .returning("*");
+      const updated = await updateListCard(existing, {
+        quantity: newQty,
+        set_code: normSetCode,
+        collector_number: normCollectorNum,
+        is_foil: normFoil,
+        card_condition: card_condition || existing.card_condition,
+        card_language: card_language || existing.card_language
+      });
 
       return res.json(updated);
     } else {
