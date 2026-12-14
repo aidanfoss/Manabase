@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import { ArrowPathIcon, ClipboardDocumentIcon } from "@heroicons/react/24/solid";
 
 import { resolveDisplayPrice } from "../utils/pricing";
+import { isDoubleFacedCard } from "../utils/cardHelpers";
 
 
 export default function Card({ item, userCollection = [], imageOverlay }) {
@@ -14,7 +15,7 @@ export default function Card({ item, userCollection = [], imageOverlay }) {
 
     // ---- Normalize fields for backend + scryfall compatibility ----
     const faces = item.card_faces || item.faces || [];
-    const isMDFC = Array.isArray(faces) && faces.length > 1;
+    const isMDFC = Array.isArray(faces) && faces.length > 1 && isDoubleFacedCard(item);
 
     const currentFace = isMDFC ? faces[showBack ? 1 : 0] : item;
 
