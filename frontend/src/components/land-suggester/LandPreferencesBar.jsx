@@ -45,8 +45,8 @@ export default function LandPreferencesBar({
     <div className="land-preferences-bar">
       <div className="pref-bar-left">
         <div className="pref-heading">
-          <AdjustmentsHorizontalIcon className="icon-sm text-cyan" />
-          <span className="pref-title">Land Suggestion Profile:</span>
+          <AdjustmentsHorizontalIcon className="icon-sm text-accent" />
+          <span className="pref-title">Land suggestions</span>
         </div>
 
         {/* Quick Budget Switcher */}
@@ -56,6 +56,7 @@ export default function LandPreferencesBar({
             return (
               <button
                 key={tier.id}
+                aria-pressed={isActive}
                 className={`quick-budget-pill ${isActive ? "active" : ""}`}
                 onClick={() => handleQuickBudgetClick(tier.id, tier.maxPrice)}
                 disabled={isLoading}
@@ -80,7 +81,7 @@ export default function LandPreferencesBar({
               title="Prioritizes highest tier in liked cycles (always untapped > conditionally untapped > always tapped)"
             >
               <SparklesIcon className="icon-xs" />
-              <span>Highest Tier Liked</span>
+              <span>Highest tier liked</span>
             </button>
           )}
 
@@ -92,19 +93,19 @@ export default function LandPreferencesBar({
               title="Suggests cheapest liked alternative when multiple cycles match"
             >
               <CurrencyDollarIcon className="icon-xs" />
-              <span>Cheapest Liked</span>
+              <span>Cheapest liked</span>
             </button>
           )}
 
           {likedCount > 0 ? (
             <button
               type="button"
-              className="pref-badge cyan clickable"
+              className="pref-badge accent clickable"
               onClick={() => handleOpenTuneModal("cycles")}
               title={`${likedCount} cycles favored for upgrades. Click to manage liked cycles.`}
             >
               <HeartIcon className="icon-xs" />
-              <span>+{likedCount} Liked Cycles</span>
+              <span>+{likedCount} liked cycles</span>
             </button>
           ) : (
             <button
@@ -114,7 +115,7 @@ export default function LandPreferencesBar({
               title="Click to select your preferred land cycles to base upgrades on"
             >
               <HeartIcon className="icon-xs text-rose" />
-              <span>Pick Liked Cycles</span>
+              <span>Pick liked cycles</span>
             </button>
           )}
 
@@ -126,7 +127,7 @@ export default function LandPreferencesBar({
               title={`${dislikedCount} cycles explicitly excluded. Click to manage.`}
             >
               <NoSymbolIcon className="icon-xs" />
-              <span>-{dislikedCount} Excluded</span>
+              <span>-{dislikedCount} excluded</span>
             </button>
           )}
         </div>
@@ -138,7 +139,7 @@ export default function LandPreferencesBar({
           title="Open full land base preferences & cycle customization"
         >
           <AdjustmentsHorizontalIcon className="icon-xs" />
-          <span>Tune Preferences</span>
+          <span>Tune preferences</span>
         </button>
       </div>
     </div>

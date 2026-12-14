@@ -18,6 +18,7 @@ import CardMagnifier from "../components/CardMagnifier";
 import LandPreferencesBar from "../components/land-suggester/LandPreferencesBar";
 import LandSuggesterConfigModal from "../components/land-suggester/LandSuggesterConfigModal";
 import { useToast } from "../context/ToastContext";
+import "../styles/doppelgang.css";
 import "./DeckUpdater.css";
 
 export default function DeckUpdater() {
@@ -508,19 +509,20 @@ export default function DeckUpdater() {
 
   if (loading) {
     return (
-      <div className="radar-container fade-in">
-        <header className="radar-header">
-          <div className="radar-title-group">
-            <span className="radar-tag">
-              <SparklesIcon className="icon-sm" /> Release Radar
-            </span>
-            <h1>Deck Inclusions & Release Radar</h1>
-            <p className="radar-subtitle">Scanning latest card printings, EDHRec trends, land cuts, and powercreep upgrades...</p>
+      <div className="radar-page">
+        <header className="dg proxy-hero">
+          <div className="proxy-hero-inner">
+            <div>
+              <h1>Deck updater</h1>
+              <p>Checking your decks for new cards, better versions and land swaps.</p>
+            </div>
           </div>
         </header>
-        <div className="radar-panel radar-loading">
-          <div className="radar-spinner"></div>
-          <p>Analyzing decks against Scryfall, EDHRec & Land Cycles...</p>
+        <div className="radar-container fade-in">
+          <div className="radar-panel radar-loading">
+            <div className="radar-spinner"></div>
+            <p>Analyzing decks against Scryfall, EDHREC and land cycles. This can take a while.</p>
+          </div>
         </div>
       </div>
     );
@@ -528,113 +530,126 @@ export default function DeckUpdater() {
 
   if (error) {
     return (
-      <div className="radar-container fade-in">
-        <div className="radar-panel radar-error">
-          <ExclamationTriangleIcon className="icon-lg text-amber" />
-          <h2>Unable to Load Release Radar</h2>
-          <p>{error}</p>
-          <button className="btn-secondary" onClick={() => fetchAllDecksAnalysis()}>
-            Try Again
-          </button>
+      <div className="radar-page">
+        <header className="dg proxy-hero">
+          <div className="proxy-hero-inner">
+            <h1>Deck updater</h1>
+          </div>
+        </header>
+        <div className="radar-container fade-in">
+          <div className="radar-panel radar-error">
+            <ExclamationTriangleIcon className="icon-lg text-amber" />
+            <h2>Could not load suggestions</h2>
+            <p>{error}</p>
+            <button className="btn-secondary" onClick={() => fetchAllDecksAnalysis()}>
+              Try again
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="radar-container fade-in">
+    <div className="radar-page">
       {/* Header & Primary Actions */}
-      <header className="radar-header">
-        <div className="radar-title-group">
-          <span className="radar-tag">
-            <SparklesIcon className="icon-sm text-cyan" /> Release Radar
-          </span>
-          <h1>New Cards & Inclusions Dashboard</h1>
-          <p className="radar-subtitle">
-            Evaluate upgrades, suggested land cuts, new releases, and synergy staples for your Commander decks—all on one unified screen.
-          </p>
-        </div>
+      <header className="dg proxy-hero">
+        <div className="proxy-hero-inner">
+          <div>
+            <h1>Deck updater</h1>
+            <p>New cards, better versions and land swaps for each of your Commander decks.</p>
+          </div>
 
-        <div className="radar-header-actions">
-          <button
-            className="btn-ghost"
-            onClick={openOptions}
-            title="View cards you previously passed on"
-          >
-            <AdjustmentsHorizontalIcon className="icon-sm" />
-            <span>Passed Cards</span>
-            {dismissals.length > 0 && <span className="counter-pill">{dismissals.length}</span>}
-          </button>
+          <div className="radar-header-actions">
+            <button
+              className="dg-btn"
+              onClick={openOptions}
+              title="View cards you previously passed on"
+            >
+              <AdjustmentsHorizontalIcon className="icon-sm" />
+              <span>Passed cards</span>
+              {dismissals.length > 0 && <span className="counter-pill">{dismissals.length}</span>}
+            </button>
 
-          <button
-            className={`btn-ghost ${refreshing ? "spinning" : ""}`}
-            onClick={() => fetchAllDecksAnalysis(true)}
-            disabled={refreshing}
-            title="Refresh recommendations"
-          >
-            <ArrowPathIcon className="icon-sm" />
-            <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
-          </button>
+            <button
+              className={`dg-btn solid ${refreshing ? "spinning" : ""}`}
+              onClick={() => fetchAllDecksAnalysis(true)}
+              disabled={refreshing}
+              title="Refresh recommendations"
+            >
+              <ArrowPathIcon className="icon-sm" />
+              <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
+            </button>
+          </div>
         </div>
       </header>
 
+      <div className="radar-container fade-in">
       {/* Summary KPI Strip */}
       <section className="kpi-strip">
-        <div
+        <button
+          type="button"
+          aria-pressed={activeFilter === "upgrades"}
           className={`kpi-card ${activeFilter === "upgrades" ? "active" : ""}`}
           onClick={() => setActiveFilter(activeFilter === "upgrades" ? "all" : "upgrades")}
           title="Filter by Direct Upgrades"
         >
-          <div className="kpi-icon-wrap amber">
+          <span className="kpi-icon-wrap amber">
             <ExclamationTriangleIcon className="icon-md" />
-          </div>
-          <div className="kpi-info">
+          </span>
+          <span className="kpi-info">
             <span className="kpi-value">{summaryMetrics.totalUpgrades}</span>
-            <span className="kpi-label">Direct Upgrades</span>
-          </div>
-        </div>
+            <span className="kpi-label">Direct upgrades</span>
+          </span>
+        </button>
 
-        <div
+        <button
+          type="button"
+          aria-pressed={activeFilter === "lands"}
           className={`kpi-card ${activeFilter === "lands" ? "active" : ""}`}
           onClick={() => setActiveFilter(activeFilter === "lands" ? "all" : "lands")}
           title="Filter by Land Base Optimization"
         >
-          <div className="kpi-icon-wrap rose">
+          <span className="kpi-icon-wrap rose">
             <AdjustmentsHorizontalIcon className="icon-md" />
-          </div>
-          <div className="kpi-info">
+          </span>
+          <span className="kpi-info">
             <span className="kpi-value">{summaryMetrics.totalLands}</span>
-            <span className="kpi-label">Land Cuts & Adds</span>
-          </div>
-        </div>
+            <span className="kpi-label">Land cuts and adds</span>
+          </span>
+        </button>
 
-        <div
+        <button
+          type="button"
+          aria-pressed={activeFilter === "new"}
           className={`kpi-card ${activeFilter === "new" ? "active" : ""}`}
           onClick={() => setActiveFilter(activeFilter === "new" ? "all" : "new")}
           title="Filter by New Releases"
         >
-          <div className="kpi-icon-wrap cyan">
+          <span className="kpi-icon-wrap accent">
             <SparklesIcon className="icon-md" />
-          </div>
-          <div className="kpi-info">
+          </span>
+          <span className="kpi-info">
             <span className="kpi-value">{summaryMetrics.totalNew}</span>
-            <span className="kpi-label">New Printings</span>
-          </div>
-        </div>
+            <span className="kpi-label">New printings</span>
+          </span>
+        </button>
 
-        <div
+        <button
+          type="button"
+          aria-pressed={activeFilter === "synergy"}
           className={`kpi-card ${activeFilter === "synergy" ? "active" : ""}`}
           onClick={() => setActiveFilter(activeFilter === "synergy" ? "all" : "synergy")}
           title="Filter by High Synergy Staples"
         >
-          <div className="kpi-icon-wrap purple">
+          <span className="kpi-icon-wrap stone">
             <FireIcon className="icon-md" />
-          </div>
-          <div className="kpi-info">
+          </span>
+          <span className="kpi-info">
             <span className="kpi-value">{summaryMetrics.totalSynergy}</span>
-            <span className="kpi-label">High Synergy</span>
-          </div>
-        </div>
+            <span className="kpi-label">High synergy</span>
+          </span>
+        </button>
       </section>
 
       {/* Deck Selector Filter Bar */}
@@ -644,7 +659,7 @@ export default function DeckUpdater() {
             className={`deck-pill ${selectedDeckId === "all" ? "active" : ""}`}
             onClick={() => setSelectedDeckId("all")}
           >
-            <span>All Decks</span>
+            <span>All decks</span>
             <span className="deck-pill-count">{summaryMetrics.totalAll}</span>
           </button>
 
@@ -695,7 +710,7 @@ export default function DeckUpdater() {
             onClick={() => setActiveFilter("all")}
           >
             <Squares2X2Icon className="icon-sm" />
-            <span>All Suggestions</span>
+            <span>All suggestions</span>
             <span className="tab-badge">{summaryMetrics.totalAll}</span>
           </button>
 
@@ -713,7 +728,7 @@ export default function DeckUpdater() {
             onClick={() => setActiveFilter("lands")}
           >
             <AdjustmentsHorizontalIcon className="icon-sm text-rose" />
-            <span>Land Base</span>
+            <span>Land base</span>
             <span className="tab-badge">{summaryMetrics.totalLands}</span>
           </button>
 
@@ -721,8 +736,8 @@ export default function DeckUpdater() {
             className={`mode-tab ${activeFilter === "new" ? "active" : ""}`}
             onClick={() => setActiveFilter("new")}
           >
-            <SparklesIcon className="icon-sm text-cyan" />
-            <span>New Releases</span>
+            <SparklesIcon className="icon-sm text-accent" />
+            <span>New releases</span>
             <span className="tab-badge">{summaryMetrics.totalNew}</span>
           </button>
 
@@ -730,8 +745,8 @@ export default function DeckUpdater() {
             className={`mode-tab ${activeFilter === "synergy" ? "active" : ""}`}
             onClick={() => setActiveFilter("synergy")}
           >
-            <FireIcon className="icon-sm text-purple" />
-            <span>High Synergy</span>
+            <FireIcon className="icon-sm text-stone" />
+            <span>High synergy</span>
             <span className="tab-badge">{summaryMetrics.totalSynergy}</span>
           </button>
         </div>
@@ -767,8 +782,8 @@ export default function DeckUpdater() {
       {filteredDecks.length === 0 ? (
         <div className="radar-panel empty-deck-state">
           <SparklesIcon className="icon-xl text-muted" />
-          <h2>No Decks Imported</h2>
-          <p>Import decks from Archidekt or Moxfield to receive real-time release recommendations.</p>
+          <h2>No decks imported</h2>
+          <p>Import decks from Archidekt or Moxfield to see suggestions for them.</p>
         </div>
       ) : (
         <div className="deck-feed">
@@ -841,7 +856,7 @@ export default function DeckUpdater() {
                           {deck.commander ? (
                             <>Commander: <strong>{deck.commander}</strong></>
                           ) : (
-                            <span className="no-commander-badge">No Commander Assigned</span>
+                            <span className="no-commander-badge">No commander assigned</span>
                           )}
                         </span>
                         {deck.landUpgrades?.colorIdentity?.length > 0 && (
@@ -858,22 +873,22 @@ export default function DeckUpdater() {
                   <div className="deck-header-meta">
                     {upgrades.length > 0 && (
                       <span className="section-count-tag amber" title="Direct Upgrades">
-                        <ExclamationTriangleIcon className="icon-xs" /> {upgrades.length} Upgrades
+                        <ExclamationTriangleIcon className="icon-xs" /> {upgrades.length} {upgrades.length === 1 ? "upgrade" : "upgrades"}
                       </span>
                     )}
                     {(landCuts.length > 0 || landAdds.length > 0) && (
                       <span className="section-count-tag rose" title="Land Base Cuts & Adds">
-                        <AdjustmentsHorizontalIcon className="icon-xs" /> {landCuts.length + landAdds.length} Land Recs
+                        <AdjustmentsHorizontalIcon className="icon-xs" /> {landCuts.length + landAdds.length} {landCuts.length + landAdds.length === 1 ? "land change" : "land changes"}
                       </span>
                     )}
                     {newCards.length > 0 && (
-                      <span className="section-count-tag cyan" title="New Releases">
-                        <SparklesIcon className="icon-xs" /> {newCards.length} New Releases
+                      <span className="section-count-tag accent" title="New Releases">
+                        <SparklesIcon className="icon-xs" /> {newCards.length} {newCards.length === 1 ? "new release" : "new releases"}
                       </span>
                     )}
                     {synergyCards.length > 0 && (
-                      <span className="section-count-tag purple" title="High Synergy Staples">
-                        <FireIcon className="icon-xs" /> {synergyCards.length} Staples
+                      <span className="section-count-tag stone" title="High Synergy Staples">
+                        <FireIcon className="icon-xs" /> {synergyCards.length} {synergyCards.length === 1 ? "staple" : "staples"}
                       </span>
                     )}
                     {totalMatchingSuggestions === 0 && (
@@ -905,11 +920,11 @@ export default function DeckUpdater() {
                     <div className="deck-category-header">
                       <div className="category-title-wrap">
                         <ExclamationTriangleIcon className="icon-sm text-amber" />
-                        <h3>Direct Upgrades & Strictly Better Cards</h3>
+                        <h3>Strictly better cards</h3>
                         <span className="category-pill amber">{upgrades.length}</span>
                       </div>
                       <p className="category-subtitle">
-                        Cards currently in your deck that have strictly superior replacements or variations.
+                        Cards in your deck that have a strictly better replacement.
                       </p>
                     </div>
 
@@ -920,7 +935,7 @@ export default function DeckUpdater() {
                           <div key={idx} className="upgrade-pair-card">
                             {/* Left: Inferior / Current Card */}
                             <div className="upgrade-side inferior">
-                              <span className="side-label">Current in Deck</span>
+                              <span className="side-label">In your deck</span>
                               {upgrade.currentCardData?.image_uri ? (
                                 <CardMagnifier
                                   cardImageUrl={upgrade.currentCardData.image_uri}
@@ -947,7 +962,7 @@ export default function DeckUpdater() {
 
                             {/* Right: Strictly Better Cards */}
                             <div className="upgrade-side superior">
-                              <span className="side-label">Direct Upgrades / Variations</span>
+                              <span className="side-label">Better options</span>
                               <div className="superior-options">
                                 {upgrade.strictlyBetterCardsData.map((sup, sIdx) => (
                                   <div key={sIdx} className="superior-item">
@@ -1001,11 +1016,11 @@ export default function DeckUpdater() {
                     <div className="deck-category-header">
                       <div className="category-title-wrap">
                         <AdjustmentsHorizontalIcon className="icon-sm text-rose" />
-                        <h3>Land Base Optimization</h3>
+                        <h3>Land base</h3>
                         <span className="category-pill rose">{landCuts.length + landAdds.length}</span>
                       </div>
                       <p className="category-subtitle">
-                        Recommended land cuts and tier-tested cycle alternatives tailored to your deck's color identity.
+                        Lands to cut, and lands from your liked cycles that fit this deck's colors.
                       </p>
                     </div>
 
@@ -1015,7 +1030,7 @@ export default function DeckUpdater() {
                         <div className="land-subgroup cuts-subgroup">
                           <div className="land-subgroup-title">
                             <ExclamationTriangleIcon className="icon-xs text-rose" />
-                            <h4>Suggested Land Cuts ({landCuts.length})</h4>
+                            <h4>Suggested land cuts ({landCuts.length})</h4>
                           </div>
 
                           <div className="triage-grid">
@@ -1032,7 +1047,7 @@ export default function DeckUpdater() {
                                       <div className="triage-placeholder">{card.name}</div>
                                     )}
                                     <div className="triage-floating-meta">
-                                      <span className="cut-badge">Suggested Cut</span>
+                                      <span className="cut-badge">Suggested cut</span>
                                     </div>
                                   </div>
 
@@ -1054,7 +1069,7 @@ export default function DeckUpdater() {
                                       title="Dismiss cut suggestion"
                                     >
                                       <XMarkIcon className="icon-sm" />
-                                      <span>Keep Land (Dismiss)</span>
+                                      <span>Keep land (dismiss)</span>
                                     </button>
                                   </div>
                                 </div>
@@ -1070,10 +1085,10 @@ export default function DeckUpdater() {
                           <div className="land-subgroup-title-row">
                             <div className="land-subgroup-title">
                               <CheckCircleIcon className="icon-xs text-emerald" />
-                              <h4>Recommended Land Upgrades ({landAdds.length})</h4>
+                              <h4>Recommended land upgrades ({landAdds.length})</h4>
                             </div>
                             <span className="land-source-badge" title="Suggested from your liked land cycles">
-                              <HeartIcon className="icon-xs" /> Liked Cycles Only
+                              <HeartIcon className="icon-xs" /> Liked cycles only
                             </span>
                           </div>
 
@@ -1142,7 +1157,7 @@ export default function DeckUpdater() {
                             <div className="land-status-box success">
                               <CheckCircleIcon className="icon-sm text-emerald" />
                               <div className="status-box-content">
-                                <h4>All Liked Land Cycles Included</h4>
+                                <h4>All liked land cycles included</h4>
                                 <p>This deck already includes all on-color lands from your currently liked cycles.</p>
                               </div>
                               <button
@@ -1151,14 +1166,14 @@ export default function DeckUpdater() {
                                 onClick={() => handleOpenLandConfig("cycles")}
                               >
                                 <AdjustmentsHorizontalIcon className="icon-xs" />
-                                <span>Manage Cycles</span>
+                                <span>Manage cycles</span>
                               </button>
                             </div>
                           ) : (
                             <div className="land-status-box warning">
                               <HeartIcon className="icon-sm text-rose" />
                               <div className="status-box-content">
-                                <h4>No Liked Land Cycles Selected</h4>
+                                <h4>No liked land cycles selected</h4>
                                 <p>Pick your favorite land cycles (e.g. Painlands, Slowlands, Shocklands, Bondlands) to see recommendations.</p>
                               </div>
                               <button
@@ -1167,7 +1182,7 @@ export default function DeckUpdater() {
                                 onClick={() => handleOpenLandConfig("cycles")}
                               >
                                 <HeartIcon className="icon-xs" />
-                                <span>Pick Liked Cycles</span>
+                                <span>Pick liked cycles</span>
                               </button>
                             </div>
                           )}
@@ -1177,17 +1192,17 @@ export default function DeckUpdater() {
                   </section>
                 )}
 
-                {/* 3. New Set Printings & Releases Section */}
+                {/* 3. New printings and releases Section */}
                 {shouldShowNew && (
                   <section className="deck-category-section">
                     <div className="deck-category-header">
                       <div className="category-title-wrap">
-                        <SparklesIcon className="icon-sm text-cyan" />
-                        <h3>New Set Printings & Releases</h3>
-                        <span className="category-pill cyan">{newCards.length}</span>
+                        <SparklesIcon className="icon-sm text-accent" />
+                        <h3>New printings and releases</h3>
+                        <span className="category-pill accent">{newCards.length}</span>
                       </div>
                       <p className="category-subtitle">
-                        Fresh printings and recent set additions trending in this archetype.
+                        Recent cards that players are adding to decks like this one.
                       </p>
                     </div>
 
@@ -1249,17 +1264,17 @@ export default function DeckUpdater() {
                   </section>
                 )}
 
-                {/* 4. High Synergy Commander Staples Section */}
+                {/* 4. High synergy staples Section */}
                 {shouldShowSynergy && (
                   <section className="deck-category-section">
                     <div className="deck-category-header">
                       <div className="category-title-wrap">
-                        <FireIcon className="icon-sm text-purple" />
-                        <h3>High Synergy Commander Staples</h3>
-                        <span className="category-pill purple">{synergyCards.length}</span>
+                        <FireIcon className="icon-sm text-stone" />
+                        <h3>High synergy staples</h3>
+                        <span className="category-pill stone">{synergyCards.length}</span>
                       </div>
                       <p className="category-subtitle">
-                        Highly synergistic staple cards registered across EDHRec.
+                        Cards that decks with this commander play more than other decks do, according to EDHREC.
                       </p>
                     </div>
 
@@ -1282,7 +1297,7 @@ export default function DeckUpdater() {
                                   {card.price ? `$${card.price}` : "--"}
                                 </span>
                                 {card.synergy !== null && card.synergy !== undefined && (
-                                  <span className="synergy-tag purple" title="EDHRec Synergy Score">
+                                  <span className="synergy-tag stone" title="EDHRec Synergy Score">
                                     {Math.round(card.synergy * 100)}% Syn
                                   </span>
                                 )}
@@ -1356,8 +1371,8 @@ export default function DeckUpdater() {
           <div className="modal-content" onClick={e => e.stopPropagation()}>
             <header className="modal-header">
               <div>
-                <h2>Passed Cards History</h2>
-                <p className="modal-subtext">Cards you previously passed on. Restore any card to bring it back to your dashboard.</p>
+                <h2>Passed cards</h2>
+                <p className="modal-subtext">Cards you previously passed on. Restore any card to bring it back.</p>
               </div>
               <button className="modal-close" onClick={() => setShowOptions(false)} aria-label="Close dialog">
                 <XMarkIcon className="icon-sm" />
@@ -1433,6 +1448,7 @@ export default function DeckUpdater() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

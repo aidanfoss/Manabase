@@ -3,6 +3,7 @@ import { db } from "../db/connection.js";
 import { requireAuth } from "../middleware/auth.js";
 import { getLocalCardsBatch } from "./scryfallLocal.js";
 import { getCardFaces } from "../utils/cardHelpers.js";
+import { getTradePartners } from "../utils/tradePartners.js";
 
 const router = express.Router();
 
@@ -226,6 +227,70 @@ router.get("/overlap", requireAuth, async (req, res) => {
   } catch (err) {
     console.error(" Failed to fetch wishlist overlap:", err);
     res.status(500).json({ error: "Failed to fetch wishlist overlap" });
+  }
+});
+
+// GET /api/collection/wishlist/sources
+// For every card on the proxy lists: how many real copies the user owns, which
+// trade partners own one, and which synced decks asked for it.
+router.get("/sources", requireAuth, async (req, res) => {
+  try {
+    const me = req.user.id;
+    const wanted = await db("user_cards")
+      .where("user_id", me)
+      .whereIn("list_type", ["wishlist", "optional_proxies"])
+      .distinct("card_name");
+    if (wanted.length === 0) return res.json({});
+
+    const sources = {};
+    const byLowerName = new Map();
+    for (const { card_name } of wanted) {
+      sources[card_name] = { real_qty: 0, friends: [], decks: [] };
+      const key = card_name.toLowerCase();
+      byLowerName.set(key, [...(byLowerName.get(key) || []), sources[card_name]]);
+    }
+
+    const partners = await getTradePartners(me);
+    const partnerNames = new Map(partners.map((p) => [p.id, p.username]));
+
+    const realCards = await db("user_cards")
+      .whereIn("user_id", [me, ...partnerNames.keys()])
+      .where("list_type", "owned")
+      .whereRaw("COALESCE(is_proxy, 0) = 0")
+      .where("quantity", ">", 0)
+      .groupBy("user_id", "card_name")
+      .select("user_id", "card_name")
+      .sum("quantity as quantity");
+
+    for (const row of realCards) {
+      for (const source of byLowerName.get(row.card_name.toLowerCase()) || []) {
+        if (row.user_id === me) {
+          source.real_qty += Number(row.quantity);
+        } else if (!source.friends.some((f) => f.id === row.user_id)) {
+          source.friends.push({ id: row.user_id, username: partnerNames.get(row.user_id) });
+        }
+      }
+    }
+
+    const deckRows = await db("user_archidekt_deck_items as di")
+      .join("user_archidekt_decks as d", function () {
+        this.on("d.deck_id", "=", "di.deck_id").andOn("d.user_id", "=", "di.user_id");
+      })
+      .where("di.user_id", me)
+      .whereIn("di.list_type", ["wishlist", "optional_proxies"])
+      .select("di.card_name", "d.deck_name")
+      .orderBy("d.deck_name", "asc");
+
+    for (const row of deckRows) {
+      for (const source of byLowerName.get(row.card_name.toLowerCase()) || []) {
+        if (row.deck_name && !source.decks.includes(row.deck_name)) source.decks.push(row.deck_name);
+      }
+    }
+
+    res.json(sources);
+  } catch (err) {
+    console.error("Failed to fetch proxy sources:", err);
+    res.status(500).json({ error: "Failed to fetch proxy sources" });
   }
 });
 

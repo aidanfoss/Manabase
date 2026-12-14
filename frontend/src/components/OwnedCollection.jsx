@@ -7,7 +7,8 @@ import {
   XMarkIcon,
   ChevronUpIcon,
   ChevronDownIcon,
-  ArchiveBoxIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   InboxIcon,
   ArrowUpTrayIcon,
   TrashIcon,
@@ -21,11 +22,13 @@ import {
   CheckIcon,
   ArrowPathIcon,
   InformationCircleIcon,
-  ShieldCheckIcon
+  ShieldCheckIcon,
+  Square2StackIcon
 } from "@heroicons/react/24/solid";
 
 import { api } from "../api/client";
 import { parseImportInput } from "../utils/csvImporter";
+import "../styles/doppelgang.css";
 import "../styles/owned.css";
 
 const SAMPLE_MANABOX_CSV = `Name,Set code,Collector number,Foil,Quantity,Condition,Language,Proxy,Binder type
@@ -105,6 +108,9 @@ const isCardUnresolved = (card, printsCache) => {
   if (!cached || cached === "loading") return false;
   return cached.missing === true || !cached.prints || cached.prints.length === 0;
 };
+
+// Everything on the Extra Proxies list is a proxy; other lists flag them per card
+const isProxyCard = (card) => !!card.is_proxy || card.list_type === "proxy";
 
 // Helper to generate descriptive tag for a card print variant (e.g. #290 Borderless)
 const getPrintVariantLabel = (p) => {
@@ -211,7 +217,7 @@ const CollectionRow = React.memo(({
   const rowTotal = rowPrice * card.quantity;
 
   return (
-    <tr className={isUnresolved ? "row-unresolved" : ""}>
+    <tr className={`${isUnresolved ? "row-unresolved" : ""} ${isProxyCard(card) ? "row-proxy" : ""}`}>
       {/* Quantity */}
       <td className="col-qty">
         <input
@@ -229,14 +235,10 @@ const CollectionRow = React.memo(({
           <span>{card.card_name}</span>
           {isUnresolved && (
             <span className="unresolved-badge" title="Card printing not found in database. Token or malformed import.">
-              <ExclamationTriangleIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Token / Unresolved
+              <ExclamationTriangleIcon className="inline-icon" /> Token / Unresolved
             </span>
           )}
-          {!!card.is_proxy && (
-            <span className="proxy-badge" style={{ backgroundColor: '#ff9800', color: '#fff', fontSize: '0.7em', padding: '2px 6px', borderRadius: '4px', marginLeft: '8px', verticalAlign: 'middle' }}>
-              PROXY
-            </span>
-          )}
+          {isProxyCard(card) && <span className="owned-proxy-label">Proxy</span>}
         </div>
       </td>
 
@@ -395,19 +397,18 @@ const CollectionCardTile = React.memo(({
   return (
     <div className={`card-tile ${isUnresolved ? "tile-unresolved" : ""} ${!!card.is_foil ? "tile-foil" : ""}`}>
       {/* Visual Card Image */}
-      <div className="tile-art-wrapper">
+      <div className={`tile-art-wrapper ${isProxyCard(card) ? "edge-copy" : ""}`}>
         {imageUrl ? (
           <img src={imageUrl} alt={card.card_name} className="tile-art-img" loading="lazy" />
         ) : (
           <div className="tile-art-placeholder">
-            <span className="placeholder-icon"><RectangleGroupIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /></span>
+            <span className="placeholder-icon"><RectangleGroupIcon className="inline-icon" /></span>
             <span className="placeholder-name">{card.card_name}</span>
-            {isUnresolved && <span className="unresolved-badge"><ExclamationTriangleIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Token / Unresolved</span>}
+            {isUnresolved && <span className="unresolved-badge"><ExclamationTriangleIcon className="inline-icon" /> Token / Unresolved</span>}
           </div>
         )}
 
-        {!!card.is_foil && <div className="tile-foil-badge"><SparklesIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> FOIL</div>}
-        {!!card.is_proxy && <div className="tile-proxy-badge" style={{ position: 'absolute', top: '8px', left: '8px', background: '#ff9800', color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 'bold', zIndex: 2 }}>PROXY</div>}
+        {!!card.is_foil && <div className="tile-foil-badge"><SparklesIcon className="inline-icon" /> Foil</div>}
 
         <div className="tile-price-tag">
           {rowPrice > 0 ? `$${rowPrice.toFixed(2)}` : "Price N/A"}
@@ -418,11 +419,12 @@ const CollectionCardTile = React.memo(({
       <div className="tile-content">
         <div className="tile-header">
           <span className="tile-title" title={card.card_name}>{card.card_name}</span>
-          <button className="tile-delete-btn" onClick={() => onDelete(card)} title="Remove card"></button>
+          {isProxyCard(card) && <span className="owned-proxy-label">Proxy</span>}
+          <button className="tile-delete-btn" onClick={() => onDelete(card)} title="Remove card"><XMarkIcon /></button>
         </div>
 
         {isUnresolved && (
-          <div className="tile-unresolved-alert"><ExclamationTriangleIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Unresolved / Token</div>
+          <div className="tile-unresolved-alert"><ExclamationTriangleIcon className="inline-icon" /> Unresolved / Token</div>
         )}
 
         <div className="tile-controls-grid">
@@ -1145,55 +1147,57 @@ export default function OwnedCollection({ onCollectionChanged }) {
   const isCardArtView = viewMode === "grid" || (viewMode === "auto" && typeof pageSize === "number" && pageSize <= 20);
 
   const getSortIndicator = (field) => {
-    if (sortField !== field) return "";
-    return sortOrder === "asc" ? " " : " ";
+    if (sortField !== field) return null;
+    const Icon = sortOrder === "asc" ? ChevronUpIcon : ChevronDownIcon;
+    return <Icon className="sort-icon" aria-hidden="true" />;
   };
 
   return (
-    <div className="collection-page-container">
-      {/* Header Area */}
-      <div className="collection-header">
-        <div>
-          <h1 className="collection-title"><ArchiveBoxIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Card Inventory Manager</h1>
-          <p className="collection-subtitle">Cardsphere-style tracking of condition, language, sets, and real-time market value.</p>
+    <>
+    <header className="dg proxy-hero">
+      <div className="proxy-hero-inner owned-hero-inner">
+        <h1>Your collection</h1>
+        <p>Track the condition, language, set and market value of every card. Proxies have a blue edge.</p>
+      </div>
+    </header>
+    <div className="collection-page-container owned-page">
+      {/* Collection Tabs and actions */}
+      <div className="owned-toolbar">
+        <div className="tabs-header">
+          <button
+            className={`tab-btn ${activeTab === 'owned' ? 'active' : ''}`}
+            onClick={() => setActiveTab('owned')}
+          >
+            <RectangleGroupIcon className="inline-icon" /> Collection
+            {activeTab === 'owned' && globalStats.totalItems > 0 && (
+              <span className="tab-badge">{globalStats.totalItems}</span>
+            )}
+          </button>
+          <button
+            className={`tab-btn ${activeTab === 'proxy' ? 'active' : ''}`}
+            onClick={() => setActiveTab('proxy')}
+          >
+            <Square2StackIcon className="inline-icon" /> Extra Proxies
+          </button>
+          <button
+            className={`tab-btn ${activeTab === 'deck' ? 'active' : ''}`}
+            onClick={() => setActiveTab('deck')}
+          >
+            <FolderIcon className="inline-icon" /> In Decks
+          </button>
         </div>
 
         <div className="collection-actions">
           <button className="csv-btn export" onClick={handleExportCSV} disabled={collection.length === 0}>
-            <InboxIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Export CSV
+            <InboxIcon className="inline-icon" /> Export CSV
           </button>
           <button className="csv-btn import" onClick={() => setShowImport(!showImport)}>
-            <ArrowUpTrayIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Bulk Import
+            <ArrowUpTrayIcon className="inline-icon" /> Bulk Import
           </button>
           <button className="csv-btn delete-all-btn" onClick={handleClearCollection} disabled={collection.length === 0}>
-            <TrashIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Clear Collection
+            <TrashIcon className="inline-icon" /> Clear Collection
           </button>
         </div>
-      </div>
-
-      {/* Collection Tabs */}
-      <div className="tabs-header">
-        <button
-          className={`tab-btn ${activeTab === 'owned' ? 'active' : ''}`}
-          onClick={() => setActiveTab('owned')}
-        >
-          <RectangleGroupIcon className="inline-icon" /> Collection
-          {activeTab === 'owned' && globalStats.totalItems > 0 && (
-            <span className="tab-badge">{globalStats.totalItems}</span>
-          )}
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'proxy' ? 'active' : ''}`}
-          onClick={() => setActiveTab('proxy')}
-        >
-          <SparklesIcon className="inline-icon" /> Extra Proxies
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'deck' ? 'active' : ''}`}
-          onClick={() => setActiveTab('deck')}
-        >
-          <FolderIcon className="inline-icon" /> In Decks
-        </button>
       </div>
 
       {/* Global Stats Summary Banner */}
@@ -1220,14 +1224,14 @@ export default function OwnedCollection({ onCollectionChanged }) {
       {unresolvedCount > 0 && (
         <div className="unresolved-warning-banner">
           <div className="banner-left">
-            <span className="banner-icon"><ExclamationTriangleIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /></span>
+            <span className="banner-icon"><ExclamationTriangleIcon className="inline-icon" /></span>
             <div>
               <strong>{unresolvedCount} unresolved token/malformed cards found in your collection</strong>
               <p>These items could not be matched to official Scryfall prints. They are floating at the top of your list.</p>
             </div>
           </div>
           <button className="delete-unresolved-btn" onClick={handleDeleteAllUnresolved}>
-            <TrashIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Delete All {unresolvedCount} Unresolved Cards
+            <TrashIcon className="inline-icon" /> Delete All {unresolvedCount} Unresolved Cards
           </button>
         </div>
       )}
@@ -1237,11 +1241,8 @@ export default function OwnedCollection({ onCollectionChanged }) {
           {/* Header Row */}
           <div className="import-header">
             <div className="import-title-group">
-              <div className="import-header-icon-wrap">
-                <ArrowUpTrayIcon className="import-header-icon" />
-              </div>
               <div>
-                <h3 className="import-title">Bulk Collection Importer</h3>
+                <h3 className="import-title">Bulk import</h3>
                 <p className="import-subtitle">
                   Import ManaBox CSVs (with native Proxy flag support), Scryfall/Cardsphere exports, or standard decklists.
                 </p>
@@ -1538,7 +1539,7 @@ export default function OwnedCollection({ onCollectionChanged }) {
       {/* Autocomplete Quick Search */}
       <div className="search-bar-row">
         <div className="search-input-wrapper">
-          <span className="search-icon"><MagnifyingGlassIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /></span>
+          <span className="search-icon"><MagnifyingGlassIcon className="inline-icon" /></span>
           <input
             type="text"
             value={searchQuery}
@@ -1647,14 +1648,14 @@ export default function OwnedCollection({ onCollectionChanged }) {
                 onClick={() => setViewMode("grid")}
                 title="Switch to Card Art Grid View (ideal for confirming visual artwork)"
               >
-                <PhotoIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Card Art
+                <PhotoIcon className="inline-icon" /> Card Art
               </button>
               <button
                 className={`view-toggle-btn ${!isCardArtView ? "active" : ""}`}
                 onClick={() => setViewMode("table")}
                 title="Switch to Spreadsheet Table View"
               >
-                <ChartBarIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Table
+                <ChartBarIcon className="inline-icon" /> Table
               </button>
             </div>
 
@@ -1684,7 +1685,7 @@ export default function OwnedCollection({ onCollectionChanged }) {
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
                 >
-                  ◀ Prev
+                  <ChevronLeftIcon className="page-nav-icon" aria-hidden="true" /> Prev
                 </button>
 
                 {Array.from({ length: totalPages }, (_, i) => i + 1)
@@ -1714,7 +1715,7 @@ export default function OwnedCollection({ onCollectionChanged }) {
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
                 >
-                  Next ▶
+                  Next <ChevronRightIcon className="page-nav-icon" aria-hidden="true" />
                 </button>
               </div>
             )}
@@ -1802,19 +1803,20 @@ export default function OwnedCollection({ onCollectionChanged }) {
                 onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
               >
-                ◀ Prev
+                <ChevronLeftIcon className="page-nav-icon" aria-hidden="true" /> Prev
               </button>
               <button
                 className="page-nav-btn"
                 onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
               >
-                Next ▶
+                Next <ChevronRightIcon className="page-nav-icon" aria-hidden="true" />
               </button>
             </div>
           </div>
         </div>
       )}
     </div>
+    </>
   );
 }

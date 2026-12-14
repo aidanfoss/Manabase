@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from "react";
-import { Cog6ToothIcon } from "@heroicons/react/24/solid";
+import { ChevronDownIcon, Cog6ToothIcon, XMarkIcon } from "@heroicons/react/24/solid";
 
 
 
@@ -9,12 +9,17 @@ const LandPresetSelector = ({ selectedPackages, selectedColors, selectedLandcycl
   const [presets, setPresets] = useState([]);
   const [selectedPreset, setSelectedPreset] = useState(null);
   const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
   // Debounced function to load presets with retry logic
   const loadPresetsWithRetry = useCallback(async (packagesParam, landcyclesParam, colorsParam, attempt = 0) => {
     try {
-      const loadedPresets = await api.getLandcyclePresets(packagesParam, landcyclesParam, colorsParam);
+      // The API sends prices as "$12.34"
+      const loadedPresets = (await api.getLandcyclePresets(packagesParam, landcyclesParam, colorsParam)).map(preset => ({
+        ...preset,
+        price: Number(String(preset.price ?? 0).replace(/[^0-9.]/g, "")) || 0
+      }));
 
       // Check if all presets have valid pricing (not $0)
       const hasValidPricing = loadedPresets.every(preset =>
@@ -31,6 +36,7 @@ const LandPresetSelector = ({ selectedPackages, selectedColors, selectedLandcycl
       }
 
       setPresets(loadedPresets);
+      setLoaded(true);
     } catch (error) {
       console.error('Error loading presets:', error);
       if (attempt < 3) {
@@ -77,49 +83,19 @@ const LandPresetSelector = ({ selectedPackages, selectedColors, selectedLandcycl
   return (
     <div className="section">
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" }}>
-        <h3
-          className="dropdown-header"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            cursor: "pointer",
-            userSelect: "none",
-            margin: 0
-          }}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <span>Presets</span>
-          <span
-            style={{
-              fontSize: "0.8em",
-              transform: open ? "rotate(0deg)" : "rotate(-90deg)",
-              transition: "transform 0.2s ease",
-            }}
-          >
-            ▼
-          </span>
+        <h3 className="dropdown-header" style={{ margin: 0 }}>
+          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+            <span>Presets</span>
+            <ChevronDownIcon aria-hidden="true" />
+          </button>
         </h3>
         {onManagePresets && (
           <button 
+            className="manage-presets-btn"
             onClick={onManagePresets}
-            style={{
-              background: "transparent",
-              border: "none",
-              color: "#94a3b8",
-              cursor: "pointer",
-              fontSize: "0.85rem",
-              display: "flex",
-              alignItems: "center",
-              gap: "0.25rem",
-              padding: "0.2rem 0.4rem",
-              borderRadius: "4px"
-            }}
             title="Manage Presets"
-            onMouseEnter={(e) => { e.target.style.color = "#f8fafc"; e.target.style.background = "rgba(255,255,255,0.1)"; }}
-            onMouseLeave={(e) => { e.target.style.color = "#94a3b8"; e.target.style.background = "transparent"; }}
           >
-            <Cog6ToothIcon style={{ width: "1.2em", height: "1.2em", verticalAlign: "middle", marginRight: "4px" }} /> Manage
+            <Cog6ToothIcon aria-hidden="true" /> Manage
           </button>
         )}
       </div>
@@ -127,7 +103,7 @@ const LandPresetSelector = ({ selectedPackages, selectedColors, selectedLandcycl
       {open && (
         <>
           {presets.length === 0 ? (
-            <p className="no-presets">Loading presets...</p>
+            <p className="no-presets">{loaded ? "No presets yet." : "Loading presets..."}</p>
           ) : (
             <div className="preset-list">
               {presets.map((preset) => (
@@ -139,7 +115,7 @@ const LandPresetSelector = ({ selectedPackages, selectedColors, selectedLandcycl
                   <div className="preset-header">
                     <h4>{preset.name}</h4>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                      <span className={`price ${preset.price > 50 ? 'high-price' : 'low-price'}`}>${preset.price || 0}</span>
+                      <span className={`price ${preset.price > 50 ? 'high-price' : 'low-price'}`}>${preset.price.toFixed(2)}</span>
                       {preset.isUserPreset && !preset.isDefaultPreset && (
                         <button
                           className="delete-preset-btn"
@@ -148,20 +124,9 @@ const LandPresetSelector = ({ selectedPackages, selectedColors, selectedLandcycl
                             handleDeletePreset(preset.id);
                           }}
                           title="Delete preset"
-                          style={{
-                            background: "transparent",
-                            border: "none",
-                            color: "#ff6b6b",
-                            cursor: "pointer",
-                            fontSize: "16px",
-                            padding: "2px 6px",
-                            borderRadius: "3px",
-                            transition: "background-color 0.2s"
-                          }}
-                          onMouseEnter={(e) => e.target.style.backgroundColor = 'rgba(255, 107, 107, 0.1)'}
-                          onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                          aria-label="Delete preset"
                         >
-                          ×
+                          <XMarkIcon style={{ width: "18px", height: "18px" }} aria-hidden="true" />
                         </button>
                       )}
                     </div>

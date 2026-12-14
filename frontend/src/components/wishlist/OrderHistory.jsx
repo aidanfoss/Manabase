@@ -93,22 +93,22 @@ export default function OrderHistory() {
           </h3>
           <button
             className="setup-btn"
-            style={{ fontSize: "0.8rem", padding: "0.3rem 0.75rem" }}
+            style={{ fontSize: "0.8rem" }}
             onClick={loadOrderHistory}
             disabled={loadingHistory}
           >
             <ArrowPathIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> {loadingHistory ? "Refreshing..." : "Refresh"}
           </button>
         </div>
-        <p style={{ color: "#94a3b8", fontSize: "0.85rem", marginTop: 0 }}>
+        <p style={{ color: "var(--dg-muted)", fontSize: "0.85rem", marginTop: 0 }}>
           View past confirmed proxy orders, restore order cards back to wishlists, or add ordered cards to your tradelist.
         </p>
 
         {loadingHistory ? (
-          <div style={{ color: "#94a3b8", padding: "2rem", textAlign: "center" }}>Loading order history...</div>
+          <div style={{ color: "var(--dg-muted)", padding: "2rem", textAlign: "center" }}>Loading order history...</div>
         ) : orderHistory.length === 0 ? (
           <div className="empty-wishlist-box">
-            No past orders found. When you confirm an order from My Lists or Playgroup Nexus, it will appear here.
+            No past orders found. When you confirm an order from My Lists or Friends Manifest, it will appear here.
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem", marginTop: "1rem" }}>
@@ -127,8 +127,8 @@ export default function OrderHistory() {
                 <div
                   key={order.id}
                   style={{
-                    background: "rgba(15,23,42,0.8)",
-                    border: "1px solid rgba(255,255,255,0.08)",
+                    background: "var(--dg-field)",
+                    border: "1px solid var(--dg-line)",
                     borderRadius: "10px",
                     padding: "1.25rem"
                   }}
@@ -136,14 +136,14 @@ export default function OrderHistory() {
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem" }}>
                     <div>
                       <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                        <h4 style={{ margin: 0, fontSize: "1.1rem", color: "#f8fafc" }}>
+                        <h4 style={{ margin: 0, fontSize: "1.1rem", color: "var(--dg-text)" }}>
                           {order.title || `Order #${order.id}`}
                         </h4>
                         <span
                           style={{
-                            background: "rgba(6,78,59,0.4)",
-                            color: "#34d399",
-                            border: "1px solid rgba(52,211,153,0.3)",
+                            background: "rgba(143, 211, 165, 0.12)",
+                            color: "#8fd3a5",
+                            border: "1px solid rgba(143, 211, 165, 0.3)",
                             fontSize: "0.72rem",
                             padding: "0.15rem 0.5rem",
                             borderRadius: "4px",
@@ -154,19 +154,19 @@ export default function OrderHistory() {
                           Confirmed
                         </span>
                       </div>
-                      <p style={{ margin: "0.3rem 0 0 0", fontSize: "0.82rem", color: "#94a3b8" }}>
-                        Ordered on <strong>{dateStr}</strong> by <strong>{order.creator_username || "User"}</strong> {order.playgroup_name ? ` Playgroup: ${order.playgroup_name}` : " Personal Wishlist"}
+                      <p style={{ margin: "0.3rem 0 0 0", fontSize: "0.82rem", color: "var(--dg-muted)" }}>
+                        Ordered on <strong>{dateStr}</strong> by <strong>{order.creator_username || "User"}</strong>, {order.playgroup_name ? `Playgroup: ${order.playgroup_name}` : "Personal Wishlist"}
                       </p>
-                      <div style={{ display: "flex", gap: "1rem", marginTop: "0.5rem", fontSize: "0.85rem", color: "#cbd5e1" }}>
+                      <div style={{ display: "flex", gap: "1rem", marginTop: "0.5rem", fontSize: "0.85rem", color: "#d6cbd2" }}>
                         <span><strong>{order.total_cards}</strong> total cards</span>
-                        <span>Est. cost: <strong style={{ color: "#34d399" }}>${Number(order.total_cost || 0).toFixed(2)}</strong></span>
+                        <span>Est. cost: <strong style={{ color: "#8fd3a5" }}>${Number(order.total_cost || 0).toFixed(2)}</strong></span>
                       </div>
                     </div>
 
                     <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
                       <button
                         className="setup-btn"
-                        style={{ background: "rgba(59,130,246,0.15)", border: "1px solid rgba(59,130,246,0.4)", color: "#93c5fd", fontSize: "0.8rem" }}
+                        style={{ fontSize: "0.8rem" }}
                         onClick={() => handleRestoreOrder(order.id)}
                         title="Re-add all cards from this order back into your proxy wishlist"
                       >
@@ -175,7 +175,7 @@ export default function OrderHistory() {
 
                       <button
                         className="setup-btn"
-                        style={{ background: "rgba(168,85,247,0.15)", border: "1px solid rgba(168,85,247,0.4)", color: "#c084fc", fontSize: "0.8rem" }}
+                        style={{ fontSize: "0.8rem" }}
                         onClick={() => handleMoveToTradelist(order.id)}
                         title="Add all cards from this order to your tradelist"
                       >
@@ -184,7 +184,8 @@ export default function OrderHistory() {
 
                       <button
                         className="setup-btn"
-                        style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.15)", color: "#94a3b8", fontSize: "0.8rem" }}
+                        aria-expanded={isExpanded}
+                        style={{ background: "transparent", color: "#d6cbd2", fontSize: "0.8rem" }}
                         onClick={() => setExpandedOrderId(isExpanded ? null : order.id)}
                       >
                         {isExpanded ? "Hide Cards " : `View Cards (${orderCards.length}) `}
@@ -194,8 +195,8 @@ export default function OrderHistory() {
 
                   {/* Collapsible cards list */}
                   {isExpanded && (
-                    <div style={{ marginTop: "1rem", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "0.75rem" }}>
-                      <h5 style={{ margin: "0 0 0.5rem 0", fontSize: "0.85rem", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                    <div style={{ marginTop: "1rem", borderTop: "1px solid var(--dg-line)", paddingTop: "0.75rem" }}>
+                      <h5 style={{ margin: "0 0 0.5rem 0", fontSize: "0.85rem", color: "var(--dg-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                         Cards in this Order ({orderCards.length} unique)
                       </h5>
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "0.5rem" }}>
@@ -203,7 +204,7 @@ export default function OrderHistory() {
                           <div
                             key={idx}
                             style={{
-                              background: "rgba(30,41,59,0.5)",
+                              background: "var(--dg-panel)",
                               padding: "0.4rem 0.6rem",
                               borderRadius: "6px",
                               fontSize: "0.8rem",
@@ -213,9 +214,9 @@ export default function OrderHistory() {
                             }}
                           >
                             <span>
-                              <strong>{c.quantity || 1}x</strong> {c.card_name} {c.is_foil && <span style={{ color: "#f59e0b", fontSize: "0.7rem" }}> (Foil)</span>}
+                              <strong>{c.quantity || 1}x</strong> {c.card_name} {c.is_foil && <span style={{ color: "var(--dg-gold)", fontSize: "0.7rem" }}> (Foil)</span>}
                             </span>
-                            {c.username && <span style={{ color: "#64748b", fontSize: "0.72rem" }}>{c.username}</span>}
+                            {c.username && <span style={{ color: "var(--dg-muted)", fontSize: "0.72rem" }}>{c.username}</span>}
                           </div>
                         ))}
                       </div>

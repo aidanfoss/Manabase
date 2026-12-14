@@ -77,33 +77,33 @@ export default function ProxyArtSettings({ userProxyArts, fetchProxyArts, missin
   };
 
   return (
-    <div className="proxy-art-settings" style={{ padding: '1rem', position: 'relative' }}>
+    <div className="proxy-art-settings">
       
       {showTutorial && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.7)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '12px', padding: '2rem', maxWidth: '600px', width: '90%', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.2)' }}>
-            <h2 style={{ margin: '0 0 1rem 0', color: '#f8fafc', fontSize: '1.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              Proxy Art Workflow
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(15, 9, 13, 0.82)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', boxSizing: 'border-box' }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="proxy-art-tutorial-title" style={{ background: 'var(--dg-panel)', border: '1px solid var(--dg-line)', borderRadius: '10px', padding: 'clamp(1.25rem, 4vw, 2rem)', maxWidth: '600px', maxHeight: '100%', overflowY: 'auto', boxSizing: 'border-box' }}>
+            <h2 id="proxy-art-tutorial-title" style={{ margin: '0 0 1rem 0', color: 'var(--dg-text)', fontSize: '1.9rem', letterSpacing: 0 }}>
+              Choosing proxy art
             </h2>
-            <p style={{ color: '#94a3b8', lineHeight: '1.6', marginBottom: '1.5rem' }}>
-              Ensure you always get the exact art you want when generating your playgroup's MPC XML! Here is how the workflow works:
+            <p style={{ color: 'var(--dg-muted)', lineHeight: '1.6', marginBottom: '1.5rem' }}>
+              Save the art you want for each proxy, and it is used every time you make an MPC XML. Here is how it works:
             </p>
             
-            <ol style={{ color: '#cbd5e1', lineHeight: '1.6', paddingLeft: '1.5rem', marginBottom: '2rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <ol style={{ color: '#d6cbd2', lineHeight: '1.6', paddingLeft: '1.5rem', marginBottom: '2rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <li><strong>Add Cards:</strong> Add cards to your Proxy Wishlist.</li>
               <li><strong>Check Missing:</strong> If a card is missing an art selection, a red badge will appear on this tab.</li>
               <li><strong>Download Missing:</strong> Click the "Download X Missing" button to generate an XML of just those cards.</li>
-              <li><strong>Choose Arts:</strong> Upload that XML to <a href="https://mpcfill.com" target="_blank" rel="noopener noreferrer" style={{ color: '#3b82f6', textDecoration: 'underline' }}>MPCFill.com</a> and pick your preferred arts.</li>
+              <li><strong>Choose Arts:</strong> Upload that XML to <a href="https://mpcfill.com" target="_blank" rel="noopener noreferrer" style={{ color: '#f0a078', textDecoration: 'underline' }}>MPCFill.com</a> and pick your preferred arts.</li>
               <li><strong>Export & Save:</strong> Export the finalized XML from MPCFill and click the <strong>Upload XML</strong> button here to save your selections permanently!</li>
             </ol>
             
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #334155', paddingTop: '1.5rem' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#94a3b8', cursor: 'pointer', fontSize: '0.9rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', borderTop: '1px solid var(--dg-line)', paddingTop: '1.5rem' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--dg-muted)', cursor: 'pointer', fontSize: '0.9rem' }}>
                 <input 
                   type="checkbox" 
                   checked={dontShowAgain}
                   onChange={(e) => setDontShowAgain(e.target.checked)}
-                  style={{ width: '1rem', height: '1rem', accentColor: '#3b82f6' }}
+                  style={{ width: '1rem', height: '1rem', accentColor: 'var(--dg-real)' }}
                 />
                 Don't show this again
               </label>
@@ -111,28 +111,28 @@ export default function ProxyArtSettings({ userProxyArts, fetchProxyArts, missin
               <button 
                 onClick={dismissTutorial}
                 className="action-btn primary" 
-                style={{ background: '#3b82f6', color: 'white', padding: '10px 20px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', border: 'none' }}
+                style={{ background: 'var(--dg-real)', color: 'var(--dg-ink)', minHeight: '44px', padding: '10px 20px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', border: 'none' }}
               >
-                Got it!
+                Got it
               </button>
             </div>
           </div>
         </div>
       )}
 
-      <div className="settings-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+      <div className="settings-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
         <div>
-          <h2 style={{ margin: 0, color: 'white', fontSize: '1.5rem' }}>Saved MPCFill Art Selections</h2>
-          <p style={{ margin: '4px 0 0 0', color: '#94a3b8', fontSize: '0.95rem' }}>
+          <h2 style={{ margin: 0, color: 'var(--dg-text)', fontSize: '1.7rem', letterSpacing: 0 }}>Saved MPCFill art selections</h2>
+          <p style={{ margin: '4px 0 0 0', color: 'var(--dg-muted)', fontSize: '0.95rem' }}>
             Upload an MPCFill XML to save your per-card art preferences.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
           {missingArtsCount > 0 && (
             <button
               onClick={onDownloadMissingArts}
               className="action-btn"
-              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'transparent', border: '1px solid #ef4444', color: '#fca5a5', padding: '8px 16px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'transparent', border: '1px solid #f0968a', color: '#f5bdb4', minHeight: '44px', padding: '8px 16px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
             >
               <ArrowUpTrayIcon style={{ width: '1.2em', transform: 'rotate(180deg)' }} />
               Download {missingArtsCount} Missing
@@ -147,38 +147,39 @@ export default function ProxyArtSettings({ userProxyArts, fetchProxyArts, missin
             onChange={handleFileUpload}
             disabled={isUploading}
           />
-          <label htmlFor="mpcfill-upload" className="action-btn primary" style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', background: '#3b82f6', color: 'white', padding: '8px 16px', borderRadius: '6px', fontWeight: 'bold' }}>
+          <label htmlFor="mpcfill-upload" className="action-btn primary" style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'var(--dg-real)', color: 'var(--dg-ink)', boxSizing: 'border-box', minHeight: '44px', padding: '8px 16px', borderRadius: '6px', fontWeight: 'bold' }}>
             {isUploading ? <ArrowPathIcon className="spin" style={{ width: '1.2em' }} /> : <ArrowUpTrayIcon style={{ width: '1.2em' }} />}
             Upload XML
           </label>
         </div>
       </div>
 
-      <div className="table-container" style={{ background: '#1e293b', borderRadius: '8px', border: '1px solid #334155', overflow: 'hidden' }}>
+      <div className="table-container" style={{ background: 'var(--dg-panel)', borderRadius: '8px', border: '1px solid var(--dg-line)', overflow: 'hidden' }}>
         {userProxyArts.length === 0 ? (
-          <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8' }}>
-            No saved arts yet. Upload an MPCFill XML to get started!
+          <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--dg-muted)' }}>
+            No saved arts yet. Upload an MPCFill XML to get started.
           </div>
         ) : (
-          <div style={{ maxHeight: '600px', overflowY: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', color: 'white' }}>
-              <thead style={{ position: 'sticky', top: 0, background: '#0f172a', zIndex: 1 }}>
+          <div style={{ maxHeight: '600px', overflow: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', color: 'var(--dg-text)' }}>
+              <thead style={{ position: 'sticky', top: 0, background: 'var(--dg-field)', zIndex: 1 }}>
                 <tr>
-                  <th style={{ padding: '16px', borderBottom: '1px solid #334155' }}>Card Name</th>
-                  <th style={{ padding: '16px', borderBottom: '1px solid #334155' }}>MPCFill Name</th>
-                  <th style={{ padding: '16px', borderBottom: '1px solid #334155', width: '80px', textAlign: 'center' }}>Action</th>
+                  <th style={{ padding: '16px', borderBottom: '1px solid var(--dg-line)' }}>Card Name</th>
+                  <th style={{ padding: '16px', borderBottom: '1px solid var(--dg-line)' }}>MPCFill Name</th>
+                  <th style={{ padding: '16px', borderBottom: '1px solid var(--dg-line)', width: '80px', textAlign: 'center' }}>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {userProxyArts.map(art => (
-                  <tr key={art.id} style={{ borderBottom: '1px solid #334155', background: '#1e293b' }}>
+                  <tr key={art.id} style={{ borderBottom: '1px solid var(--dg-line)', background: 'var(--dg-panel)' }}>
                     <td style={{ padding: '16px', fontWeight: '500' }}>{art.card_name}</td>
-                    <td style={{ padding: '16px', color: '#cbd5e1' }}>{art.mpcfill_name}</td>
+                    <td style={{ padding: '16px', color: '#d6cbd2' }}>{art.mpcfill_name}</td>
                     <td style={{ padding: '16px', textAlign: 'center' }}>
                       <button 
                         onClick={() => handleDelete(art.id)}
-                        style={{ background: '#ef444420', border: '1px solid #ef4444', color: '#ef4444', cursor: 'pointer', padding: '6px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                        style={{ background: 'transparent', border: '1px solid #f0968a', color: '#f0968a', cursor: 'pointer', width: '44px', height: '44px', borderRadius: '6px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                         title="Remove saved art"
+                        aria-label={`Remove saved art for ${art.card_name}`}
                       >
                         <TrashIcon style={{ width: '1.2em' }} />
                       </button>

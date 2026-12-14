@@ -27,10 +27,16 @@ export default function Card({ item, userCollection = [], imageOverlay }) {
     const name = currentFace.name || item.name;
     const note = item.note || null;
 
-    const isOwned = useMemo(() => {
-        return (userCollection || []).some(
-            (c) => c.card_name?.toLowerCase() === name?.toLowerCase() && c.list_type === "owned"
+    // A proxy row is never a real card, even when it sits in the owned list
+    const { isOwned, isProxy } = useMemo(() => {
+        const rows = (userCollection || []).filter(
+            (c) => c.card_name?.toLowerCase() === name?.toLowerCase()
         );
+        const owned = rows.some((c) => c.list_type === "owned" && !c.is_proxy);
+        const proxy = rows.some(
+            (c) => c.list_type === "proxy" || (c.list_type === "owned" && c.is_proxy)
+        );
+        return { isOwned: owned, isProxy: !owned && proxy };
     }, [userCollection, name]);
 
     const priceValue =
@@ -98,7 +104,7 @@ export default function Card({ item, userCollection = [], imageOverlay }) {
 
     return (
         <div
-            className={`card ${isMDFC ? "mdfc" : ""} ${isOwned ? "owned-highlight" : ""}`}
+            className={`card ${isMDFC ? "mdfc" : ""} ${isProxy ? "edge-copy" : ""}`}
             onMouseEnter={() => setHovering(true)}
             onMouseLeave={() => {
                 setHovering(false);
@@ -114,7 +120,10 @@ export default function Card({ item, userCollection = [], imageOverlay }) {
         >
             <div className="card-image">
                 {isOwned && (
-                    <span className="owned-card-badge"> Owned</span>
+                    <span className="owned-card-badge">Owned</span>
+                )}
+                {isProxy && (
+                    <span className="owned-card-badge proxy">Proxy</span>
                 )}
                 {image ? (
                     <img
@@ -158,7 +167,6 @@ export default function Card({ item, userCollection = [], imageOverlay }) {
                 <button
                   className="price-tag"
                   onMouseEnter={() => setShowPrices(true)}
-                  onMouseLeave={() => setShowPrices(false)}
                 >
                   ${displayPrice.amount.toFixed(2)}
                 </button>

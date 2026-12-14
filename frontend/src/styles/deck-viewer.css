@@ -1,0 +1,83 @@
+/* Deck viewer: one full-width band per status, using the Doppelgang grounds. */
+.deck-viewer { min-height: calc(100vh - 4rem); background: var(--dg-ink); color: var(--dg-text); }
+.dv-wrap { max-width: 1240px; margin: 0 auto; padding: 2rem clamp(16px, 4vw, 48px); }
+
+.dv-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2rem; }
+.dv-head h1 { font-size: clamp(2.4rem, 4.6vw, 3.5rem); overflow-wrap: anywhere; }
+.dv-head p { margin-top: 0.35rem; color: var(--dg-muted); }
+.dv-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.dv-head p a { color: var(--dg-text); }
+.dv-picker { display: grid; gap: 0.35rem; min-width: min(100%, 280px); }
+.dv-picker label { font-weight: 700; }
+.dv-picker select, .dv-search {
+  min-height: 48px;
+  width: 100%;
+  padding: 0 0.9rem;
+  border: 1px solid var(--dg-line);
+  border-radius: 6px;
+  background: var(--dg-field);
+  color: var(--dg-text);
+  font: inherit;
+}
+.dv-search::placeholder { color: var(--dg-muted); }
+
+/* Share of the deck by status. Each segment is also the filter for it. */
+.dv-bar { display: flex; gap: 3px; height: 28px; margin: 1.75rem 0 0.9rem; border-radius: 6px; overflow: hidden; }
+.dv-bar span { min-width: 6px; }
+.dv-filters { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.dv-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0 1.1rem;
+  border: 2px solid var(--dg-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dg-text);
+  font: inherit;
+  cursor: pointer;
+}
+.dv-filters button:hover:not(:disabled) { border-color: var(--dg-muted); }
+.dv-filters button[aria-pressed="true"] { border-color: var(--dg-text); background: var(--dg-panel-raised); }
+.dv-filters button:disabled { opacity: 0.5; cursor: default; }
+.dv-filters strong { font-family: var(--font-display); font-size: 1.5rem; }
+.dv-swatch { width: 15px; height: 20px; border-radius: 3px; }
+.dv-filters .dv-swatch.proxy { background: transparent; box-shadow: inset 0 0 0 3px var(--dg-copy); }
+.dv-filters .dv-swatch.missing { background: transparent; border: 2px dashed var(--dg-stone); }
+.dv-bar .real, .dv-swatch.real { background: var(--dg-real); }
+.dv-bar .proxy { background: var(--dg-copy); }
+.dv-bar .tradable, .dv-swatch.tradable { background: var(--dg-gold); }
+.dv-bar .missing { background: repeating-linear-gradient(135deg, var(--dg-stone) 0 6px, #9c8f98 6px 12px); }
+.dv-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
+.dv-search { max-width: 320px; }
+.dv-note { color: var(--dg-muted); }
+
+.dv-group.missing { background: var(--dg-stone); color: var(--dg-ink); }
+.dv-group.tradable { background: var(--dg-gold); color: var(--dg-ink); }
+.dv-group.proxy { background: var(--dg-panel); }
+.dv-group.real { background: var(--dg-real); color: var(--dg-ink); }
+.dv-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.dv-group-head h2 { font-size: clamp(1.9rem, 3vw, 2.4rem); }
+.dv-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1.75rem 1.4rem; margin: 0; padding: 0; list-style: none; }
+.dv-card { display: flex; flex-direction: column; min-width: 0; font-size: 1rem; line-height: 1.25; }
+.dv-card-art { position: relative; margin-bottom: 0.9rem; }
+.dv-card-art .dg-card { width: 100%; }
+.dv-card-art .dg-holder { right: -6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--dg-ink); color: #ffffff; }
+.dv-card h3 { font-family: var(--font-read); font-size: 1.1rem; line-height: 1.2; overflow-wrap: anywhere; }
+.dv-card h3 a { color: inherit; text-decoration: none; }
+.dv-card h3 a:hover { text-decoration: underline; }
+.dv-card p { margin-top: 0.15rem; }
+.dv-card p a { color: inherit; }
+.dv-card-action { margin-top: auto; padding-top: 0.6rem; }
+.dv-card-action .dg-btn { width: 100%; min-height: 44px; padding: 0.3rem 0.5rem; font-size: 1rem; }
+.dv-message { padding: 3rem 0; }
+.dv-message h1 { margin-bottom: 0.6rem; font-size: 2.4rem; }
+.dv-message a { color: var(--dg-text); }
+
+@media (max-width: 600px) {
+  .dv-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1.1rem; }
+  .dv-filters { display: grid; grid-template-columns: 1fr 1fr; }
+  .dv-filters button { justify-content: flex-start; padding: 0 0.8rem; }
+  .dv-search { max-width: none; }
+}
