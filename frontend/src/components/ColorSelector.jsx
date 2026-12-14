@@ -9,6 +9,7 @@ export default function ColorSelector({ selected, toggle }) {
                     <button
                         key={c}
                         onClick={() => toggle("colors", c)}
+                        aria-pressed={selected.colors.has(c)}
                         className={
                             "color-btn color-" + c + (selected.colors.has(c) ? " active" : "")
                         }

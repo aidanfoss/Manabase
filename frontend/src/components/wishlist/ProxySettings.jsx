@@ -43,12 +43,12 @@ export default function ProxySettings() {
             Target Cost per Proxy
           </h3>
         </div>
-        <p style={{ color: "#94a3b8", fontSize: "0.85rem", marginTop: 0 }}>
+        <p style={{ color: "var(--dg-muted)", fontSize: "0.85rem", marginTop: 0 }}>
           Set your default per-card print cost for MakePlayingCards orders (default is $0.25/card).
         </p>
 
         <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
-          <label style={{ fontSize: "0.9rem", fontWeight: "600", color: "#cbd5e1" }}>Cost Per Proxy ($):</label>
+          <label style={{ fontSize: "0.9rem", fontWeight: "600", color: "#d6cbd2" }}>Cost Per Proxy ($):</label>
           <input
             type="number"
             step="0.01"
@@ -69,18 +69,18 @@ export default function ProxySettings() {
             Individual Cardback Preferences
           </h3>
           {defaultCardBack && (
-            <span className="mpc-alert-badge met" style={{ background: "rgba(16, 185, 129, 0.15)" }}>
+            <span className="mpc-alert-badge met" style={{ background: "rgba(143, 211, 165, 0.15)" }}>
               Active Cardback Selected
             </span>
           )}
         </div>
-        <p style={{ color: "#94a3b8", fontSize: "0.85rem", marginTop: 0 }}>
+        <p style={{ color: "var(--dg-muted)", fontSize: "0.85rem", marginTop: 0 }}>
           Choose your default cardback for proxy orders. Pick from prebuilt defaults below or input a custom Google Drive ID / search query string.
         </p>
 
         {/* Custom Input */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap", marginBottom: "1.25rem" }}>
-          <label style={{ fontSize: "0.9rem", fontWeight: "600", color: "#cbd5e1", whiteSpace: "nowrap" }}>
+          <label style={{ fontSize: "0.9rem", fontWeight: "600", color: "#d6cbd2", whiteSpace: "nowrap" }}>
             Custom ID / Query String:
           </label>
           <input
@@ -103,7 +103,7 @@ export default function ProxySettings() {
         </div>
 
         {/* Prebuilt Cardbacks Grid */}
-        <h4 style={{ margin: "1rem 0 0.5rem 0", fontSize: "0.95rem", color: "#f1f5f9" }}>
+        <h4 style={{ margin: "1rem 0 0.5rem 0", fontSize: "0.95rem", color: "var(--dg-text)" }}>
           Prebuilt Cardback Defaults ({prebuiltCardbacks.length}):
         </h4>
         <div className="cardback-grid">

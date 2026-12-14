@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { ClipboardDocumentListIcon, Cog6ToothIcon, DocumentArrowDownIcon } from "@heroicons/react/24/solid";
-
+import { ArchiveBoxIcon, CheckIcon, ClipboardDocumentListIcon, Cog6ToothIcon, MapIcon, RectangleStackIcon, XMarkIcon } from "@heroicons/react/24/solid";
 
 
 import { PresetsService } from "../services/presetsService";
@@ -164,7 +163,7 @@ export default function PresetEditor({ preset, onClose, onApply, onSave, landcyc
           <h2>Edit Preset</h2>
           <p className="header-subtitle">Customize your mana base configuration</p>
         </div>
-        <button className="btn-close" onClick={onClose} aria-label="Close editor">×</button>
+        <button className="btn-close" onClick={onClose} aria-label="Close editor"><XMarkIcon /></button>
       </div>
 
       <div className="preset-editor-layout">
@@ -175,7 +174,7 @@ export default function PresetEditor({ preset, onClose, onApply, onSave, landcyc
               className={`nav-item ${activeSection === "overview" ? "active" : ""}`}
               onClick={() => setActiveSection("overview")}
             >
-              <span className="nav-icon"><ClipboardDocumentListIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /></span>
+              <span className="nav-icon"><ClipboardDocumentListIcon /></span>
               <span className="nav-label">Overview</span>
             </button>
 
@@ -183,7 +182,7 @@ export default function PresetEditor({ preset, onClose, onApply, onSave, landcyc
               className={`nav-item ${activeSection === "landcycles" ? "active" : ""}`}
               onClick={() => setActiveSection("landcycles")}
             >
-              <span className="nav-icon"></span>
+              <span className="nav-icon"><MapIcon /></span>
               <span className="nav-label">Land Cycles</span>
               {summaryStats.landCycles > 0 && (
                 <span className="nav-badge">{summaryStats.landCycles}</span>
@@ -194,7 +193,7 @@ export default function PresetEditor({ preset, onClose, onApply, onSave, landcyc
               className={`nav-item ${activeSection === "packages" ? "active" : ""}`}
               onClick={() => setActiveSection("packages")}
             >
-              <span className="nav-icon"></span>
+              <span className="nav-icon"><ArchiveBoxIcon /></span>
               <span className="nav-label">Packages</span>
               {summaryStats.packages > 0 && (
                 <span className="nav-badge">{summaryStats.packages}</span>
@@ -205,7 +204,7 @@ export default function PresetEditor({ preset, onClose, onApply, onSave, landcyc
               className={`nav-item ${activeSection === "cards" ? "active" : ""}`}
               onClick={() => setActiveSection("cards")}
             >
-              <span className="nav-icon">🃏</span>
+              <span className="nav-icon"><RectangleStackIcon /></span>
               <span className="nav-label">Cards</span>
               {summaryStats.cards > 0 && (
                 <span className="nav-badge">{summaryStats.cards}</span>
@@ -216,7 +215,7 @@ export default function PresetEditor({ preset, onClose, onApply, onSave, landcyc
               className={`nav-item ${activeSection === "settings" ? "active" : ""}`}
               onClick={() => setActiveSection("settings")}
             >
-              <span className="nav-icon"><Cog6ToothIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} />️</span>
+              <span className="nav-icon"><Cog6ToothIcon /></span>
               <span className="nav-label">Settings</span>
             </button>
           </nav>
@@ -233,7 +232,7 @@ export default function PresetEditor({ preset, onClose, onApply, onSave, landcyc
 
               <div className="overview-grid">
                 <div className="overview-card">
-                  <div className="overview-icon"></div>
+                  <div className="overview-icon"><MapIcon /></div>
                   <div className="overview-info">
                     <h4>Land Cycles</h4>
                     <p className="overview-count">{summaryStats.landCycles} selected</p>
@@ -247,7 +246,7 @@ export default function PresetEditor({ preset, onClose, onApply, onSave, landcyc
                 </div>
 
                 <div className="overview-card">
-                  <div className="overview-icon"></div>
+                  <div className="overview-icon"><ArchiveBoxIcon /></div>
                   <div className="overview-info">
                     <h4>Packages</h4>
                     <p className="overview-count">{summaryStats.packages} selected</p>
@@ -261,7 +260,7 @@ export default function PresetEditor({ preset, onClose, onApply, onSave, landcyc
                 </div>
 
                 <div className="overview-card">
-                  <div className="overview-icon">🃏</div>
+                  <div className="overview-icon"><RectangleStackIcon /></div>
                   <div className="overview-info">
                     <h4>Cards</h4>
                     <p className="overview-count">{summaryStats.cards} selected</p>
@@ -372,7 +371,7 @@ export default function PresetEditor({ preset, onClose, onApply, onSave, landcyc
                                     className="result-card-image"
                                   />
                                   <div className="result-card-name">{card.name}</div>
-                                  {isAdded && <div className="added-indicator"></div>}
+                                  {isAdded && <div className="added-indicator"><CheckIcon aria-label="Added" /></div>}
                                 </div>
                               );
                             })}
@@ -398,7 +397,7 @@ export default function PresetEditor({ preset, onClose, onApply, onSave, landcyc
                             title="Remove card"
                             aria-label="Remove card"
                           >
-                            ×
+                            <XMarkIcon />
                           </button>
                           <img
                             src={card.image}
@@ -414,7 +413,7 @@ export default function PresetEditor({ preset, onClose, onApply, onSave, landcyc
 
                 {editedPreset.cards.length === 0 && !showCardSearch && (
                   <div className="empty-cards-state">
-                    <div className="empty-icon">🃏</div>
+                    <div className="empty-icon"><RectangleStackIcon /></div>
                     <p>No cards selected yet</p>
                     <button
                       className="btn-primary"

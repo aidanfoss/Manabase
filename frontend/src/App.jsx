@@ -13,6 +13,7 @@ import WishlistHub from "./components/WishlistHub";
 import WishlistOverlap from "./components/WishlistOverlap";
 import TradelistManager from "./components/TradelistManager";
 import DecksHub from "./components/DecksHub";
+import DeckViewer from "./pages/DeckViewer";
 import DeckUpdater from "./pages/DeckUpdater";
 import AdminDashboard from "./pages/AdminDashboard";
 import FriendsPage from "./pages/FriendsPage";
@@ -22,6 +23,7 @@ import ChatDrawer from "./components/chat/ChatDrawer";
 import { api } from "./api/client";
 import "./styles/nav-auth.css";
 import "./styles/tabs.css";
+import "./styles/doppelgang.css";
 import "./styles/new-landing.css";
 import Landing from "./pages/Landing";
 import { WishlistProvider } from "./context/WishlistProvider";
@@ -130,7 +132,7 @@ function AppContent() {
       {showLogin && !user && (
         <div className="login-modal-overlay" onClick={() => setShowLogin(false)}>
           <div className="login-modal-content" onClick={(e) => e.stopPropagation()}>
-            <button className="login-modal-close" onClick={() => setShowLogin(false)} title="Close"></button>
+            <button className="login-modal-close" onClick={() => setShowLogin(false)} aria-label="Close"><XMarkIcon aria-hidden="true" /></button>
             <LoginForm onSuccess={() => setShowLogin(false)} />
           </div>
         </div>
@@ -158,6 +160,7 @@ function AppContent() {
           <Route path="/trade" element={<TradelistManager />} />
           <Route path="/friends" element={<FriendsPage />} />
           <Route path="/decks" element={<DecksHub />} />
+          <Route path="/decks/:deckId" element={<DeckViewer />} />
           <Route path="/updater" element={<DeckUpdater />} />
           <Route path="/presets" element={<Presets currentSelection={selected} onApplyPreset={applyPreset} landcycles={landcycles} />} />
           <Route path="/packages" element={<PackageManager ref={packageRef} />} />
@@ -442,7 +445,7 @@ function TopNav({ user, showLogin, setShowLogin }) {
             )}
           </div>
 
-          <button className="mobile-menu-toggle" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} style={{ cursor: 'pointer', color: 'white', background: 'none', border: 'none', display: 'none' }}>
+          <button className="mobile-menu-toggle" aria-label="Menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)} style={{ cursor: 'pointer', color: 'white', background: 'none', border: 'none', display: 'none' }}>
             {mobileMenuOpen ? <XMarkIcon style={{ width: '2rem', height: '2rem' }} /> : <Bars3Icon style={{ width: '2rem', height: '2rem' }} />}
           </button>
         </div>

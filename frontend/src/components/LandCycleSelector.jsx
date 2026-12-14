@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { ChevronDownIcon } from "@heroicons/react/24/solid";
 
 export default function LandCycleSelector({ groupedLandcycles, selected, toggle, moveDown }) {
     const [open, setOpen] = useState(true); // dropdown open by default
@@ -11,27 +12,11 @@ export default function LandCycleSelector({ groupedLandcycles, selected, toggle,
 
     return (
         <div className="section land-cycle-section">
-            <h3
-                className="dropdown-header"
-                style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    cursor: "pointer",
-                    userSelect: "none",
-                }}
-                onClick={() => setOpen((o) => !o)}
-            >
-                <span>Land Cycles</span>
-                <span
-                    style={{
-                        fontSize: "0.8em",
-                        transform: open ? "rotate(0deg)" : "rotate(-90deg)",
-                        transition: "transform 0.2s ease",
-                    }}
-                >
-                    ▼
-                </span>
+            <h3 className="dropdown-header">
+                <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+                    <span>Land Cycles</span>
+                    <ChevronDownIcon aria-hidden="true" />
+                </button>
             </h3>
 
             {open && (
@@ -43,6 +28,7 @@ export default function LandCycleSelector({ groupedLandcycles, selected, toggle,
                                 {(groupedLandcycles[tier] || []).map((lc) => (
                                     <button
                                         key={lc.id ?? lc.name}
+                                        aria-pressed={selected.landcycles.has(lc.id ?? lc.name)}
                                         onClick={() =>
                                             toggle("landcycles", lc.id ?? lc.name)
                                         }
@@ -54,7 +40,7 @@ export default function LandCycleSelector({ groupedLandcycles, selected, toggle,
                                                 : "",
                                         ].join(" ")}
                                         title={
-                                            (lc.fetchable ? "Fetchable — " : "") +
+                                            (lc.fetchable ? "Fetchable. " : "") +
                                             (lc.description || "")
                                         }
                                     >

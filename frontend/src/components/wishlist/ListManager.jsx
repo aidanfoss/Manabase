@@ -109,7 +109,7 @@ export default function ListManager({...props}) {
         >
           <PaintBrushIcon className="inline-icon" /> Art Selections
           <span className="subtab-badge">{(props.userProxyArts || []).length}</span>
-          {props.missingArtsCount > 0 && <span style={{ marginLeft: '4px', background: '#ef4444', color: 'white', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold' }}>{props.missingArtsCount} missing</span>}
+          {props.missingArtsCount > 0 && <span style={{ marginLeft: '4px', background: '#f0968a', color: 'var(--dg-ink)', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold' }}>{props.missingArtsCount} missing</span>}
         </button>
         <button
           className="subtab-btn"
@@ -119,12 +119,6 @@ export default function ListManager({...props}) {
         </button>
         <button
           className="subtab-btn"
-          style={{
-            background: "linear-gradient(135deg, rgba(236, 72, 153, 0.15), rgba(99, 102, 241, 0.15))",
-            border: "1px solid rgba(236, 72, 153, 0.4)",
-            color: "#f472b6",
-            fontWeight: "700"
-          }}
           onClick={() => {
             props.setDrawerCardName("");
             props.setDrawerCardList(wishlist);
@@ -132,7 +126,7 @@ export default function ListManager({...props}) {
           }}
           title="Compare LotusVault local store stock vs ManaPool live cart shipping estimates"
         >
-          <SparklesIcon className="inline-icon" /> Retail Deals & Live Shipping <BoltIcon className="inline-icon" />
+          <SparklesIcon className="inline-icon" /> Retail Deals & Live Shipping
         </button>
       </div>
 
@@ -222,7 +216,7 @@ export default function ListManager({...props}) {
                   triggerIcon={TagIcon}
                   disabled={activeList.length === 0}
                 >
-                  <button className="proxy-dropdown-item" style={{ color: "#34d399" }} onClick={openOrderReview}><CheckCircleIcon className="dropdown-item-icon" /> <span className="dropdown-item-title" style={{ color: "#34d399" }}>Confirm Order</span></button>
+                  <button className="proxy-dropdown-item" style={{ color: "#8fd3a5" }} onClick={openOrderReview}><CheckCircleIcon className="dropdown-item-icon" /> <span className="dropdown-item-title" style={{ color: "#8fd3a5" }}>Confirm Order</span></button>
                   <button className="proxy-dropdown-item" onClick={() => props.setShowCheapModal(true)}><TagIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Remove Cheap</span></button>
                   <div className="proxy-dropdown-divider" />
                   <button className="proxy-dropdown-item danger" onClick={props.handleClearAll}><TrashIcon className="dropdown-item-icon" /> <span className="dropdown-item-title danger-text">Clear All</span></button>
@@ -231,12 +225,12 @@ export default function ListManager({...props}) {
           </div>
 
           {/* Retail Provider Toggles Bar */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", background: "rgba(43,28,38,0.7)", padding: "0.6rem 1rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.08)", marginBottom: "0.75rem", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", background: "var(--dg-panel)", padding: "0.6rem 1rem", borderRadius: "10px", border: "1px solid var(--dg-line)", marginBottom: "0.75rem", flexWrap: "wrap" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem 1.25rem", flexWrap: "wrap" }}>
-                <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "var(--dg-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                   Retail Providers:
                 </span>
-                <label style={{ fontSize: "0.85rem", color: "#f472b6", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
+                <label style={{ fontSize: "0.85rem", color: "var(--dg-text)", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
                   <input
                     type="checkbox"
                     checked={props.showLotusColumn}
@@ -244,7 +238,7 @@ export default function ListManager({...props}) {
                   />
                   <SparklesIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> LotusVault
                 </label>
-                <label style={{ fontSize: "0.85rem", color: "#818cf8", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
+                <label style={{ fontSize: "0.85rem", color: "var(--dg-text)", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
                   <input
                     type="checkbox"
                     checked={props.showManaPoolColumn}
@@ -257,21 +251,21 @@ export default function ListManager({...props}) {
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
                 <button
                   className="proxy-btn"
-                  style={{ background: "rgba(99,102,241,0.2)", borderColor: "rgba(99,102,241,0.4)", color: "#818cf8", padding: "0.4rem 0.85rem", fontSize: "0.8rem", fontWeight: "700" }}
+                  style={{ padding: "0.4rem 0.85rem", fontSize: "0.8rem", fontWeight: "700" }}
                   onClick={props.handleBuyCheapCardsOnManaPool}
                   disabled={wishlist.length === 0 || cheapCardsList.length === 0}
-                  title="Export cheap cards ( threshold) directly into ManaPool cart"
+                  title="Send cards under your cheap price limit to a ManaPool cart"
                 >
                   <BoltIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Buy Cheap Cards ({cheapCardsList.length})
                 </button>
 
                 <button
                   className="proxy-btn"
-                  style={{ background: "rgba(225,29,72,0.15)", borderColor: "rgba(225,29,72,0.3)", color: "#fb7185", padding: "0.4rem 0.85rem", fontSize: "0.8rem" }}
+                  style={{ background: "transparent", borderColor: "rgba(240, 150, 138, 0.5)", color: "#f0968a", padding: "0.4rem 0.85rem", fontSize: "0.8rem" }}
                   onClick={() => props.setShowCheapModal(true)}
                   disabled={wishlist.length === 0}
                 >
-                  <SparklesIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Purge Cheap Cards
+                  <TrashIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Purge Cheap Cards
                 </button>
               </div>
             </div>

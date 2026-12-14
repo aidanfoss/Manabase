@@ -1,11 +1,208 @@
-/* IOU form, chat card and ledger rows */
+/* Chat drawer, IOU form, chat card and ledger rows */
+
+.chat-drawer {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  height: 540px;
+  max-height: calc(100dvh - 5rem);
+  box-sizing: border-box;
+  border: 1px solid var(--dg-line);
+  border-radius: 10px;
+  background: var(--dg-ink);
+  color: var(--dg-text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.75rem 0.75rem 1rem;
+  border-bottom: 1px solid var(--dg-line);
+  background: var(--dg-panel);
+}
+
+.chat-avatar {
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  color: var(--dg-muted);
+}
+
+.chat-avatar img,
+.chat-avatar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.chat-presence {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--dg-panel);
+  border-radius: 50%;
+  background: #85757f;
+}
+
+.chat-presence.online {
+  background: #7ecf9f;
+}
+
+.chat-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-log {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.chat-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 100%;
+  color: var(--dg-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.chat-empty svg {
+  width: 36px;
+  height: 36px;
+}
+
+.chat-empty strong {
+  color: var(--dg-text);
+  font-size: 0.95rem;
+}
+
+.chat-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: flex-start;
+  max-width: 85%;
+}
+
+.chat-message.mine {
+  align-items: flex-end;
+  align-self: flex-end;
+}
+
+.chat-bubble {
+  padding: 0.6rem 0.85rem;
+  border-radius: 12px 12px 12px 2px;
+  background: var(--dg-panel-raised);
+  color: var(--dg-text);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.chat-message.mine .chat-bubble {
+  border-radius: 12px 12px 2px 12px;
+  background: var(--dg-real);
+  color: var(--dg-ink);
+}
+
+.chat-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  padding: 0 4px;
+  color: var(--dg-muted);
+  font-size: 0.7rem;
+}
+
+.chat-meta svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+.chat-meta .read {
+  color: #f0a078;
+}
+
+.chat-typing {
+  align-self: flex-start;
+  padding: 0.4rem 0.75rem;
+  border-radius: 12px 12px 12px 2px;
+  background: var(--dg-panel-raised);
+  color: var(--dg-muted);
+  font-size: 0.78rem;
+  font-style: italic;
+}
+
+.chat-composer {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem 0.75rem;
+  background: var(--dg-panel);
+}
+
+.chat-composer[hidden] {
+  display: none;
+}
+
+.chat-composer input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #85757f;
+  border-radius: 8px;
+  background: var(--dg-field);
+  color: var(--dg-text);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.chat-composer input::placeholder,
+.iou-field input::placeholder {
+  color: #a3939d;
+  opacity: 1;
+}
 
 .chat-quick-actions {
   display: flex;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  background: #1e293b;
-  border-top: 1px solid #334155;
+  background: var(--dg-panel);
+  border-top: 1px solid var(--dg-line);
 }
 
 .chat-quick-actions .iou-btn {
@@ -19,10 +216,10 @@
   gap: 0.35rem;
   min-height: 32px;
   padding: 0.35rem 0.75rem;
-  border: 1px solid #475569;
+  border: 1px solid #85757f;
   border-radius: 8px;
-  background: #0f172a;
-  color: #e2e8f0;
+  background: var(--dg-field);
+  color: var(--dg-text);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 600;
@@ -35,13 +232,17 @@
 }
 
 .iou-btn:hover:not(:disabled) {
-  border-color: #818cf8;
+  border-color: #f0a078;
 }
 
 .iou-btn.primary {
-  background: #4f46e5;
-  border-color: #4f46e5;
-  color: #ffffff;
+  background: var(--dg-real);
+  border-color: var(--dg-real);
+  color: var(--dg-ink);
+}
+
+.iou-btn.primary:hover:not(:disabled) {
+  background: #f0a078;
 }
 
 .iou-btn:disabled {
@@ -53,14 +254,15 @@
 .iou-icon-btn:focus-visible,
 .iou-direction button:focus-visible,
 .iou-suggestions button:focus-visible,
-.iou-field input:focus-visible {
-  outline: 2px solid #818cf8;
+.iou-field input:focus-visible,
+.chat-composer input:focus-visible {
+  outline: 2px solid #f0a078;
   outline-offset: 1px;
 }
 
 .iou-muted {
   margin: 0;
-  color: #94a3b8;
+  color: var(--dg-muted);
   font-size: 0.76rem;
   overflow-wrap: anywhere;
 }
@@ -76,9 +278,9 @@
   overflow-y: auto;
   box-sizing: border-box;
   padding: 0.75rem;
-  background: #1e293b;
-  border-top: 1px solid #334155;
-  color: #f1f5f9;
+  background: var(--dg-panel);
+  border-top: 1px solid var(--dg-line);
+  color: var(--dg-text);
   font-size: 0.85rem;
 }
 
@@ -95,7 +297,7 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #94a3b8;
+  color: var(--dg-muted);
   cursor: pointer;
 }
 
@@ -110,7 +312,7 @@
   gap: 4px;
   padding: 3px;
   border-radius: 8px;
-  background: #0f172a;
+  background: var(--dg-field);
 }
 
 .iou-direction button {
@@ -118,7 +320,7 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #94a3b8;
+  color: var(--dg-muted);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -132,8 +334,8 @@
 }
 
 .iou-direction button[aria-pressed="true"] {
-  background: #4f46e5;
-  color: #ffffff;
+  background: var(--dg-real);
+  color: var(--dg-ink);
 }
 
 .iou-field {
@@ -141,18 +343,19 @@
   grid-template-columns: 110px minmax(0, 1fr);
   align-items: center;
   gap: 0.5rem;
-  color: #cbd5e1;
+  color: #d6cbd2;
   font-size: 0.8rem;
 }
 
 .iou-field input {
   min-width: 0;
+  color-scheme: dark;
   box-sizing: border-box;
   padding: 0.45rem 0.6rem;
-  border: 1px solid #475569;
+  border: 1px solid #85757f;
   border-radius: 8px;
-  background: #0f172a;
-  color: #f8fafc;
+  background: var(--dg-field);
+  color: var(--dg-text);
   font: inherit;
   font-size: 0.85rem;
 }
@@ -161,22 +364,23 @@
   flex-shrink: 0;
   margin: 0;
   padding: 0;
-  border: 1px solid #475569;
+  border: 1px solid #85757f;
   border-radius: 8px;
-  background: #0f172a;
+  background: var(--dg-field);
   list-style: none;
   overflow: hidden;
 }
 
 .iou-suggestions button {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   width: 100%;
   padding: 0.45rem 0.6rem;
   border: none;
   background: transparent;
-  color: #f1f5f9;
+  color: var(--dg-text);
   font: inherit;
   font-size: 0.82rem;
   text-align: left;
@@ -184,7 +388,7 @@
 }
 
 .iou-suggestions button:hover {
-  background: #334155;
+  background: var(--dg-panel-raised);
 }
 
 /* Chat card */
@@ -197,10 +401,10 @@
   max-width: 100%;
   box-sizing: border-box;
   padding: 0.75rem;
-  border: 1px solid #475569;
-  border-radius: 12px;
-  background: #1e293b;
-  color: #f1f5f9;
+  border: 1px solid var(--dg-line);
+  border-radius: 10px;
+  background: var(--dg-panel);
+  color: var(--dg-text);
   font-size: 0.84rem;
 }
 
@@ -214,7 +418,7 @@
 .iou-card-title svg {
   width: 16px;
   height: 16px;
-  color: #34d399;
+  color: #7ecf9f;
 }
 
 .iou-card-body {
@@ -246,25 +450,25 @@
 .iou-status {
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(100, 116, 139, 0.25);
-  color: #cbd5e1;
+  background: rgba(234, 230, 234, 0.14);
+  color: #d6cbd2;
   font-size: 0.7rem;
   font-weight: 700;
 }
 
 .iou-status.pending {
-  background: rgba(245, 158, 11, 0.18);
-  color: #fbbf24;
+  background: rgba(243, 178, 62, 0.16);
+  color: var(--dg-gold);
 }
 
 .iou-status.confirmed {
-  background: rgba(16, 185, 129, 0.18);
-  color: #34d399;
+  background: rgba(126, 207, 159, 0.16);
+  color: #7ecf9f;
 }
 
 .iou-status.declined {
-  background: rgba(239, 68, 68, 0.18);
-  color: #f87171;
+  background: rgba(242, 160, 151, 0.16);
+  color: #f2a097;
 }
 
 .iou-actions {
@@ -275,7 +479,7 @@
 
 .iou-settle-confirm p {
   margin: 0 0 0.5rem;
-  color: #cbd5e1;
+  color: #d6cbd2;
   font-size: 0.78rem;
 }
 
@@ -295,7 +499,7 @@
   flex-direction: column;
   gap: 0.4rem;
   padding-top: 0.75rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--dg-line);
   font-size: 0.85rem;
 }
 
@@ -319,7 +523,21 @@
   }
 
   /* Smaller text makes iOS zoom the page on focus. */
-  .iou-field input {
+  .iou-field input,
+  .chat-composer input {
+    min-height: 44px;
     font-size: 16px;
+  }
+
+  .iou-direction button,
+  .iou-suggestions button {
+    min-height: 44px;
+  }
+
+  .chat-drawer {
+    right: 0.5rem;
+    bottom: 0.5rem;
+    left: 0.5rem;
+    width: auto;
   }
 }

@@ -140,8 +140,8 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
       {/* Header Banner */}
       <div
         style={{
-          backgroundColor: "#1e293b",
-          border: "1px solid #334155",
+          backgroundColor: "var(--dg-panel)",
+          border: "1px solid var(--dg-line)",
           borderRadius: "12px",
           padding: "1.5rem",
           display: "flex",
@@ -155,18 +155,18 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
           <h2
             style={{
               margin: "0 0 0.5rem 0",
-              color: "#f8fafc",
-              fontSize: "1.35rem",
+              color: "var(--dg-text)",
+              fontSize: "1.7rem",
+              letterSpacing: 0,
               fontWeight: 700,
               display: "flex",
               alignItems: "center",
               gap: "0.6rem",
             }}
           >
-            <PrinterIcon style={{ width: "24px", height: "24px", color: "#a855f7" }} />
             Friends Proxy Manifest
           </h2>
-          <p style={{ margin: 0, color: "#94a3b8", fontSize: "0.9rem", maxWidth: "700px" }}>
+          <p style={{ margin: 0, color: "var(--dg-muted)", fontSize: "0.9rem", maxWidth: "700px" }}>
             This manifest combines your proxy wishlist with cards from friends who have explicitly granted you permission to order proxies for them. Friends configure this permission in their <strong>Friends Settings</strong>.
           </p>
         </div>
@@ -175,11 +175,12 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
           onClick={loadQueue}
           disabled={loading}
           style={{
-            backgroundColor: "#0f172a",
-            color: "#94a3b8",
-            border: "1px solid #334155",
+            backgroundColor: "var(--dg-field)",
+            color: "var(--dg-muted)",
+            border: "1px solid var(--dg-line)",
             borderRadius: "8px",
             padding: "0.5rem 0.85rem",
+            minHeight: "44px",
             fontSize: "0.85rem",
             cursor: "pointer",
             display: "flex",
@@ -194,8 +195,8 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
       {/* Authorized Friends Chips */}
       <div
         style={{
-          backgroundColor: "#0f172a",
-          border: "1px solid #334155",
+          backgroundColor: "var(--dg-field)",
+          border: "1px solid var(--dg-line)",
           borderRadius: "10px",
           padding: "1rem",
           display: "flex",
@@ -203,12 +204,12 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
           gap: "0.5rem",
         }}
       >
-        <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#94a3b8", display: "flex", alignItems: "center", gap: "6px" }}>
-          <ShieldCheckIcon style={{ width: "16px", height: "16px", color: "#10b981" }} />
+        <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--dg-muted)", display: "flex", alignItems: "center", gap: "6px" }}>
+          <ShieldCheckIcon style={{ width: "16px", height: "16px", color: "#8fd3a5" }} />
           Participating Authorized Friends ({friends.length}):
         </div>
         {friends.length === 0 ? (
-          <div style={{ fontSize: "0.82rem", color: "#64748b" }}>
+          <div style={{ fontSize: "0.82rem", color: "var(--dg-muted)" }}>
             No friends have authorized you to order proxies for them yet. Friends can enable "Allow Proxy Orders" for you in their Friends Settings to have their wishlist pooled here.
           </div>
         ) : (
@@ -220,21 +221,21 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "6px",
-                  backgroundColor: "#1e293b",
-                  border: "1px solid #475569",
+                  backgroundColor: "var(--dg-panel)",
+                  border: "1px solid var(--dg-line)",
                   borderRadius: "20px",
                   padding: "0.25rem 0.75rem",
                   fontSize: "0.82rem",
-                  color: "#f8fafc",
+                  color: "var(--dg-text)",
                 }}
               >
                 {f.avatar_url ? (
                   <img src={f.avatar_url} alt={f.username} style={{ width: "18px", height: "18px", borderRadius: "50%" }} />
                 ) : (
-                  <UserCircleIcon style={{ width: "18px", height: "18px", color: "#94a3b8" }} />
+                  <UserCircleIcon style={{ width: "18px", height: "18px", color: "var(--dg-muted)" }} />
                 )}
                 <span>{f.username}</span>
-                <span style={{ color: "#10b981", fontSize: "0.75rem", fontWeight: 600 }}>Authorized</span>
+                <span style={{ color: "#8fd3a5", fontSize: "0.75rem", fontWeight: 600 }}>Authorized</span>
               </span>
             ))}
           </div>
@@ -252,8 +253,8 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
         {/* Card count & cost widget */}
         <div
           style={{
-            backgroundColor: "#1e293b",
-            border: "1px solid #334155",
+            backgroundColor: "var(--dg-panel)",
+            border: "1px solid var(--dg-line)",
             borderRadius: "10px",
             padding: "1.25rem",
             display: "flex",
@@ -261,30 +262,32 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
             gap: "0.75rem",
           }}
         >
-          <div style={{ fontSize: "0.85rem", color: "#94a3b8", fontWeight: 600 }}>Manifest Summary</div>
+          <div style={{ fontSize: "0.85rem", color: "var(--dg-muted)", fontWeight: 600 }}>Manifest Summary</div>
           <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
-            <span style={{ fontSize: "2rem", fontWeight: 700, color: "#f8fafc" }}>{totalCardsCount}</span>
-            <span style={{ color: "#94a3b8", fontSize: "0.9rem" }}>total cards pooled</span>
+            <span style={{ fontSize: "2rem", fontWeight: 700, color: "var(--dg-text)" }}>{totalCardsCount}</span>
+            <span style={{ color: "var(--dg-muted)", fontSize: "0.9rem" }}>total cards pooled</span>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: "1px solid #334155", paddingTop: "0.75rem" }}>
-            <span style={{ fontSize: "0.85rem", color: "#94a3b8" }}>Unit Print Cost:</span>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: "1px solid var(--dg-line)", paddingTop: "0.75rem" }}>
+            <span style={{ fontSize: "0.85rem", color: "var(--dg-muted)" }}>Unit Print Cost:</span>
             <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-              <span style={{ color: "#f8fafc", fontSize: "0.85rem" }}>$</span>
+              <span style={{ color: "var(--dg-text)", fontSize: "0.85rem" }}>$</span>
               <input
                 type="number"
                 step="0.01"
+                aria-label="Unit print cost in dollars"
                 min="0.10"
                 max="1.00"
                 value={unitCost}
                 onChange={(e) => setUnitCost(parseFloat(e.target.value) || 0.25)}
                 style={{
-                  width: "60px",
+                  width: "72px",
+                  minHeight: "36px",
                   padding: "2px 6px",
-                  backgroundColor: "#0f172a",
-                  border: "1px solid #475569",
+                  backgroundColor: "var(--dg-field)",
+                  border: "1px solid var(--dg-line)",
                   borderRadius: "4px",
-                  color: "#f8fafc",
+                  color: "var(--dg-text)",
                   fontSize: "0.85rem",
                   textAlign: "right",
                 }}
@@ -293,16 +296,16 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontSize: "0.85rem", color: "#94a3b8" }}>Total Order Estimate:</span>
-            <span style={{ fontSize: "1.1rem", fontWeight: 700, color: "#34d399" }}>${totalCost}</span>
+            <span style={{ fontSize: "0.85rem", color: "var(--dg-muted)" }}>Total Order Estimate:</span>
+            <span style={{ fontSize: "1.1rem", fontWeight: 700, color: "#8fd3a5" }}>${totalCost}</span>
           </div>
         </div>
 
         {/* Cost per participant widget */}
         <div
           style={{
-            backgroundColor: "#1e293b",
-            border: "1px solid #334155",
+            backgroundColor: "var(--dg-panel)",
+            border: "1px solid var(--dg-line)",
             borderRadius: "10px",
             padding: "1.25rem",
             display: "flex",
@@ -310,16 +313,16 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
             gap: "0.5rem",
           }}
         >
-          <div style={{ fontSize: "0.85rem", color: "#94a3b8", fontWeight: 600, display: "flex", alignItems: "center", gap: "6px" }}>
-            <BanknotesIcon style={{ width: "16px", height: "16px", color: "#34d399" }} /> Cost Share Breakdown
+          <div style={{ fontSize: "0.85rem", color: "var(--dg-muted)", fontWeight: 600, display: "flex", alignItems: "center", gap: "6px" }}>
+            <BanknotesIcon style={{ width: "16px", height: "16px", color: "#8fd3a5" }} /> Cost Share Breakdown
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", maxHeight: "120px", overflowY: "auto" }}>
             {Object.entries(userBreakdown).map(([uname, data]) => (
               <div key={uname} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85rem" }}>
-                <span style={{ color: uname === "You" ? "#38bdf8" : "#f8fafc", fontWeight: uname === "You" ? 600 : 400 }}>
+                <span style={{ color: uname === "You" ? "#f0a078" : "var(--dg-text)", fontWeight: uname === "You" ? 600 : 400 }}>
                   {uname}: {data.count} cards
                 </span>
-                <span style={{ fontWeight: 600, color: "#34d399" }}>${data.cost.toFixed(2)}</span>
+                <span style={{ fontWeight: 600, color: "#8fd3a5" }}>${data.cost.toFixed(2)}</span>
               </div>
             ))}
           </div>
@@ -332,11 +335,12 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
           onClick={handleCopyMpcList}
           disabled={displayedCards.length === 0}
           style={{
-            backgroundColor: "#4f46e5",
-            color: "#ffffff",
-            border: "none",
+            backgroundColor: "var(--dg-panel-raised)",
+            color: "var(--dg-text)",
+            border: "1px solid var(--dg-line)",
             borderRadius: "8px",
             padding: "0.6rem 1rem",
+            minHeight: "44px",
             fontWeight: 600,
             fontSize: "0.88rem",
             cursor: displayedCards.length === 0 ? "not-allowed" : "pointer",
@@ -353,11 +357,12 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
           onClick={handleDownloadCsv}
           disabled={displayedCards.length === 0}
           style={{
-            backgroundColor: "#1e293b",
-            color: "#f8fafc",
-            border: "1px solid #475569",
+            backgroundColor: "var(--dg-panel)",
+            color: "var(--dg-text)",
+            border: "1px solid var(--dg-line)",
             borderRadius: "8px",
             padding: "0.6rem 1rem",
+            minHeight: "44px",
             fontWeight: 600,
             fontSize: "0.88rem",
             cursor: displayedCards.length === 0 ? "not-allowed" : "pointer",
@@ -374,11 +379,12 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
           onClick={handleConfirmOrder}
           disabled={queueCards.length === 0 || confirmingOrder}
           style={{
-            backgroundColor: "#059669",
-            color: "#ffffff",
+            backgroundColor: "var(--dg-real)",
+            color: "var(--dg-ink)",
             border: "none",
             borderRadius: "8px",
             padding: "0.6rem 1.25rem",
+            minHeight: "44px",
             fontWeight: 600,
             fontSize: "0.88rem",
             cursor: queueCards.length === 0 || confirmingOrder ? "not-allowed" : "pointer",
@@ -397,8 +403,8 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
       {/* Filter and Cards Table */}
       <div
         style={{
-          backgroundColor: "#1e293b",
-          border: "1px solid #334155",
+          backgroundColor: "var(--dg-panel)",
+          border: "1px solid var(--dg-line)",
           borderRadius: "12px",
           padding: "1rem",
           display: "flex",
@@ -407,23 +413,24 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
-          <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: 600, color: "#f8fafc" }}>
+          <h3 style={{ margin: 0, fontSize: "1.4rem", fontWeight: 700, letterSpacing: 0, color: "var(--dg-text)" }}>
             Cards in Manifest ({displayedCards.length})
           </h3>
 
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <span style={{ fontSize: "0.82rem", color: "#94a3b8" }}>Filter by owner:</span>
+            <span style={{ fontSize: "0.82rem", color: "var(--dg-muted)" }}>Filter by owner:</span>
             <select
+              aria-label="Filter by owner"
               value={selectedUserFilter}
               onChange={(e) => setSelectedUserFilter(e.target.value)}
               style={{
-                backgroundColor: "#0f172a",
-                border: "1px solid #475569",
+                backgroundColor: "var(--dg-field)",
+                border: "1px solid var(--dg-line)",
                 borderRadius: "6px",
                 padding: "0.3rem 0.6rem",
-                color: "#f8fafc",
+                color: "var(--dg-text)",
                 fontSize: "0.82rem",
-                outline: "none",
+                minHeight: "44px",
               }}
             >
               <option value="all">All Participants</option>
@@ -436,16 +443,16 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
         </div>
 
         {loading ? (
-          <div style={{ textAlign: "center", padding: "2rem", color: "#64748b" }}>Loading proxy queue...</div>
+          <div style={{ textAlign: "center", padding: "2rem", color: "var(--dg-muted)" }}>Loading proxy queue...</div>
         ) : displayedCards.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "2rem", color: "#94a3b8", fontSize: "0.9rem" }}>
+          <div style={{ textAlign: "center", padding: "2rem", color: "var(--dg-muted)", fontSize: "0.9rem" }}>
             No cards found for the selected filter.
           </div>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" }}>
               <thead>
-                <tr style={{ borderBottom: "1px solid #334155", textAlign: "left", color: "#94a3b8" }}>
+                <tr style={{ borderBottom: "1px solid var(--dg-line)", textAlign: "left", color: "var(--dg-muted)" }}>
                   <th style={{ padding: "0.5rem" }}>Card Name</th>
                   <th style={{ padding: "0.5rem" }}>Owner</th>
                   <th style={{ padding: "0.5rem" }}>Qty</th>
@@ -459,30 +466,30 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
                   <tr
                     key={`${c.id}-${idx}`}
                     style={{
-                      borderBottom: "1px solid #243247",
-                      backgroundColor: idx % 2 === 0 ? "rgba(15, 23, 42, 0.4)" : "transparent",
+                      borderBottom: "1px solid var(--dg-line)",
+                      backgroundColor: idx % 2 === 0 ? "rgba(26, 16, 22, 0.5)" : "transparent",
                     }}
                   >
-                    <td style={{ padding: "0.5rem", color: "#f8fafc", fontWeight: 500 }}>{c.card_name}</td>
-                    <td style={{ padding: "0.5rem", color: c.user_id === user?.id ? "#38bdf8" : "#a855f7" }}>
+                    <td style={{ padding: "0.5rem", color: "var(--dg-text)", fontWeight: 500 }}>{c.card_name}</td>
+                    <td style={{ padding: "0.5rem", color: c.user_id === user?.id ? "#f0a078" : "#d6cbd2" }}>
                       {c.username || "You"}
                     </td>
-                    <td style={{ padding: "0.5rem", color: "#f8fafc" }}>{c.quantity || 1}</td>
-                    <td style={{ padding: "0.5rem", color: "#94a3b8", textTransform: "uppercase" }}>{c.set_code || "—"}</td>
-                    <td style={{ padding: "0.5rem", color: "#94a3b8" }}>
+                    <td style={{ padding: "0.5rem", color: "var(--dg-text)" }}>{c.quantity || 1}</td>
+                    <td style={{ padding: "0.5rem", color: "var(--dg-muted)", textTransform: "uppercase" }}>{c.set_code || "—"}</td>
+                    <td style={{ padding: "0.5rem", color: "var(--dg-muted)" }}>
                       <span
                         style={{
                           fontSize: "0.75rem",
                           padding: "2px 6px",
                           borderRadius: "4px",
-                          backgroundColor: c.list_type === "wishlist" ? "#312e81" : "#1e293b",
-                          color: c.list_type === "wishlist" ? "#a5b4fc" : "#94a3b8",
+                          backgroundColor: "var(--dg-panel-raised)",
+                          color: c.list_type === "wishlist" ? "var(--dg-text)" : "var(--dg-muted)",
                         }}
                       >
                         {c.list_type === "wishlist" ? "Wishlist" : "Optional"}
                       </span>
                     </td>
-                    <td style={{ padding: "0.5rem", textAlign: "right", color: "#34d399", fontWeight: 500 }}>
+                    <td style={{ padding: "0.5rem", textAlign: "right", color: "#8fd3a5", fontWeight: 500 }}>
                       {typeof c.market_price === "number" ? `$${c.market_price.toFixed(2)}` : "—"}
                     </td>
                   </tr>

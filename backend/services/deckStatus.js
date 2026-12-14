@@ -1,0 +1,137 @@
+import { db } from "../db/connection.js";
+import { getTradePartners } from "../utils/tradePartners.js";
+
+export const CARD_STATUSES = ["real", "proxy", "tradable", "missing", "basic"];
+
+const BASIC_LANDS = new Set(
+  ["plains", "island", "swamp", "mountain", "forest", "wastes"].flatMap((n) => [n, `snow-covered ${n}`])
+);
+
+// Lists store double-faced cards under either the full name or the front face.
+const cardKey = (name) => name.split(" // ")[0].trim().toLowerCase();
+
+const parseCards = (cards) => {
+  try {
+    const parsed = typeof cards === "string" ? JSON.parse(cards) : cards;
+    return Array.isArray(parsed) ? parsed.filter(Boolean) : null;
+  } catch {
+    return null;
+  }
+};
+
+const addTo = (map, key, amount) => map.set(key, (map.get(key) || 0) + amount);
+
+/**
+ * Work out where every card in a user's synced decks stands.
+ *
+ * A deck tag wins, because it is the user saying what is sleeved in that deck:
+ *   owned     -> real
+ *   tradelist -> proxy ("need real": a proxy is standing in)
+ * Otherwise: real if a real copy is not already tagged to a deck, then proxy if
+ * the user has one, then tradable if a trade partner owns a real one, else missing.
+ * Basic lands are not tracked card by card, so they get their own status.
+ */
+export async function getDeckStatuses(userId) {
+  const [decks, items, myCards, partners] = await Promise.all([
+    db("user_archidekt_decks").where({ user_id: userId }).orderBy("deck_name", "asc"),
+    db("user_archidekt_deck_items").where({ user_id: userId }),
+    db("user_cards")
+      .where({ user_id: userId })
+      .where("quantity", ">", 0)
+      .whereIn("list_type", ["owned", "proxy", "wishlist", "optional_proxies"])
+      .select("card_name", "list_type", "quantity", "is_proxy"),
+    getTradePartners(userId),
+  ]);
+  if (decks.length === 0) return [];
+
+  const real = new Map();
+  const proxies = new Map();
+  const proxyList = new Set();
+  for (const card of myCards) {
+    const key = cardKey(card.card_name);
+    if (card.list_type === "wishlist" || card.list_type === "optional_proxies") proxyList.add(key);
+    else if (card.list_type === "proxy" || card.is_proxy) addTo(proxies, key, card.quantity);
+    else addTo(real, key, card.quantity);
+  }
+
+  const holders = new Map();
+  if (partners.length > 0) {
+    const names = new Map(partners.map((p) => [p.id, p.username]));
+    const rows = await db("user_cards")
+      .whereIn("user_id", [...names.keys()])
+      .where("list_type", "owned")
+      .where("quantity", ">", 0)
+      .whereRaw("COALESCE(is_proxy, 0) = 0")
+      .distinct("user_id", "card_name");
+    for (const row of rows) {
+      const key = cardKey(row.card_name);
+      if (!holders.has(key)) holders.set(key, new Map());
+      holders.get(key).set(row.user_id, { id: row.user_id, username: names.get(row.user_id) });
+    }
+  }
+
+  const deckNames = new Map(decks.map((d) => [d.deck_id, d.deck_name]));
+  const tagsByDeck = new Map(); // deck_id -> card key -> { owned, tradelist, wishlist }
+  const placedReal = new Map(); // card key -> real copies tagged to any deck
+  const realDecks = new Map(); // card key -> deck ids holding a real copy
+  for (const item of items) {
+    if (!deckNames.has(item.deck_id)) continue;
+    const key = cardKey(item.card_name);
+    if (!tagsByDeck.has(item.deck_id)) tagsByDeck.set(item.deck_id, new Map());
+    const deckTags = tagsByDeck.get(item.deck_id);
+    if (!deckTags.has(key)) deckTags.set(key, { name: item.card_name, owned: 0, tradelist: 0, wishlist: 0 });
+    if (item.list_type in deckTags.get(key)) deckTags.get(key)[item.list_type] += item.quantity;
+    if (item.list_type === "owned") {
+      addTo(placedReal, key, item.quantity);
+      realDecks.set(key, (realDecks.get(key) || new Set()).add(item.deck_id));
+    }
+  }
+
+  return decks.map((deck) => {
+    const deckTags = tagsByDeck.get(deck.deck_id) || new Map();
+    // Decks saved before card names were stored only know their tagged cards.
+    const cardNames = parseCards(deck.cards) || [...deckTags.values()].map((t) => t.name);
+    const cards = new Map();
+
+    for (const name of cardNames) {
+      const key = cardKey(name);
+      if (cards.has(key)) continue;
+
+      const tags = deckTags.get(key) || { owned: 0, tradelist: 0, wishlist: 0 };
+      const freeReal = Math.max(0, (real.get(key) || 0) - (placedReal.get(key) || 0));
+      const friends = [...(holders.get(key)?.values() || [])];
+
+      let status = "missing";
+      if (BASIC_LANDS.has(key)) status = "basic";
+      else if (tags.tradelist > 0) status = "proxy";
+      else if (tags.owned > 0 || freeReal > 0) status = "real";
+      else if (proxies.has(key)) status = "proxy";
+      else if (friends.length > 0) status = "tradable";
+
+      cards.set(key, {
+        name,
+        status,
+        is_commander: !!deck.commander && cardKey(deck.commander) === key,
+        in_this_deck: tags.owned > 0 || tags.tradelist > 0,
+        free_real: freeReal,
+        real_in_decks: [...(realDecks.get(key) || [])].filter((id) => id !== deck.deck_id).map((id) => deckNames.get(id)),
+        friends,
+        on_proxy_list: proxyList.has(key),
+      });
+    }
+
+    const counts = Object.fromEntries(CARD_STATUSES.map((s) => [s, 0]));
+    for (const card of cards.values()) counts[card.status] += 1;
+
+    return {
+      deck_id: deck.deck_id,
+      name: deck.deck_name,
+      commander: deck.commander,
+      source: deck.source || "archidekt",
+      status: deck.status,
+      updated_at: deck.updated_at,
+      counts,
+      cards: [...cards.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    };
+  });
+}

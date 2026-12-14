@@ -131,7 +131,6 @@
   color: var(--tab-text-active);
   border-bottom-color: var(--tab-accent-indigo);
   background: var(--tab-active-bg);
-  box-shadow: 0 2px 10px rgba(227, 109, 54, 0.25);
 }
 
 .tab-btn.active svg,
@@ -172,9 +171,8 @@
 .tab-btn.active .tab-counter,
 .nexus-tab-btn.active .tab-counter {
   background: rgba(227, 109, 54, 0.22);
-  color: #c7d2fe;
+  color: #f6c3a8;
   border-color: rgba(227, 109, 54, 0.45);
-  box-shadow: 0 0 10px rgba(227, 109, 54, 0.25);
 }
 
 
@@ -338,6 +336,8 @@
   .collection-tabs,
   .presets-tabs,
   .packages-tabs {
+    /* Wrap so no tab is hidden off screen. */
+    flex-wrap: wrap;
     gap: 0.2rem;
     padding-bottom: 0;
     margin-bottom: 1.25rem;
