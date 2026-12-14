@@ -392,7 +392,8 @@
   flex-grow: 0;
 }
 
-.search-icon {
+.search-wrap .search-icon,
+.modal-search-wrap .search-icon {
   position: absolute;
   left: 0.85rem;
   top: 50%;

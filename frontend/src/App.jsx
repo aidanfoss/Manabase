@@ -1,6 +1,6 @@
 // src/App.jsx
 import React, { useState, useRef, useEffect } from "react";
-import { CubeIcon, FolderIcon, ArrowPathIcon, MoonIcon, MapPinIcon, BellIcon, ArrowPathRoundedSquareIcon, Bars3Icon, XMarkIcon, ChevronDownIcon, SparklesIcon } from "@heroicons/react/24/solid";
+import { CubeIcon, FolderIcon, MoonIcon, MapPinIcon, BellIcon, ArrowPathRoundedSquareIcon, Bars3Icon, XMarkIcon, ChevronDownIcon, SparklesIcon } from "@heroicons/react/24/solid";
 
 import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation, Link } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -23,8 +23,7 @@ import { api } from "./api/client";
 import "./styles/nav-auth.css";
 import "./styles/tabs.css";
 import "./styles/new-landing.css";
-import CommanderShowcase from "./components/CommanderShowcase";
-import BuilderAnimationShowcase from "./components/BuilderAnimationShowcase";
+import Landing from "./pages/Landing";
 import { WishlistProvider } from "./context/WishlistProvider";
 import OnboardingModal from "./components/OnboardingModal";
 import CookieConsentBanner from "./components/CookieConsentBanner";
@@ -143,7 +142,7 @@ function AppContent() {
 
       <div className="main-viewport-content">
         <Routes>
-          <Route path="/" element={<LandingDashboard />} />
+          <Route path="/" element={<Landing />} />
           <Route path="/builder" element={
             <BuilderView
               selected={selected}
@@ -175,134 +174,6 @@ function AppContent() {
       <ChatDrawer />
       <CookieConsentBanner />
     </>
-  );
-}
-
-function LandingDashboard() {
-  const navigate = useNavigate();
-  const [showcaseData, setShowcaseData] = useState(null);
-
-  useEffect(() => {
-    fetch("/api/trending/random")
-      .then(r => r.json())
-      .then(setShowcaseData)
-      .catch(console.error);
-  }, []);
-
-  return (
-    <div className="landing-container">
-      {showcaseData && <CommanderShowcase commander={showcaseData.commander} cards={showcaseData.cards} />}
-
-      <BuilderAnimationShowcase />
-
-      <div className="features-grid">
-        {/* Feature 1: Manabase Deckbuilder */}
-        <button className="feature-card" onClick={() => navigate("/builder")}>
-          <div className="card-icon">
-            <CubeIcon style={{ width: '1em', height: '1em', margin: '0 auto' }} />
-          </div>
-          <h2 className="card-title-text">Deckbuilder</h2>
-          <p className="card-description">
-            Build optimal land bases for your Commander decks.
-          </p>
-        </button>
-
-        {/* Feature 2: Collection & Lists Manager */}
-        <button className="feature-card" onClick={() => navigate("/collection")}>
-          <div className="card-icon">
-            <FolderIcon style={{ width: '1em', height: '1em', margin: '0 auto' }} />
-          </div>
-          <h2 className="card-title-text">Collection</h2>
-          <p className="card-description">
-            Manage your physical owned inventory and wishlists.
-          </p>
-        </button>
-
-        {/* Feature 3: Archidekt Sync */}
-        <button className="feature-card" onClick={() => navigate("/decks")}>
-          <div className="card-icon">
-            <ArrowPathIcon style={{ width: '1em', height: '1em', margin: '0 auto' }} />
-          </div>
-          <h2 className="card-title-text">Sync Hub</h2>
-          <p className="card-description">
-            Maintain synchronized copies of your Archidekt decks.
-          </p>
-        </button>
-      </div>
-
-      {/* Clear CTA Banner */}
-      <div style={{
-        margin: '4rem auto 2rem auto',
-        maxWidth: '1000px',
-        padding: '3rem 2rem',
-        background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)',
-        borderRadius: '16px',
-        border: '1px solid #4338ca',
-        textAlign: 'center',
-        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.3)'
-      }}>
-        <h2 style={{ fontSize: '2rem', fontWeight: 'bold', color: 'white', marginBottom: '1rem' }}>
-          Ready to Build Your Ultimate Mana Base?
-        </h2>
-        <p style={{ color: '#c7d2fe', fontSize: '1.1rem', maxWidth: '600px', margin: '0 auto 2rem auto' }}>
-          Stop guessing your color ratios. Generate mathematically optimal land bases in seconds and sync seamlessly with Archidekt & Moxfield.
-        </p>
-        <button
-          onClick={() => navigate("/builder")}
-          style={{
-            background: '#6366f1',
-            color: 'white',
-            border: 'none',
-            padding: '1rem 2.5rem',
-            fontSize: '1.1rem',
-            fontWeight: 'bold',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            boxShadow: '0 4px 12px rgba(99, 102, 241, 0.4)',
-            transition: 'background 0.2s'
-          }}
-          onMouseOver={(e) => e.target.style.background = '#4f46e5'}
-          onMouseOut={(e) => e.target.style.background = '#6366f1'}
-        >
-          Launch Deckbuilder Now &rarr;
-        </button>
-      </div>
-
-      {/* Footer */}
-      <footer style={{
-        marginTop: '5rem',
-        borderTop: '1px solid #334155',
-        padding: '3rem 2rem',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: '1.5rem',
-        color: '#94a3b8',
-        fontSize: '0.9rem',
-        textAlign: 'center'
-      }}>
-        <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center', fontWeight: '500' }}>
-          <Link to="/faq" style={{ color: '#cbd5e1', textDecoration: 'none' }}>FAQ</Link>
-          <Link to="/privacy" style={{ color: '#cbd5e1', textDecoration: 'none' }}>Privacy Policy</Link>
-          <Link to="/terms" style={{ color: '#cbd5e1', textDecoration: 'none' }}>Terms of Service</Link>
-          <Link to="/cookie-policy" style={{ color: '#cbd5e1', textDecoration: 'none' }}>Cookie Policy</Link>
-          <Link to="/refund-policy" style={{ color: '#cbd5e1', textDecoration: 'none' }}>Refund Policy</Link>
-          <a href="/sitemap.xml" target="_blank" rel="noreferrer" style={{ color: '#cbd5e1', textDecoration: 'none' }}>Sitemap</a>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', opacity: 0.8 }}>
-          <p style={{ margin: 0 }}>
-            <strong>Manabase Open Source Project</strong> &bull; Contact: <a href="mailto:support@manabase.com" style={{ color: '#60a5fa' }}>support@manabase.com</a> &bull; Jurisdiction: Delaware, USA
-          </p>
-          <p style={{ margin: 0 }}>
-            &copy; {new Date().getFullYear()} Manabase. Magic: The Gathering is a trademark of Wizards of the Coast LLC, a subsidiary of Hasbro, Inc.
-          </p>
-          <p style={{ margin: 0 }}>
-            Manabase is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.
-          </p>
-        </div>
-      </footer>
-    </div>
   );
 }
 
@@ -429,7 +300,11 @@ function TopNav({ user, showLogin, setShowLogin }) {
       <nav className="top-nav">
         <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
           <button className="logo-branding" onClick={() => navigate("/")} style={{ color: 'white', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
-            <CubeIcon style={{ width: '1.5rem', height: '1.5rem', marginRight: '4px' }} /> <span style={{ fontSize: '1.5rem' }}>Manabase</span>
+            <svg width="34" height="30" viewBox="0 0 38 34" aria-hidden="true">
+              <rect x="14" y="3" width="20" height="28" rx="3" fill="none" stroke="var(--dg-copy)" strokeWidth="2.5" />
+              <rect x="3" y="3" width="20" height="28" rx="3" fill="var(--dg-real)" />
+            </svg>
+            <span>Manabase</span>
           </button>
 
           <div className="desktop-nav-links" style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>

@@ -3,15 +3,20 @@
 
 :root {
     --bottom-bar-height: 60px;
-    --font-display: 'Cinzel', serif;
+    --font-display: 'Grenze', Georgia, serif;
+    --font-read: 'Alegreya Sans', 'Segoe UI', sans-serif;
     --font-body: 'Inter', system-ui, sans-serif;
-    --mana-void: #0a0512;
-    --mana-ethereal: #7c3aed;
-    --mana-glow: rgba(139, 92, 246, 0.4);
-    --mana-accent: #a78bfa;
-    --surface-glass: rgba(17, 24, 39, 0.6);
-    --surface-glass-hover: rgba(31, 41, 55, 0.7);
-    --border-glass: rgba(139, 92, 246, 0.2);
+    --dg-ink: #1f141b;
+    --dg-real: #e36d36;
+    --dg-copy: #45c1ff;
+    --dg-stone: #eae6ea;
+    --mana-void: var(--dg-ink);
+    --mana-ethereal: var(--dg-real);
+    --mana-glow: rgba(227, 109, 54, 0.4);
+    --mana-accent: #f0a078;
+    --surface-glass: rgba(43, 28, 38, 0.7);
+    --surface-glass-hover: rgba(58, 38, 51, 0.8);
+    --border-glass: rgba(234, 230, 234, 0.14);
 }
 
 
@@ -998,7 +1003,7 @@ h2 {
         left: 0;
         width: 100vw;
         height: 100vh;
-        background: rgba(15, 23, 42, 0.98);
+        background: rgba(31, 20, 27, 0.98);
         z-index: 9999;
         display: flex;
         flex-direction: column;
@@ -1025,7 +1030,7 @@ h2 {
     }
 
     .mobile-nav-link:hover {
-        color: #60a5fa;
+        color: #f0a078;
     }
 
     .mobile-nav-divider {
@@ -1047,8 +1052,8 @@ h2 {
     }
 
     .mobile-action-btn {
-        background: #2563eb;
-        color: white;
+        background: var(--dg-real);
+        color: var(--dg-ink);
         border: none;
         padding: 0.75rem 2rem;
         border-radius: 8px;
@@ -1145,9 +1150,9 @@ h2 {
 
 .clean-box:hover, .card:hover, .deck-card:hover {
   background: var(--surface-glass-hover);
-  border-color: rgba(139, 92, 246, 0.5) !important;
+  border-color: rgba(227, 109, 54, 0.6) !important;
   transform: translateY(-2px);
-  box-shadow: 0 8px 30px rgba(139, 92, 246, 0.2);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
 }
 
 .hero-mythic-title {

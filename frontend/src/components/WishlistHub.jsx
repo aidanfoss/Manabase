@@ -53,6 +53,7 @@ import ProxyArtSettings from "./ProxyArtSettings";
 import { useToast } from "../context/ToastContext";
 import { useWishlist } from "../context/WishlistProvider";
 import "../styles/wishlist.css";
+import "../styles/doppelgang.css";
 
 export default function WishlistHub() {
   const { showToast } = useToast();
@@ -84,6 +85,11 @@ export default function WishlistHub() {
   const [importing, setImporting] = useState(false);
   const [importStatus, setImportStatus] = useState("");
   const [isDragging, setIsDragging] = useState(false);
+
+  // Which wanted cards have a real copy behind them, keyed by card name
+  const [proxySources, setProxySources] = useState({});
+  const [sourcesFailed, setSourcesFailed] = useState(false);
+  const [owningCard, setOwningCard] = useState(null);
 
   // User Proxy Arts
   const { userProxyArts, setUserProxyArts } = useWishlist();
@@ -442,6 +448,8 @@ export default function WishlistHub() {
         setOptionalProxies(newOptionalProxies);
       }
 
+      loadProxySources();
+
       const uniqueNames = [...new Set([
         ...newWishlist.map(c => c.card_name),
         ...newOptionalProxies.map(c => c.card_name)
@@ -456,6 +464,50 @@ export default function WishlistHub() {
       console.error("Failed to load lists:", e);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadProxySources = async () => {
+    try {
+      const res = await fetch("/api/collection/wishlist/sources", {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setProxySources(await res.json());
+      setSourcesFailed(false);
+    } catch (e) {
+      console.error("Failed to load proxy sources:", e);
+      setSourcesFailed(true);
+    }
+  };
+
+  // Record that the user owns the real card behind a proxy
+  const markOwned = async (card) => {
+    setOwningCard(card.card_name);
+    try {
+      const res = await fetch("/api/collection/owned", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`
+        },
+        body: JSON.stringify({
+          card_name: card.card_name,
+          set_code: card.set_code,
+          collector_number: card.collector_number,
+          is_foil: !!card.is_foil,
+          quantity: 1
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await loadProxySources();
+      showToast(`Added ${card.card_name} to your collection.`, "success");
+      window.dispatchEvent(new Event("refreshAlerts"));
+    } catch (e) {
+      console.error("Failed to add card to collection:", e);
+      showToast(`Could not add ${card.card_name} to your collection. Try again.`, "error");
+    } finally {
+      setOwningCard(null);
     }
   };
 
@@ -1288,15 +1340,14 @@ export default function WishlistHub() {
   }
 
   return (
-    <div className="wishlist-page-container">
-
-      {/* Header and Compliance Checker */}
-      <div className="wishlist-header">
-        <div>
-          <h1 className="wishlist-title"><SparklesIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Wishlist & Proxy Hub</h1>
-          <p className="wishlist-subtitle">Manage proxy lists, MakePlayingCards queues, and friends proxy manifests.</p>
-        </div>
+    <>
+    <header className="dg proxy-hero">
+      <div className="proxy-hero-inner">
+        <h1>What are you copying?</h1>
+        <p>Each row starts with the real card. Add as many proxies of it as your decks need.</p>
       </div>
+    </header>
+    <div className="wishlist-page-container">
 
       {/* Primary Tab Navigation */}
       <div className="tabs-header">
@@ -1373,6 +1424,11 @@ export default function WishlistHub() {
           updateCardDetails={updateCardDetails}
           loadingRetail={loadingRetail}
           deleteCard={deleteCard}
+          proxySources={proxySources}
+          sourcesFailed={sourcesFailed}
+          markOwned={markOwned}
+          owningCard={owningCard}
+          mpcUnitCost={mpcUnitCost}
           setDrawerCardName={setDrawerCardName}
           setDrawerCardList={setDrawerCardList}
           setShowMarketplaceDrawer={setShowMarketplaceDrawer}
@@ -1886,5 +1942,6 @@ export default function WishlistHub() {
       />
 
     </div>
+    </>
   );
 }

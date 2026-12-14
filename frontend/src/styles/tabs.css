@@ -4,19 +4,19 @@
 
 :root {
   --tab-border-color: rgba(255, 255, 255, 0.08);
-  --tab-text-muted: #94a3b8;
+  --tab-text-muted: #b9abb4;
   --tab-text-hover: #f1f5f9;
   --tab-text-active: #ffffff;
-  --tab-accent-indigo: #6366f1;
-  --tab-accent-blue: #3b82f6;
-  --tab-accent-glow: rgba(99, 102, 241, 0.35);
-  --tab-active-bg: linear-gradient(180deg, rgba(99, 102, 241, 0.08) 0%, rgba(99, 102, 241, 0.01) 100%);
+  --tab-accent-indigo: var(--dg-real);
+  --tab-accent-blue: #f0a078;
+  --tab-accent-glow: rgba(227, 109, 54, 0.35);
+  --tab-active-bg: linear-gradient(180deg, rgba(227, 109, 54, 0.12) 0%, rgba(227, 109, 54, 0.02) 100%);
   --tab-hover-bg: rgba(255, 255, 255, 0.035);
   --tab-indicator-height: 2.5px;
 
-  --subtab-bg: rgba(15, 23, 42, 0.7);
+  --subtab-bg: #2b1c26;
   --subtab-border: rgba(255, 255, 255, 0.08);
-  --subtab-active-bg: #1e293b;
+  --subtab-active-bg: #4a3140;
   --subtab-active-border: rgba(255, 255, 255, 0.12);
 }
 
@@ -131,14 +131,14 @@
   color: var(--tab-text-active);
   border-bottom-color: var(--tab-accent-indigo);
   background: var(--tab-active-bg);
-  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.25);
+  box-shadow: 0 2px 10px rgba(227, 109, 54, 0.25);
 }
 
 .tab-btn.active svg,
 .nexus-tab-btn.active svg,
 .arcane-tab-btn.active svg {
   opacity: 1;
-  color: #818cf8;
+  color: #f0a078;
 }
 
 /* Clear legacy pseudo-elements */
@@ -171,10 +171,10 @@
 .arcane-tab-btn.active .tab-badge,
 .tab-btn.active .tab-counter,
 .nexus-tab-btn.active .tab-counter {
-  background: rgba(99, 102, 241, 0.22);
+  background: rgba(227, 109, 54, 0.22);
   color: #c7d2fe;
-  border-color: rgba(99, 102, 241, 0.45);
-  box-shadow: 0 0 10px rgba(99, 102, 241, 0.25);
+  border-color: rgba(227, 109, 54, 0.45);
+  box-shadow: 0 0 10px rgba(227, 109, 54, 0.25);
 }
 
 
@@ -251,14 +251,14 @@
   color: #ffffff;
   background: var(--subtab-active-bg);
   border-color: var(--subtab-active-border);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(99, 102, 241, 0.2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(227, 109, 54, 0.2);
 }
 
 .subtab-btn.active svg,
 .sub-tab-btn.active svg,
 .arcane-filter-btn.active svg {
   opacity: 1;
-  color: #818cf8;
+  color: #f0a078;
 }
 
 .subtab-badge {
@@ -278,8 +278,8 @@
 .subtab-btn.active .subtab-badge,
 .sub-tab-btn.active .subtab-badge,
 .arcane-filter-btn.active .subtab-badge {
-  background: rgba(99, 102, 241, 0.25);
-  color: #a5b4fc;
+  background: rgba(227, 109, 54, 0.25);
+  color: #f6c3a8;
 }
 
 /* ==========================================================================
@@ -324,7 +324,7 @@
 .arcane-inv-tab.active {
   color: #ffffff;
   border-bottom-color: var(--tab-accent-indigo);
-  background: rgba(99, 102, 241, 0.08);
+  background: rgba(227, 109, 54, 0.08);
 }
 
 /* ==========================================================================
