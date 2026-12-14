@@ -5,7 +5,8 @@
  * that requires a matching back face image.
  *
  * Single-faced cards with "//" in their name (Split cards like "Fire // Ice",
- * Adventure cards like "Brazen Borrower // Petty Theft", Flip cards like "Akki Lavarunner")
+ * Adventure cards like "Brazen Borrower // Petty Theft", Prepare cards like
+ * "Joined Researchers // Secret Rendezvous", Flip cards like "Akki Lavarunner")
  * are physically printed on ONE face, so they return false.
  */
 export function isDoubleFacedCard(cardMeta) {
@@ -20,6 +21,7 @@ export function isDoubleFacedCard(cardMeta) {
     [
       "split",
       "adventure",
+      "prepare",
       "flip",
       "normal",
       "leveler",
