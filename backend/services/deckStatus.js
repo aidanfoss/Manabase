@@ -8,7 +8,7 @@ const BASIC_LANDS = new Set(
 );
 
 // Lists store double-faced cards under either the full name or the front face.
-const cardKey = (name) => name.split(" // ")[0].trim().toLowerCase();
+export const cardKey = (name) => name.split(" // ")[0].trim().toLowerCase();
 
 const parseCards = (cards) => {
   try {

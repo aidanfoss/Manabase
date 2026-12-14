@@ -3,6 +3,7 @@ import { db } from "../db/connection.js";
 import { requireAuth } from "../middleware/auth.js";
 import axios from "axios";
 import { syncDeckInternal } from "../services/archidektSync.js";
+import { adjustSyncedCard } from "../services/syncedCards.js";
 import { recordFeatureUsage } from "../services/analyticsService.js";
 
 const router = express.Router();
@@ -157,9 +158,13 @@ router.post("/refresh-lists", requireAuth, async (req, res) => {
   try {
     const userId = req.user.id;
 
-    // 1. Fetch all active decks for this user
+    // 1. Fetch all active Archidekt decks. Moxfield decks have their own refresh,
+    //    which runs at the same time.
     const activeDecks = await db("user_archidekt_decks")
       .where({ user_id: userId })
+      .where(function() {
+        this.whereNull("source").orWhere({ source: "archidekt" });
+      })
       .whereNot({ status: "archived" });
 
     if (activeDecks.length === 0) {
@@ -169,43 +174,27 @@ router.post("/refresh-lists", requireAuth, async (req, res) => {
       });
     }
 
-    // 2. Collect all deck-contributed tradelist/wishlist entries across ALL decks
+    // 2. Collect all deck-contributed tradelist/wishlist entries across those decks
     const deckItems = await db("user_archidekt_deck_items")
       .where({ user_id: userId })
+      .where(function() {
+        this.whereNull("source").orWhere({ source: "archidekt" });
+      })
       .whereIn("list_type", ["tradelist", "wishlist"]);
 
     // 3. Reduce the quantity of those specific cards in user_cards (or remove them)
     //    so we start clean without touching manually-added cards.
     await db.transaction(async (trx) => {
       for (const item of deckItems) {
-        const isFoil = item.is_foil === true || item.is_foil === 1;
-        const existing = await trx("user_cards")
-          .where({
-            user_id: userId,
-            card_name: item.card_name,
-            list_type: item.list_type,
-            set_code: item.set_code,
-            is_foil: isFoil,
-            card_condition: "NM",
-            card_language: "EN"
-          })
-          .first();
-
-        if (existing) {
-          const newTotal = existing.quantity - item.quantity;
-          if (newTotal <= 0) {
-            await trx("user_cards").where({ id: existing.id }).delete();
-          } else {
-            await trx("user_cards")
-              .where({ id: existing.id })
-              .update({ quantity: newTotal, updated_at: trx.fn.now() });
-          }
-        }
+        await adjustSyncedCard(trx, userId, item, -item.quantity);
       }
 
       // 4. Wipe the deck_items tracking rows so next sync treats it as fresh
       await trx("user_archidekt_deck_items")
         .where({ user_id: userId })
+        .where(function() {
+          this.whereNull("source").orWhere({ source: "archidekt" });
+        })
         .whereIn("list_type", ["tradelist", "wishlist"])
         .delete();
     });

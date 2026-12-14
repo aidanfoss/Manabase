@@ -3,8 +3,19 @@ import express from "express";
 import { db } from "../db/connection.js";
 import { requireAuth } from "../middleware/auth.js";
 import { fetchCardData } from "../services/scryfall.js";
+import { getCardOrigins } from "../services/cardOrigins.js";
 
 const router = express.Router();
+
+// GET /api/lists/origins - Where the cards on the user's lists come from
+router.get("/origins", requireAuth, async (req, res) => {
+  try {
+    res.json(await getCardOrigins(req.user.id));
+  } catch (err) {
+    console.error("Error tracing list cards:", err);
+    res.status(500).json({ error: "Failed to trace where cards come from." });
+  }
+});
 
 // GET /api/lists/:type - Fetch items in user list
 router.get("/:type", requireAuth, async (req, res) => {
