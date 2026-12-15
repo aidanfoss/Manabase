@@ -19,16 +19,18 @@ const MAX_COPIES_SHOWN = 6;
 const money = (value) => `$${Number(value).toFixed(2)}`;
 const isPrice = (value) => value !== null && value !== undefined && !isNaN(Number(value));
 
-function RetailPrices({ retail, loading, showLotus, showManaPool }) {
-  if (!showLotus && !showManaPool) return null;
+function RetailPrices({ retail, loading, showLotus, showManaPool, showTcgPlayer }) {
+  if (!showLotus && !showManaPool && !showTcgPlayer) return null;
   const pending = loading ? "..." : "--";
   const lotus = !retail ? pending : retail.lotusInStock && isPrice(retail.lotusPrice) ? money(retail.lotusPrice) : "Out of stock";
   const manaPool = isPrice(retail?.manaPrice) ? money(retail.manaPrice) : pending;
+  const tcgPlayer = isPrice(retail?.tcgPrice) ? money(retail.tcgPrice) : pending;
 
   return (
     <div className="dg-prices">
       {showLotus && <span>LotusVault <strong>{lotus}</strong></span>}
       {showManaPool && <span>ManaPool <strong>{manaPool}</strong></span>}
+      {showTcgPlayer && <span>TCGPlayer <strong>{tcgPlayer}</strong></span>}
     </div>
   );
 }
@@ -148,11 +150,12 @@ function ProxyRow({ card, source, sourcesFailed, ...props }) {
             loading={props.loadingRetail}
             showLotus={props.showLotusColumn}
             showManaPool={props.showManaPoolColumn}
+            showTcgPlayer={props.showTcgPlayerColumn}
           />
           <div className="dg-tools">
             <button
               type="button"
-              title="Compare LotusVault and ManaPool"
+              title="Compare LotusVault, ManaPool and TCGPlayer"
               aria-label={`Compare store prices for ${name}`}
               onClick={() => {
                 props.setDrawerCardName(name);

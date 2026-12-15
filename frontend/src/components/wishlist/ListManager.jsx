@@ -124,7 +124,7 @@ export default function ListManager({...props}) {
             props.setDrawerCardList(wishlist);
             props.setShowMarketplaceDrawer(true);
           }}
-          title="Compare LotusVault local store stock vs ManaPool live cart shipping estimates"
+          title="Compare LotusVault local stock, ManaPool cart shipping and TCGPlayer market prices"
         >
           <SparklesIcon className="inline-icon" /> Retail Deals & Live Shipping
         </button>
@@ -246,6 +246,14 @@ export default function ListManager({...props}) {
                   />
                   <BoltIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> ManaPool Market
                 </label>
+                <label style={{ fontSize: "0.85rem", color: "var(--dg-text)", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={props.showTcgPlayerColumn}
+                    onChange={(e) => props.setShowTcgPlayerColumn(e.target.checked)}
+                  />
+                  <TagIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> TCGPlayer Market
+                </label>
               </div>
 
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
@@ -257,6 +265,16 @@ export default function ListManager({...props}) {
                   title="Send cards under your cheap price limit to a ManaPool cart"
                 >
                   <BoltIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Buy Cheap Cards ({cheapCardsList.length})
+                </button>
+
+                <button
+                  className="proxy-btn"
+                  style={{ padding: "0.4rem 0.85rem", fontSize: "0.8rem", fontWeight: "700" }}
+                  onClick={props.handleBuyCheapCardsOnTcgPlayer}
+                  disabled={wishlist.length === 0 || cheapCardsList.length === 0}
+                  title="Send cards under your cheap price limit to TCGPlayer Mass Entry"
+                >
+                  <TagIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Buy Cheap on TCGPlayer
                 </button>
 
                 <button
