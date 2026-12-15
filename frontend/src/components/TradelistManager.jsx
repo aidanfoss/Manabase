@@ -1,9 +1,12 @@
 // src/components/TradelistManager.jsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { MagnifyingGlassIcon, XMarkIcon, HandRaisedIcon, BoltIcon, ArrowUpTrayIcon, InboxIcon, PencilIcon, BriefcaseIcon, StarIcon, GiftIcon, RocketLaunchIcon, CheckCircleIcon, NoSymbolIcon, ChartBarIcon, UserIcon, ChevronDownIcon, TagIcon, ClockIcon, ChatBubbleLeftRightIcon, RectangleStackIcon, ArrowLeftIcon, ArrowsRightLeftIcon, ChevronUpIcon, ExclamationTriangleIcon } from "@heroicons/react/24/solid";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useChat } from "../context/ChatContext";
 import { useToast } from "../context/ToastContext";
+import { useAuth } from "../context/AuthContext";
+import { useCardOrigins } from "../hooks/useCardOrigins";
+import NeedReasons from "./trade/NeedReasons";
 import IouActions from "./chat/IouActions";
 import { formatIouAmount } from "../utils/iou";
 import { api } from "../api/client";
@@ -18,6 +21,7 @@ const ProxyLabel = ({ card }) => (isProxyCard(card) ? <span className="trade-pro
 export default function TradelistManager() {
   const { openChatWithFriend } = useChat();
   const { showToast } = useToast();
+  const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("trading"); // "trading", "active" or "history"
@@ -48,6 +52,9 @@ export default function TradelistManager() {
   // Card Metadata / Artwork Cache
   const [printsCache, setPrintsCache] = useState({});
   const [inspectedCard, setInspectedCard] = useState(null); // Active card details in sidebar inspector
+  // Why I want each card (which decks ask for it, whether it replaces a proxy). Reloads with my lists.
+  const myWantLists = useMemo(() => [tradelist, myWishlist], [tradelist, myWishlist]);
+  const cardOrigins = useCardOrigins(myWantLists);
   const [activeInventoryTab, setActiveInventoryTab] = useState("mine_owned"); // "partner_owned", "partner_proxy", "mine_owned", "mine_proxy"
 
   // State for Trade History & Ledger
@@ -1810,6 +1817,9 @@ export default function TradelistManager() {
                       <div className="inspector-details-list">
                         <h4>{inspectedCard.card_name}</h4>
                         <ProxyLabel card={inspectedCard} />
+                        {!(user && inspectedCard.user_id === user.id) && (
+                          <NeedReasons card={inspectedCard} origins={cardOrigins} />
+                        )}
                         {inspectedCard.set_code && (
                           <div className="detail-item">
                             <span className="lbl">Set Printing:</span>

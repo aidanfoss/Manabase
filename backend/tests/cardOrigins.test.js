@@ -83,11 +83,30 @@ describe('Synced list cards', () => {
     expect(await me.origins()).toEqual({
       [CARD]: {
         real_qty: 2,
+        proxy_qty: 0,
         lists: { tradelist: 1 },
         decks: [
           { deck_id: '1', deck_name: 'Deck 1', list_type: 'owned', quantity: 1 },
           { deck_id: '2', deck_name: 'Deck 2', list_type: 'owned', quantity: 1 }
         ]
+      }
+    });
+  });
+
+  it('counts proxies apart from real copies', async () => {
+    const me = await register('OriginProxy');
+    await me.sync(1, 'Need');
+    await db('user_cards').insert([
+      { user_id: me.id, card_name: CARD, list_type: 'proxy', quantity: 2 },
+      { user_id: me.id, card_name: CARD, list_type: 'owned', set_code: 'PRX', is_proxy: true, quantity: 1 },
+      { user_id: me.id, card_name: CARD, list_type: 'owned', set_code: 'REA', quantity: 1 }
+    ]);
+    expect(await me.origins()).toMatchObject({
+      [CARD]: {
+        real_qty: 1,
+        proxy_qty: 3,
+        lists: { tradelist: 1 },
+        decks: [{ deck_id: '1', deck_name: 'Deck 1', list_type: 'tradelist', quantity: 1 }]
       }
     });
   });

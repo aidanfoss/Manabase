@@ -8,6 +8,7 @@ const LISTS = ["wishlist", "tradelist", "optional_proxies"];
  * Returns, by card name:
  *   lists    copies on each list
  *   real_qty real copies the user has, in the collection or kept in a deck
+ *   proxy_qty proxies the user has, so a real copy would replace one
  *   decks    what each synced deck asks for, whichever list its tag points to
  */
 export async function getCardOrigins(userId) {
@@ -15,7 +16,7 @@ export async function getCardOrigins(userId) {
     db("user_cards")
       .where({ user_id: userId })
       .where("quantity", ">", 0)
-      .whereIn("list_type", [...LISTS, "owned", "deck"])
+      .whereIn("list_type", [...LISTS, "owned", "deck", "proxy"])
       .select("card_name", "list_type", "quantity", "is_proxy"),
     db("user_archidekt_deck_items as di")
       .leftJoin("user_archidekt_decks as d", function () {
@@ -33,16 +34,18 @@ export async function getCardOrigins(userId) {
   for (const card of cards) {
     if (!LISTS.includes(card.list_type)) continue;
     const key = cardKey(card.card_name);
-    if (!byKey.has(key)) byKey.set(key, { real_qty: 0, lists: {}, decks: [] });
+    if (!byKey.has(key)) byKey.set(key, { real_qty: 0, proxy_qty: 0, lists: {}, decks: [] });
     const origin = byKey.get(key);
     origin.lists[card.list_type] = (origin.lists[card.list_type] || 0) + card.quantity;
     origins[card.card_name] = origin;
   }
 
   for (const card of cards) {
-    if (LISTS.includes(card.list_type) || card.is_proxy) continue;
+    if (LISTS.includes(card.list_type)) continue;
     const origin = byKey.get(cardKey(card.card_name));
-    if (origin) origin.real_qty += card.quantity;
+    if (!origin) continue;
+    if (card.list_type === "proxy" || card.is_proxy) origin.proxy_qty += card.quantity;
+    else origin.real_qty += card.quantity;
   }
 
   for (const item of deckItems) {
