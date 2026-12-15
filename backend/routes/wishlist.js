@@ -228,8 +228,11 @@ router.get("/overlap", requireAuth, async (req, res) => {
   }
 });
 
+// Lists of cards the user still wants: proxies to print, and real copies to trade for.
+const WANT_LISTS = ["wishlist", "optional_proxies", "tradelist"];
+
 // GET /api/collection/wishlist/sources
-// For every card on the proxy lists:
+// For every card on the want lists (proxy lists and tradelist):
 //   real_qty  real copies the user owns, in the collection or in a deck
 //   free_qty  how many of those are not in a deck
 //   in_decks  synced decks holding a real copy
@@ -240,7 +243,7 @@ router.get("/sources", requireAuth, async (req, res) => {
     const me = req.user.id;
     const wanted = await db("user_cards")
       .where("user_id", me)
-      .whereIn("list_type", ["wishlist", "optional_proxies"])
+      .whereIn("list_type", WANT_LISTS)
       .distinct("card_name");
     if (wanted.length === 0) return res.json({});
 
@@ -283,7 +286,7 @@ router.get("/sources", requireAuth, async (req, res) => {
         this.on("d.deck_id", "=", "di.deck_id").andOn("d.user_id", "=", "di.user_id");
       })
       .where("di.user_id", me)
-      .whereIn("di.list_type", ["wishlist", "optional_proxies", "owned", "deck"])
+      .whereIn("di.list_type", [...WANT_LISTS, "owned", "deck"])
       .select("di.card_name", "di.list_type", "di.quantity", "d.deck_name")
       .orderBy("d.deck_name", "asc");
 

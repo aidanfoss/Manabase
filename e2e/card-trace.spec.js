@@ -34,24 +34,24 @@ test.describe('Card trace', () => {
 
   test('tradelist shows where a card comes from and edits the same row', async ({ page }) => {
     const posts = [];
-    await page.route(/\/api\/collection\/tradelist$/, (route) => {
-      if (route.request().method() === 'POST') {
-        posts.push(route.request().postDataJSON());
-        return route.fulfill({ json: {} });
-      }
-      return route.fulfill({ json: [row('a', CARD, 'tradelist'), row('b', 'Sol Ring', 'tradelist')] });
+    await page.route(/\/api\/lists\/tradelist$/, (route) =>
+      route.fulfill({ json: [row('a', CARD, 'tradelist'), row('b', 'Sol Ring', 'tradelist')] }));
+    await page.route(/\/api\/lists$/, (route) => {
+      posts.push(route.request().postDataJSON());
+      return route.fulfill({ json: {} });
     });
-    await page.goto('/trade');
-    await page.getByRole('button', { name: /Manage/ }).first().click();
+    // The tradelist lives with the other want lists; the old trade-page tab redirects there.
+    await page.goto('/trade?tab=manage');
+    await expect(page).toHaveURL(/\/wishlist\?list=tradelist/);
 
-    const liliana = page.getByRole('row', { name: new RegExp(CARD) });
+    const liliana = page.getByTestId('trade-row').filter({ hasText: CARD });
     await liliana.getByText('Not from a synced deck, and you own 2').click();
     await expect(liliana.locator('.card-trace li.here')).toHaveText(/Added by hand or left over\s*1\s*Tradelist/);
     await expect(liliana.locator('.card-trace li:not(.here)')).toHaveText([/Zombie Party1Collection/, /Planeswalker Pile1Collection/]);
-    await expect(page.getByRole('row', { name: /Sol Ring/ }).getByText('From Zombie Party', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('trade-row').filter({ hasText: 'Sol Ring' }).getByText('From Zombie Party', { exact: true })).toBeVisible();
 
-    await liliana.getByRole('button', { name: '+', exact: true }).click();
-    await expect.poll(() => posts).toEqual([expect.objectContaining({ id: 'a', quantity: 2 })]);
+    await liliana.getByRole('button', { name: `Want one more ${CARD}` }).click();
+    await expect.poll(() => posts).toEqual([expect.objectContaining({ card_name: CARD, list_kind: 'tradelist', quantity: 2 })]);
   });
 
   test('proxy list names the decks and the copies added by hand', async ({ page }) => {

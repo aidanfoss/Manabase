@@ -52,6 +52,32 @@ describe('GET /api/collection/wishlist/sources', () => {
     });
   });
 
+  it('covers tradelist cards too, so friends with a real copy show up', async () => {
+    const me = await register('sourcetrade');
+    const trader = await register('sourcetradefriend');
+    await db('friends').insert([
+      { user_id: me.id, friend_id: trader.id, allow_trading: true },
+      { user_id: trader.id, friend_id: me.id, allow_trading: true }
+    ]);
+    await db('user_cards').insert([
+      card(me, 'Gaea\'s Cradle', 'tradelist'),
+      card(trader, 'Gaea\'s Cradle', 'owned')
+    ]);
+    await db('user_archidekt_decks').insert({ user_id: me.id, deck_id: 'td1', deck_name: 'Elves' });
+    await db('user_archidekt_deck_items').insert({
+      user_id: me.id, deck_id: 'td1', card_name: 'Gaea\'s Cradle', list_type: 'tradelist'
+    });
+
+    const { body } = await getSources(me);
+    expect(body).toEqual({
+      'Gaea\'s Cradle': {
+        real_qty: 0, free_qty: 0, in_decks: [],
+        friends: [{ id: trader.id, username: 'sourcetradefriend' }],
+        decks: ['Elves']
+      }
+    });
+  });
+
   it('counts real cards that are tied up in decks, and names those decks', async () => {
     const me = await register('sourcetied');
     const trader = await register('sourcetiedfriend');
