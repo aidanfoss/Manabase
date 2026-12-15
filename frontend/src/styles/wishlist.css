@@ -1334,6 +1334,190 @@
   }
 }
 
+/* Card detail popup with the friends' decks rail on the left */
+.card-detail-modal.has-friend-rail {
+  max-width: 1010px !important;
+}
+
+.card-detail-layout {
+  display: flex;
+  align-items: stretch;
+  min-height: 0;
+}
+
+.card-detail-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.friend-decks-panel {
+  flex: 0 0 220px;
+  padding: 1.25rem 1rem;
+  background: var(--dg-field);
+  border-right: 1px solid var(--dg-line);
+  border-radius: 10px 0 0 10px;
+  overflow-y: auto;
+  max-height: 85vh;
+}
+
+@media (max-width: 860px) {
+  .card-detail-layout {
+    flex-direction: column;
+  }
+  .friend-decks-panel {
+    order: 2;
+    flex-basis: auto;
+    max-height: none;
+    border-right: none;
+    border-top: 1px solid var(--dg-line);
+    border-radius: 0 0 10px 10px;
+  }
+}
+
+.friend-decks-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--dg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.friend-decks-title svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}
+
+.friend-decks-empty {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--dg-muted);
+}
+
+.friend-decks-list,
+.friend-decks-decks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.friend-decks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.friend-decks-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--dg-text);
+  overflow-wrap: anywhere;
+}
+
+.friend-decks-avatar {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.friend-decks-avatar-fallback {
+  display: grid;
+  place-items: center;
+  background: var(--dg-panel);
+  border: 1px solid var(--dg-line);
+  font-size: 0.7rem;
+  color: var(--dg-muted);
+}
+
+.friend-decks-decks {
+  margin: 0.35rem 0 0 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.friend-decks-decks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--dg-text);
+  overflow-wrap: anywhere;
+}
+
+.friend-decks-decks svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+  margin-top: 0.1rem;
+  color: var(--dg-muted);
+}
+
+.friend-decks-unknown {
+  color: var(--dg-muted) !important;
+  font-style: italic;
+}
+
+.friend-decks-qty {
+  margin-left: auto;
+  color: var(--dg-muted);
+  font-style: normal;
+}
+
+.card-detail-price-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.card-detail-price-tile {
+  background: var(--dg-field);
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+  border: 1px solid var(--dg-line);
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-detail-price-tile.is-best {
+  border-color: rgba(143, 211, 165, 0.6);
+}
+
+.card-detail-price-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--dg-muted);
+}
+
+.card-detail-price-value {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #8fd3a5;
+}
+
+.card-detail-price-value.is-missing {
+  color: #f0968a;
+}
+
+.card-detail-price-note {
+  font-size: 0.7rem;
+  color: var(--dg-muted);
+}
+
 .card-detail-art-col {
   display: flex;
   flex-direction: column;

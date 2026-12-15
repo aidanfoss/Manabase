@@ -232,6 +232,7 @@ export const api = {
   removeFriend: (friendId) => api.json(`/friends/${friendId}`, { method: "DELETE" }),
   updateFriendSettings: (friendId, settings) => api.json(`/friends/${friendId}/settings`, { method: "PUT", body: JSON.stringify(settings) }),
   searchUsers: (query) => api.json(`/friends/search?q=${encodeURIComponent(query)}`),
+  getFriendsWithCardInDecks: (name) => api.json(`/friends/card-decks?name=${encodeURIComponent(name)}`),
 
   // ---------------------------------------
   // === Blocking ===
@@ -266,4 +267,5 @@ export const api = {
   searchLotusVault: (name) => api.json(`/pricing/lotusvault/search?name=${encodeURIComponent(name)}`),
   batchLotusVault: (names) => api.post("/pricing/lotusvault/batch", { names }),
   optimizeManaPool: (items, options) => api.post("/pricing/manapool/optimize", { items, options }),
+  batchTcgPlayer: (items) => api.post("/pricing/tcgplayer/batch", { items }),
 };

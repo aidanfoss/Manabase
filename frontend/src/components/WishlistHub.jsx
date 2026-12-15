@@ -47,8 +47,10 @@ import {
   getUniqueSetsFromPrints,
   getFinishVersionOptions,
   getCardImageUrl,
-  generateManaPoolCheckoutUrl
+  generateManaPoolCheckoutUrl,
+  generateTcgPlayerMassEntryUrl
 } from "../utils/WishlistHelpers";
+import FriendDecksPanel from "./wishlist/FriendDecksPanel";
 import MarketplacePriceDrawer from "./MarketplacePriceDrawer";
 import ProxyArtSettings from "./ProxyArtSettings";
 import { useToast } from "../context/ToastContext";
@@ -108,6 +110,7 @@ export default function WishlistHub() {
   // Retail provider toggle states & retail price cache (defaulting to both true)
   const [showLotusColumn, setShowLotusColumn] = useState(true);
   const [showManaPoolColumn, setShowManaPoolColumn] = useState(true);
+  const [showTcgPlayerColumn, setShowTcgPlayerColumn] = useState(true);
   const { retailPrices, setRetailPrices, loadingRetail, setLoadingRetail } = useWishlist();
   const [activeTrades, setActiveTrades] = useState([]);
   const [counterTrade, setCounterTrade] = useState(null);
@@ -784,7 +787,10 @@ export default function WishlistHub() {
 
     setLoadingRetail(true);
     try {
-      const lotusBatch = await api.batchLotusVault(names).catch(() => ({}));
+      const [lotusBatch, tcgBatch] = await Promise.all([
+        api.batchLotusVault(names).catch(() => ({})),
+        api.batchTcgPlayer(names.map(name => ({ name, isFoil: false }))).catch(() => ({}))
+      ]);
 
       const manaMap = {};
       await Promise.all(names.map(async (name) => {
@@ -806,7 +812,10 @@ export default function WishlistHub() {
         newPrices[name] = {
           lotusPrice: lotus?.cheapestPrice || null,
           lotusInStock: (lotus?.inStockCount || 0) > 0,
-          manaPrice: manaMap[name] !== undefined ? manaMap[name] : null
+          manaPrice: manaMap[name] !== undefined ? manaMap[name] : null,
+          tcgPrice: tcgBatch?.[name]?.price ?? null,
+          tcgUrl: tcgBatch?.[name]?.url || null,
+          tcgSet: tcgBatch?.[name]?.set || null
         };
       });
 
@@ -829,6 +838,10 @@ export default function WishlistHub() {
 
     if (showManaPoolColumn && rData && rData.manaPrice !== null) {
       availablePrices.push(rData.manaPrice);
+    }
+
+    if (showTcgPlayerColumn && rData && rData.tcgPrice !== null && rData.tcgPrice !== undefined) {
+      availablePrices.push(rData.tcgPrice);
     }
 
     if (availablePrices.length > 0) {
@@ -869,7 +882,7 @@ export default function WishlistHub() {
       const price = resolveWishlistCardPrice(c);
       return { ...c, price };
     }).filter(c => c.price > 0 && c.price <= thresholdNum);
-  }, [wishlist, printsCache, selectedPrints, cheapThreshold, retailPrices, showLotusColumn, showManaPoolColumn]);
+  }, [wishlist, printsCache, selectedPrints, cheapThreshold, retailPrices, showLotusColumn, showManaPoolColumn, showTcgPlayerColumn]);
 
   // Bulk remove cheap cards handler
   const handleRemoveCheapCards = async () => {
@@ -947,6 +960,16 @@ export default function WishlistHub() {
 
     const url = generateManaPoolCheckoutUrl(cheapCardsList);
     window.open(url, "_blank");
+  };
+
+  // Bulk buy cheap cards through TCGPlayer Mass Entry
+  const handleBuyCheapCardsOnTcgPlayer = () => {
+    if (cheapCardsList.length === 0) {
+      alert(`No cheap cards match your current threshold of  $${parseFloat(cheapThreshold || 0).toFixed(2)}.`);
+      return;
+    }
+
+    window.open(generateTcgPlayerMassEntryUrl(cheapCardsList), "_blank", "noopener");
   };
 
   // Change print set
@@ -1465,6 +1488,9 @@ export default function WishlistHub() {
           showManaPoolColumn={showManaPoolColumn}
           setShowManaPoolColumn={setShowManaPoolColumn}
           handleBuyCheapCardsOnManaPool={handleBuyCheapCardsOnManaPool}
+          showTcgPlayerColumn={showTcgPlayerColumn}
+          setShowTcgPlayerColumn={setShowTcgPlayerColumn}
+          handleBuyCheapCardsOnTcgPlayer={handleBuyCheapCardsOnTcgPlayer}
           cheapCardsList={cheapCardsList}
           printsCache={printsCache}
           retailPrices={retailPrices}
@@ -1674,6 +1700,15 @@ export default function WishlistHub() {
                       />
                       <BoltIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> ManaPool Market
                     </label>
+                    <label style={{ fontSize: "0.85rem", color: "var(--dg-text)", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        checked={showTcgPlayerColumn}
+                        onChange={(e) => setShowTcgPlayerColumn(e.target.checked)}
+                        disabled={deletingCheap}
+                      />
+                      <TagIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> TCGPlayer Market
+                    </label>
                   </div>
                 </div>
                 <p className="threshold-hint" style={{ marginTop: "0.5rem" }}>
@@ -1736,6 +1771,13 @@ export default function WishlistHub() {
                   disabled={cheapCardsList.length === 0}
                 >
                   <BoltIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Bulk Buy {cheapCardsList.length} Cards on ManaPool 
+                </button>
+                <button
+                  className="btn-primary"
+                  onClick={handleBuyCheapCardsOnTcgPlayer}
+                  disabled={cheapCardsList.length === 0}
+                >
+                  <TagIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Bulk Buy on TCGPlayer
                 </button>
                 <button
                   className="btn-primary btn-danger-action"
@@ -1867,7 +1909,7 @@ export default function WishlistHub() {
       {/* Rich Card Detail & Configuration Modal */}
       {modalCard && (
         <div className="modal-overlay" onClick={() => setModalCard(null)}>
-          <div className="modal-container card-detail-modal" role="dialog" aria-modal="true" aria-label={modalCard.card_name} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-container card-detail-modal has-friend-rail" role="dialog" aria-modal="true" aria-label={modalCard.card_name} onClick={(e) => e.stopPropagation()}>
             {(() => {
               const cardMeta = printsCache[modalCard.card_name];
               const prints = cardMeta?.prints || [];
@@ -1883,9 +1925,22 @@ export default function WishlistHub() {
               const currentSelectedFinishKey = `${activePrint?.collector_number || modalCard.collector_number || ""}:${modalCard.is_foil ? "foil" : "normal"}`;
               const price = resolveWishlistCardPrice(modalCard);
               const rData = retailPrices[modalCard.card_name];
+              const isPrice = (v) => v !== null && v !== undefined && !isNaN(Number(v));
+              const tcgUrl = rData?.tcgUrl || `https://www.tcgplayer.com/search/magic/product?productLineName=magic&q=${encodeURIComponent(modalCard.card_name)}`;
+              const retailTiles = [
+                { key: "tcg", label: "TCGPlayer Market", value: rData?.tcgPrice, missing: rData ? "No Price" : "...", note: rData?.tcgSet ? rData.tcgSet.toUpperCase() : null, href: tcgUrl },
+                { key: "mana", label: "ManaPool", value: rData?.manaPrice, missing: rData ? "Unavailable" : "..." },
+                { key: "lotus", label: "LotusVault (Local)", value: rData?.lotusInStock ? rData.lotusPrice : null, missing: rData ? "Out of Stock" : "..." },
+              ];
+              const pricedTiles = retailTiles.filter(t => isPrice(t.value));
+              const bestKey = pricedTiles.length > 1
+                ? pricedTiles.reduce((best, t) => (Number(t.value) < Number(best.value) ? t : best)).key
+                : null;
 
               return (
-                <>
+                <div className="card-detail-layout">
+                  <FriendDecksPanel cardName={modalCard.card_name} />
+                  <div className="card-detail-main">
                   <div className="modal-header">
                     <div className="modal-header-title">
                       <h2 style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -1923,17 +1978,29 @@ export default function WishlistHub() {
                       {/* Price & Retail Breakdown */}
                       <div>
                         <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "var(--dg-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Market Pricing & Availability:</span>
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginTop: "0.4rem" }}>
-                          <div style={{ background: "var(--dg-field)", padding: "0.6rem 0.8rem", borderRadius: "6px", border: "1px solid var(--dg-line)" }}>
-                            <div style={{ fontSize: "0.75rem", color: "var(--dg-muted)" }}>Scryfall Market</div>
-                            <div style={{ fontSize: "1rem", fontWeight: "700", color: "#8fd3a5" }}>${price > 0 ? price.toFixed(2) : "N/A"}</div>
+                        <div className="card-detail-price-grid">
+                          <div className="card-detail-price-tile">
+                            <div className="card-detail-price-label">Best Price</div>
+                            <div className="card-detail-price-value">${price > 0 ? price.toFixed(2) : "N/A"}</div>
                           </div>
-                          <div style={{ background: "var(--dg-field)", padding: "0.6rem 0.8rem", borderRadius: "6px", border: "1px solid var(--dg-line)" }}>
-                            <div style={{ fontSize: "0.75rem", color: "var(--dg-muted)" }}>LotusVault (Local)</div>
-                            <div style={{ fontSize: "1rem", fontWeight: "700", color: rData?.lotusInStock ? "#8fd3a5" : "#f0968a" }}>
-                              {rData?.lotusInStock && rData.lotusPrice !== null && rData.lotusPrice !== undefined && !isNaN(Number(rData.lotusPrice)) ? `$${Number(rData.lotusPrice).toFixed(2)}` : "Out of Stock"}
-                            </div>
-                          </div>
+                          {retailTiles.map(tile => {
+                            const content = (
+                              <>
+                                <div className="card-detail-price-label">
+                                  <span>{tile.label}</span>
+                                  {tile.key === bestKey && <span style={{ color: "#8fd3a5" }}>Cheapest</span>}
+                                </div>
+                                <div className={`card-detail-price-value${isPrice(tile.value) ? "" : " is-missing"}`}>
+                                  {isPrice(tile.value) ? `$${Number(tile.value).toFixed(2)}` : tile.missing}
+                                </div>
+                                {tile.note && <div className="card-detail-price-note">Cheapest printing: {tile.note}</div>}
+                              </>
+                            );
+                            const className = `card-detail-price-tile${tile.key === bestKey ? " is-best" : ""}`;
+                            return tile.href
+                              ? <a key={tile.key} className={className} href={tile.href} target="_blank" rel="noopener noreferrer" title={`Open ${modalCard.card_name} on TCGPlayer`}>{content}</a>
+                              : <div key={tile.key} className={className}>{content}</div>;
+                          })}
                         </div>
                       </div>
 
@@ -1949,6 +2016,15 @@ export default function WishlistHub() {
                         >
                           <SparklesIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Retail Deals
                         </button>
+                        <a
+                          className="btn-secondary"
+                          href={tcgUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}
+                        >
+                          <TagIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Buy on TCGPlayer
+                        </a>
                         <button
                           className="btn-secondary"
                           onClick={() => {
@@ -1985,7 +2061,8 @@ export default function WishlistHub() {
                       </div>
                     </div>
                   </div>
-                </>
+                  </div>
+                </div>
               );
             })()}
           </div>

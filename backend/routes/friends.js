@@ -3,6 +3,7 @@ import express from "express";
 import { db } from "../db/connection.js";
 import { requireAuth } from "../middleware/auth.js";
 import { isUserOnline } from "../services/websocket.js";
+import { getFriendsWithCardInDecks } from "../services/friendDecks.js";
 
 const router = express.Router();
 
@@ -47,6 +48,19 @@ router.get("/", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("Error fetching friends:", err);
     res.status(500).json({ error: "Failed to fetch friends." });
+  }
+});
+
+// GET /api/friends/card-decks?name=<card> - Friends who keep this card in their decks
+router.get("/card-decks", requireAuth, async (req, res) => {
+  const name = String(req.query.name || "").trim();
+  if (!name) return res.status(400).json({ error: "Missing required query parameter 'name'" });
+
+  try {
+    res.json(await getFriendsWithCardInDecks(req.user.id, name));
+  } catch (err) {
+    console.error("Error finding friends' decks for card:", err);
+    res.status(500).json({ error: "Failed to look up friends' decks." });
   }
 });
 

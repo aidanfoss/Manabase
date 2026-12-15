@@ -1,6 +1,7 @@
 import express from "express";
 import { scrapeLotusCard, batchScrapeLotusCards } from "../services/lotusvault.js";
 import { optimizeManaPoolCart } from "../services/manapool.js";
+import { batchTcgPlayerPrices } from "../services/tcgplayer.js";
 
 const router = express.Router();
 
@@ -44,6 +45,23 @@ router.post("/manapool/optimize", async (req, res) => {
     try {
         const result = await optimizeManaPoolCart(items, options || {});
         res.json(result);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// POST /api/pricing/tcgplayer/batch  { items: [{ name, isFoil }] | names: [string] }
+router.post("/tcgplayer/batch", async (req, res) => {
+    const items = Array.isArray(req.body.items) ? req.body.items : req.body.names;
+    if (!Array.isArray(items)) {
+        return res.status(400).json({ error: "Body must include an 'items' or 'names' array" });
+    }
+    if (items.length > 1000) {
+        return res.status(400).json({ error: "At most 1000 cards per request" });
+    }
+
+    try {
+        res.json(await batchTcgPlayerPrices(items));
     } catch (err) {
         res.status(500).json({ error: err.message });
     }

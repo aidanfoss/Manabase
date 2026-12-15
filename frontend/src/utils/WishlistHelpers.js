@@ -103,3 +103,15 @@ export function generateManaPoolCheckoutUrl(items) {
 
   return `https://manapool.com/add-deck?ref=scm&tap_s=5258590-8677e0&deck=${encodeURIComponent(base64Deck)}&ref_meta=referrer:manabase-bulkBuy`;
 }
+
+// TCGPlayer Mass Entry fills a cart from "qty name" lines separated by "||".
+export function generateTcgPlayerMassEntryUrl(items) {
+  const lines = (items || []).map(item => {
+    const qty = typeof item === "object" ? (item.quantity || item.qty || item.count || 1) : 1;
+    const name = typeof item === "string" ? item : (item.card_name || item.name || item.title || "");
+    return name.trim() ? `${qty} ${name.trim()}` : "";
+  }).filter(Boolean);
+
+  const base = "https://www.tcgplayer.com/massentry?productline=Magic";
+  return lines.length ? `${base}&c=${encodeURIComponent(lines.join("||"))}` : base;
+}

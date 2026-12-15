@@ -108,6 +108,7 @@ function TradeRow({ card, source, sourcesFailed, ...props }) {
             loading={props.loadingRetail}
             showLotus={props.showLotusColumn}
             showManaPool={props.showManaPoolColumn}
+            showTcgPlayer={props.showTcgPlayerColumn}
           />
           <div className="dg-tools">
             <button

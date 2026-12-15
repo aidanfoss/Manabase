@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { MagnifyingGlassIcon, SparklesIcon, BoltIcon, LightBulbIcon, XMarkIcon, PhotoIcon, ArrowTopRightOnSquareIcon } from "@heroicons/react/24/solid";
+import { MagnifyingGlassIcon, SparklesIcon, BoltIcon, LightBulbIcon, XMarkIcon, PhotoIcon, ArrowTopRightOnSquareIcon, TagIcon } from "@heroicons/react/24/solid";
 
 
 
 import { api } from "../api/client";
+import { generateTcgPlayerMassEntryUrl } from "../utils/WishlistHelpers";
 
 function generateManaPoolCheckoutUrl(items) {
   if (!items || items.length === 0) return "https://manapool.com/add-deck";
@@ -28,7 +29,7 @@ function generateManaPoolCheckoutUrl(items) {
 }
 
 export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "", cardList = [] }) {
-  const [activeTab, setActiveTab] = useState("lotus"); // "lotus" | "manapool"
+  const [activeTab, setActiveTab] = useState("lotus"); // "lotus" | "manapool" | "tcgplayer"
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -37,6 +38,9 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
 
   // ManaPool State
   const [manaPoolResult, setManaPoolResult] = useState(null);
+
+  // TCGPlayer State: { rows: [{ name, quantity, isFoil, price, url, set }], error }
+  const [tcgResult, setTcgResult] = useState(null);
 
   // Search input state for single card lookup
   const [searchTerm, setSearchTerm] = useState(cardName);
@@ -50,6 +54,7 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
       setError(null);
       setLotusResult(null);
       setManaPoolResult(null);
+      setTcgResult(null);
 
       if (cardList && cardList.length > 0) {
         fetchBatchData(cardList);
@@ -71,13 +76,15 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
     setLoading(true);
     setError(null);
     try {
-      const [lotus, mana] = await Promise.all([
+      const [lotus, mana, tcg] = await Promise.all([
         api.searchLotusVault(name).catch(err => ({ cardName: name, totalFound: 0, items: [], inStockCount: 0, error: err.message })),
         api.optimizeManaPool(
           [{ name, quantity: 1, isFoil: false }],
           { model: "lowest_price", destinationCountry: "US" }
-        ).catch(err => ({ error: err.message, totals: null }))
+        ).catch(err => ({ error: err.message, totals: null })),
+        fetchTcgRows([{ name, quantity: 1, isFoil: false }])
       ]);
+      setTcgResult(tcg);
 
       setLotusResult(lotus || { cardName: name, totalFound: 0, items: [], inStockCount: 0 });
       setManaPoolResult(mana || { error: "ManaPool API unavailable", totals: null });
@@ -87,6 +94,21 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
       setManaPoolResult({ error: "Marketplace price request failed.", totals: null });
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Never rejects: a TCGPlayer failure shows on its tab only.
+  const fetchTcgRows = async (items) => {
+    try {
+      const prices = await api.batchTcgPlayer(items.map(({ name, isFoil }) => ({ name, isFoil })));
+      return {
+        rows: items.map(item => {
+          const hit = prices?.[item.isFoil ? `${item.name}|foil` : item.name] || {};
+          return { ...item, price: hit.price ?? null, url: hit.url || null, set: hit.set || null, finish: hit.finish || null };
+        })
+      };
+    } catch (err) {
+      return { rows: [], error: err.message || "TCGPlayer prices unavailable" };
     }
   };
 
@@ -109,10 +131,12 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
         isFoil: typeof item === "object" ? Boolean(item.is_foil || item.isFoil || item.finish === "foil") : false
       })).filter(it => Boolean(it.name));
 
-      const [lotusBatch, mana] = await Promise.all([
+      const [lotusBatch, mana, tcg] = await Promise.all([
         api.batchLotusVault(names).catch(err => ({})),
-        api.optimizeManaPool(manaItems, { model: "lowest_price", destinationCountry: "US" }).catch(err => ({ error: err.message, totals: null }))
+        api.optimizeManaPool(manaItems, { model: "lowest_price", destinationCountry: "US" }).catch(err => ({ error: err.message, totals: null })),
+        fetchTcgRows(manaItems)
       ]);
+      setTcgResult(tcg);
 
       setLotusResult(lotusBatch || {});
       setManaPoolResult(mana || { error: "ManaPool optimization unavailable", totals: null });
@@ -143,7 +167,7 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
               <span style={badgeStyle}>Live Data</span>
             </div>
             <p style={{ fontSize: "0.8rem", color: "var(--dg-muted)", margin: "0.25rem 0 0 0" }}>
-              Compare <strong style={{ color: "var(--dg-text)" }}>LotusVault.com</strong> ($0 Local Pickup) vs <strong style={{ color: "var(--dg-text)" }}>ManaPool API</strong> (Cart Optimizer).
+              Compare <strong style={{ color: "var(--dg-text)" }}>LotusVault.com</strong> ($0 Local Pickup), <strong style={{ color: "var(--dg-text)" }}>ManaPool API</strong> (Cart Optimizer) and <strong style={{ color: "var(--dg-text)" }}>TCGPlayer</strong> (Market Price).
             </p>
           </div>
           <button style={closeBtnStyle} onClick={onClose} title="Close drawer" aria-label="Close drawer"><XMarkIcon aria-hidden="true" style={{ width: "24px", height: "24px" }} /></button>
@@ -156,7 +180,7 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
               type="text"
               style={searchInputStyle}
               aria-label="Card name"
-              placeholder="Search card name on LotusVault & ManaPool..."
+              placeholder="Search card name on LotusVault, ManaPool & TCGPlayer..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && fetchCardData(searchTerm)}
@@ -190,6 +214,17 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
             }}
           >
             <BoltIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> ManaPool Cart & Shipping
+          </button>
+          <button
+            onClick={() => setActiveTab("tcgplayer")}
+            style={{
+              ...tabBtnStyle,
+              borderColor: activeTab === "tcgplayer" ? "var(--dg-real)" : "transparent",
+              color: activeTab === "tcgplayer" ? "var(--dg-text)" : "var(--dg-muted)",
+              background: activeTab === "tcgplayer" ? "var(--dg-panel)" : "transparent"
+            }}
+          >
+            <TagIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> TCGPlayer Market
           </button>
         </div>
 
@@ -391,6 +426,62 @@ export default function MarketplacePriceDrawer({ isOpen, onClose, cardName = "",
               )}
             </div>
           )}
+
+          {/* TAB 3: TCGPLAYER */}
+          {activeTab === "tcgplayer" && !loading && tcgResult && (() => {
+            if (tcgResult.error) return <div style={errorBoxStyle}>{tcgResult.error}</div>;
+            const priced = tcgResult.rows.filter(r => r.price !== null);
+            const total = priced.reduce((sum, r) => sum + r.price * r.quantity, 0);
+            const unpriced = tcgResult.rows.length - priced.length;
+            const singleUrl = tcgResult.rows[0]?.url;
+            const checkoutUrl = isBatchMode || !singleUrl ? generateTcgPlayerMassEntryUrl(tcgResult.rows) : singleUrl;
+
+            return (
+              <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                <div style={manaPoolCardStyle}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--dg-line)", paddingBottom: "0.75rem" }}>
+                    <div>
+                      <div style={{ fontSize: "0.75rem", fontWeight: "700", color: "var(--dg-text)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                        {isBatchMode ? "TCGPlayer Market Total" : "TCGPlayer Market Price"}
+                      </div>
+                      <div style={{ fontSize: "1.75rem", fontWeight: "900", color: "var(--dg-text)", marginTop: "2px" }}>
+                        {priced.length > 0 ? `$${total.toFixed(2)}` : "No Price"} <span style={{ fontSize: "0.8rem", color: "var(--dg-muted)", fontWeight: "normal" }}>USD before shipping</span>
+                      </div>
+                    </div>
+                    {unpriced > 0 && <div style={packageBadgeStyle}>{unpriced} without a price</div>}
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", maxHeight: "40vh", overflowY: "auto" }}>
+                    {tcgResult.rows.map(row => (
+                      <div key={`${row.name}|${row.isFoil}`} style={{ display: "flex", justifyContent: "space-between", gap: "0.75rem", fontSize: "0.85rem" }}>
+                        <span style={{ color: "var(--dg-text)", minWidth: 0, overflowWrap: "anywhere" }}>
+                          {row.quantity > 1 ? `${row.quantity}x ` : ""}
+                          {row.url ? <a href={row.url} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>{row.name}</a> : row.name}
+                          {row.set && <span style={{ color: "var(--dg-muted)" }}> ({row.set.toUpperCase()}{row.finish && row.finish !== "nonfoil" ? `, ${row.finish}` : ""})</span>}
+                        </span>
+                        <strong style={{ color: row.price !== null ? "#8fd3a5" : "#f0968a", whiteSpace: "nowrap" }}>
+                          {row.price !== null ? `$${row.price.toFixed(2)}` : "No price"}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
+
+                  <a href={checkoutUrl} target="_blank" rel="noopener noreferrer" style={manaPoolCheckoutBtnStyle}>
+                    {isBatchMode ? "Add All to TCGPlayer Cart (Mass Entry)" : "View Listings on TCGPlayer"} <ArrowTopRightOnSquareIcon aria-hidden="true" style={{ width: "1.1em", height: "1.1em", verticalAlign: "-0.15em" }} />
+                  </a>
+                </div>
+
+                <div style={infoBannerStyle}>
+                  <p style={{ fontWeight: "700", color: "var(--dg-text)", margin: "0 0 0.25rem 0" }}><LightBulbIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> About TCGPlayer Prices:</p>
+                  <ul style={{ margin: 0, paddingLeft: "1.25rem", color: "var(--dg-muted)", fontSize: "0.8rem", lineHeight: "1.4" }}>
+                    <li>Shows the TCGPlayer market price of each card's cheapest printing, updated daily.</li>
+                    <li>Live listings can be lower or higher; shipping depends on the sellers you buy from.</li>
+                    <li>Mass Entry fills a TCGPlayer cart with every card so you can optimize there.</li>
+                  </ul>
+                </div>
+              </div>
+            );
+          })()}
 
         </div>
 
