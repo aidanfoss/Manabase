@@ -3,6 +3,7 @@ import express from "express";
 import { db } from "../db/connection.js";
 import { requireAuth } from "../middleware/auth.js";
 import { fetchBatchPricesFromScryfall } from "../services/scryfall.js";
+import { logTradeEvent } from "../services/tradeLog.js";
 
 const router = express.Router();
 
@@ -571,7 +572,7 @@ router.post("/propose", requireAuth, async (req, res) => {
     // Batch price check to Scryfall API for each card involved
     const pricedItems = await fetchBatchPricesFromScryfall(allRawItems);
 
-    await db.transaction(async (trx) => {
+    const newTradeId = await db.transaction(async (trx) => {
       const [tradeId] = await trx("trades").insert({
         sender_id: req.user.id,
         receiver_id: partnerId,
@@ -603,8 +604,10 @@ router.post("/propose", requireAuth, async (req, res) => {
           }
         }
       }
+      return tid;
     });
-    res.json({ success: true });
+    await logTradeEvent({ tradeId: newTradeId, actorId: me, action: "proposed" });
+    res.json({ success: true, trade_id: newTradeId });
   } catch (err) {
     console.error(" Failed to propose trade:", err);
     res.status(500).json({ error: "Failed to propose trade" });
@@ -628,11 +631,13 @@ router.post("/:id/action", requireAuth, async (req, res) => {
 
     if (action === "decline") {
       await db("trades").where({ id }).update({ status: "declined", updated_at: db.fn.now() });
+      await logTradeEvent({ tradeId: id, actorId: req.user.id, action: "declined" });
       return res.json({ success: true });
     }
 
     if (action === "accept") {
       await db("trades").where({ id }).update({ status: "accepted", updated_at: db.fn.now() });
+      await logTradeEvent({ tradeId: id, actorId: req.user.id, action: "accepted" });
       return res.json({ success: true });
     }
 
@@ -675,6 +680,7 @@ router.post("/:id/action", requireAuth, async (req, res) => {
           }
         }
       });
+      await logTradeEvent({ tradeId: id, actorId: req.user.id, action: "countered" });
       return res.json({ success: true });
     }
 
@@ -743,6 +749,7 @@ router.post("/:id/action", requireAuth, async (req, res) => {
         await trx("trades").where({ id }).update({ status: "completed", updated_at: trx.fn.now() });
       });
 
+      await logTradeEvent({ tradeId: id, actorId: req.user.id, action: "completed" });
       return res.json({ success: true, message: "Trade completed!" });
     }
 

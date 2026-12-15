@@ -19,7 +19,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import FriendsPage from "./pages/FriendsPage";
 import { ToastProvider } from "./context/ToastContext";
 import { ChatProvider, useChat } from "./context/ChatContext";
-import ChatDrawer from "./components/chat/ChatDrawer";
+import ChatDock from "./components/chat/ChatDock";
 import { api } from "./api/client";
 import "./styles/nav-auth.css";
 import "./styles/tabs.css";
@@ -174,7 +174,7 @@ function AppContent() {
         </Routes>
       </div>
 
-      <ChatDrawer />
+      <ChatDock />
       <CookieConsentBanner />
     </>
   );

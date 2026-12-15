@@ -50,7 +50,8 @@ router.get("/conversations", requireAuth, async (req, res) => {
       .orWhere(function () {
         this.where("recipient_id", me).whereIn("sender_id", friendIds);
       })
-      .orderBy("created_at", "desc");
+      .orderBy("created_at", "desc")
+      .orderBy("rowid", "desc"); // same-second messages keep insertion order
 
     // Group by friend ID
     const convMap = {};
@@ -79,6 +80,7 @@ router.get("/conversations", requireAuth, async (req, res) => {
           sender_id: m.sender_id,
           recipient_id: m.recipient_id,
           content: m.content,
+          message_type: m.message_type || "text",
           created_at: m.created_at,
           read_at: m.read_at,
         };
@@ -134,6 +136,7 @@ router.get("/:friendId", requireAuth, async (req, res) => {
           .orWhere({ sender_id: friendId, recipient_id: me });
       })
       .orderBy("created_at", "desc")
+      .orderBy("rowid", "desc") // same-second messages keep insertion order
       .limit(limit);
 
     if (before) {

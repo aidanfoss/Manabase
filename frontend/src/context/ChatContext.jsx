@@ -5,28 +5,61 @@ import { api } from "../api/client";
 
 const ChatContext = createContext(null);
 
+// Width of one docked chat window plus the gap between windows (keep in sync with chat-dock.css).
+const CHAT_WINDOW_SLOT = 352;
+// Room kept free on the right for the Messages button.
+const DOCK_RESERVED = 120;
+
+// How many chat windows fit side by side on this screen.
+export function getMaxOpenChats() {
+  if (typeof window === "undefined") return 3;
+  if (window.matchMedia?.("(max-width: 768px)").matches) return 1;
+  const fit = Math.floor((window.innerWidth - DOCK_RESERVED) / CHAT_WINDOW_SLOT);
+  return Math.max(1, Math.min(4, fit));
+}
+
+// Messages that should refresh trade or IOU views elsewhere in the app.
+function notifyTradeViews(msg) {
+  if (msg?.message_type === "iou") {
+    window.dispatchEvent(new Event("refreshAlerts"));
+    window.dispatchEvent(new Event("iousChanged"));
+  } else if (msg?.message_type === "trade_log") {
+    window.dispatchEvent(new Event("refreshAlerts"));
+    window.dispatchEvent(new Event("tradesChanged"));
+  }
+}
+
+const appendUnique = (messages, msg) => (messages.some((m) => m.id === msg.id) ? messages : [...messages, msg]);
+
 export function ChatProvider({ children }) {
   const { user, token } = useAuth();
   const [connected, setConnected] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState(new Set());
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
-
-  // Active Chat Drawer state
-  const [activeChatFriend, setActiveChatFriend] = useState(null);
-  const [activeMessages, setActiveMessages] = useState([]);
-  const [loadingMessages, setLoadingMessages] = useState(false);
-  const [isPartnerTyping, setIsPartnerTyping] = useState(false);
   const [conversations, setConversations] = useState([]);
+
+  // Open DM sessions, newest first: [{ friend, messages, loading, typing, minimized }]
+  const [openChats, setOpenChats] = useState([]);
+  // The conversation list opened from the Messages button
+  const [launcherOpen, setLauncherOpen] = useState(false);
 
   const wsRef = useRef(null);
   const reconnectTimeoutRef = useRef(null);
-  const typingTimeoutRef = useRef(null);
-  const activeChatFriendRef = useRef(activeChatFriend);
+  const typingTimeoutsRef = useRef(new Map());
+  const openChatsRef = useRef(openChats);
+  // The socket handler is created once per connection, so events go through this ref.
+  const handleWsEventRef = useRef(() => {});
 
   useEffect(() => {
-    activeChatFriendRef.current = activeChatFriend;
-  }, [activeChatFriend]);
+    openChatsRef.current = openChats;
+  }, [openChats]);
+
+  const findOpenChat = (friendId) => openChatsRef.current.find((c) => c.friend.id === friendId);
+
+  const updateChat = useCallback((friendId, update) => {
+    setOpenChats((prev) => prev.map((c) => (c.friend.id === friendId ? { ...c, ...update(c) } : c)));
+  }, []);
 
   // Refresh unread counts from API
   const refreshUnreadCounts = useCallback(async () => {
@@ -59,6 +92,21 @@ export function ChatProvider({ children }) {
     }
   }, [token]);
 
+  // Tell the server (and the sender) that we have read a friend's messages
+  const markRead = useCallback((friendId) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "mark_read", sender_id: friendId }));
+    } else {
+      api.markMessagesRead(friendId).catch(() => {});
+    }
+  }, []);
+
+  // Clear a conversation's unread badge locally and resync the total
+  const clearUnread = useCallback((friendId) => {
+    setConversations((prev) => prev.map((c) => (c.friend.id === friendId ? { ...c, unread_count: 0 } : c)));
+    refreshUnreadCounts();
+  }, [refreshUnreadCounts]);
+
   // WebSocket Connection Manager
   useEffect(() => {
     if (!token || !user) {
@@ -68,6 +116,8 @@ export function ChatProvider({ children }) {
       }
       setConnected(false);
       setOnlineUsers(new Set());
+      setOpenChats([]);
+      setLauncherOpen(false);
       return;
     }
 
@@ -98,7 +148,7 @@ export function ChatProvider({ children }) {
         ws.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data);
-            handleWsEvent(data);
+            handleWsEventRef.current(data);
           } catch (err) {
             console.error("Failed to parse WS message:", err);
           }
@@ -139,18 +189,20 @@ export function ChatProvider({ children }) {
 
   // Show a message the current user sent, unless the WebSocket already delivered it
   const addSentMessage = useCallback((msg) => {
-    if (msg && activeChatFriendRef.current?.id === msg.recipient_id) {
-      setActiveMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+    if (msg && findOpenChat(msg.recipient_id)) {
+      updateChat(msg.recipient_id, (c) => ({ messages: appendUnique(c.messages, msg) }));
     }
     refreshConversations();
-  }, [refreshConversations]);
+  }, [refreshConversations, updateChat]);
 
   // Replace a message whose contents changed (e.g. an IOU was confirmed)
   const applyMessageUpdate = useCallback((msg) => {
-    setActiveMessages((prev) =>
-      prev.some((m) => m.id === msg.id)
-        ? prev.map((m) => (m.id === msg.id ? { ...m, metadata: msg.metadata } : m))
-        : prev
+    setOpenChats((prev) =>
+      prev.map((c) =>
+        c.messages.some((m) => m.id === msg.id)
+          ? { ...c, messages: c.messages.map((m) => (m.id === msg.id ? { ...m, metadata: msg.metadata } : m)) }
+          : c
+      )
     );
   }, []);
 
@@ -161,59 +213,42 @@ export function ChatProvider({ children }) {
     switch (data.type) {
       case "new_message": {
         const msg = data.message;
-        const currentFriend = activeChatFriendRef.current;
+        const partnerId = msg.sender_id;
+        const chat = findOpenChat(partnerId);
+        const isVisible = !!chat && !chat.minimized;
 
-        if (currentFriend && msg.sender_id === currentFriend.id) {
-          // Message belongs to currently open conversation
-          setActiveMessages((prev) => {
-            if (prev.some((m) => m.id === msg.id)) return prev;
-            return [...prev, msg];
-          });
-
-          // Mark as read immediately
-          if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-            wsRef.current.send(JSON.stringify({ type: "mark_read", sender_id: msg.sender_id }));
-          } else {
-            api.markMessagesRead(msg.sender_id).catch(() => {});
-          }
+        if (chat) {
+          updateChat(partnerId, (c) => ({ messages: appendUnique(c.messages, msg), typing: false }));
+        }
+        if (isVisible) {
+          markRead(partnerId);
         } else {
-          // Increment unread count
           setUnreadMessagesCount((prev) => prev + 1);
         }
 
-        if (msg.message_type === "iou") {
-          window.dispatchEvent(new Event("refreshAlerts"));
-          window.dispatchEvent(new Event("iousChanged"));
-        }
+        notifyTradeViews(msg);
 
         // Update conversations
         setConversations((prev) => {
-          const partnerId = msg.sender_id;
           const existing = prev.find((c) => c.friend.id === partnerId);
-          if (existing) {
-            return prev.map((c) => {
-              if (c.friend.id === partnerId) {
-                return {
-                  ...c,
-                  last_message: msg,
-                  unread_count: currentFriend?.id === partnerId ? c.unread_count : c.unread_count + 1,
-                };
-              }
-              return c;
-            }).sort((a, b) => new Date(b.last_message?.created_at || 0) - new Date(a.last_message?.created_at || 0));
-          } else {
+          if (!existing) {
             refreshConversations();
             return prev;
           }
+          return prev
+            .map((c) =>
+              c.friend.id === partnerId
+                ? { ...c, last_message: msg, unread_count: isVisible ? 0 : c.unread_count + 1 }
+                : c
+            )
+            .sort((a, b) => new Date(b.last_message?.created_at || 0) - new Date(a.last_message?.created_at || 0));
         });
         break;
       }
 
       case "message_sent": {
         addSentMessage(data.message);
-        if (data.message.message_type === "iou") {
-          window.dispatchEvent(new Event("iousChanged"));
-        }
+        notifyTradeViews(data.message);
         break;
       }
 
@@ -225,25 +260,27 @@ export function ChatProvider({ children }) {
       }
 
       case "messages_read": {
-        const currentFriend = activeChatFriendRef.current;
-        if (currentFriend && data.read_by === currentFriend.id) {
-          setActiveMessages((prev) =>
-            prev.map((m) => (!m.read_at ? { ...m, read_at: new Date().toISOString() } : m))
-          );
+        if (findOpenChat(data.read_by)) {
+          const now = new Date().toISOString();
+          updateChat(data.read_by, (c) => ({
+            messages: c.messages.map((m) => (m.recipient_id === data.read_by && !m.read_at ? { ...m, read_at: now } : m)),
+          }));
         }
         break;
       }
 
       case "user_typing": {
-        const currentFriend = activeChatFriendRef.current;
-        if (currentFriend && data.sender_id === currentFriend.id) {
-          setIsPartnerTyping(!!data.is_typing);
-          if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-          if (data.is_typing) {
-            typingTimeoutRef.current = setTimeout(() => {
-              setIsPartnerTyping(false);
-            }, 4000);
-          }
+        const senderId = data.sender_id;
+        if (!findOpenChat(senderId)) break;
+        updateChat(senderId, () => ({ typing: !!data.is_typing }));
+
+        const timers = typingTimeoutsRef.current;
+        if (timers.has(senderId)) clearTimeout(timers.get(senderId));
+        if (data.is_typing) {
+          timers.set(senderId, setTimeout(() => {
+            timers.delete(senderId);
+            updateChat(senderId, () => ({ typing: false }));
+          }, 4000));
         }
         break;
       }
@@ -274,36 +311,75 @@ export function ChatProvider({ children }) {
       default:
         break;
     }
-  }, [refreshConversations, addSentMessage, applyMessageUpdate]);
+  }, [refreshConversations, addSentMessage, applyMessageUpdate, markRead, updateChat]);
 
-  // Open Chat with a specific friend
-  const openChatWithFriend = useCallback(async (friend) => {
-    setActiveChatFriend(friend);
-    setLoadingMessages(true);
-    setIsPartnerTyping(false);
+  useEffect(() => {
+    handleWsEventRef.current = handleWsEvent;
+  }, [handleWsEvent]);
 
+  const loadMessages = useCallback(async (friend) => {
     try {
       const res = await api.getMessages(friend.id);
-      setActiveMessages(res?.messages || []);
-
-      // Decrement unread count by whatever this conversation had
-      setConversations((prev) =>
-        prev.map((c) => (c.friend.id === friend.id ? { ...c, unread_count: 0 } : c))
-      );
-      refreshUnreadCounts();
+      // Keep anything that arrived over the socket while history was loading.
+      updateChat(friend.id, (c) => {
+        const history = res?.messages || [];
+        const ids = new Set(history.map((m) => m.id));
+        return { messages: [...history, ...c.messages.filter((m) => !ids.has(m.id))], loading: false };
+      });
+      clearUnread(friend.id);
     } catch (err) {
       console.error("Failed to load chat messages:", err);
-    } finally {
-      setLoadingMessages(false);
+      updateChat(friend.id, () => ({ loading: false }));
     }
-  }, [refreshUnreadCounts]);
+  }, [updateChat, clearUnread]);
 
-  // Close chat drawer
-  const closeChat = useCallback(() => {
-    setActiveChatFriend(null);
-    setActiveMessages([]);
-    setIsPartnerTyping(false);
+  // Open (or bring forward) a chat window with a friend. Several can be open at once.
+  const openChatWithFriend = useCallback((friend) => {
+    if (!friend?.id) return;
+    setLauncherOpen(false);
+
+    const existing = findOpenChat(friend.id);
+    if (existing) {
+      setOpenChats((prev) => [
+        { ...existing, friend: { ...existing.friend, ...friend }, minimized: false },
+        ...prev.filter((c) => c.friend.id !== friend.id),
+      ]);
+      if (existing.minimized) {
+        markRead(friend.id);
+        clearUnread(friend.id);
+      }
+      return;
+    }
+
+    // Newest first; drop the oldest windows that no longer fit on screen.
+    setOpenChats((prev) =>
+      [{ friend, messages: [], loading: true, typing: false, minimized: false }, ...prev].slice(0, getMaxOpenChats())
+    );
+    loadMessages(friend);
+  }, [loadMessages, markRead, clearUnread]);
+
+  // Close one chat window
+  const closeChat = useCallback((friendId) => {
+    setOpenChats((prev) => prev.filter((c) => c.friend.id !== friendId));
   }, []);
+
+  // Collapse a chat window to its header, or expand it again
+  const toggleMinimizeChat = useCallback((friendId) => {
+    const chat = findOpenChat(friendId);
+    if (!chat) return;
+    if (chat.minimized) {
+      markRead(friendId);
+      clearUnread(friendId);
+    }
+    updateChat(friendId, (c) => ({ minimized: !c.minimized }));
+  }, [markRead, clearUnread, updateChat]);
+
+  const toggleLauncher = useCallback(() => {
+    setLauncherOpen((open) => {
+      if (!open) refreshConversations();
+      return !open;
+    });
+  }, [refreshConversations]);
 
   // Send message
   const sendMessage = useCallback(async (recipientId, content) => {
@@ -347,12 +423,13 @@ export function ChatProvider({ children }) {
         refreshUnreadCounts,
         conversations,
         refreshConversations,
-        activeChatFriend,
-        activeMessages,
-        loadingMessages,
-        isPartnerTyping,
+        openChats,
+        launcherOpen,
+        setLauncherOpen,
+        toggleLauncher,
         openChatWithFriend,
         closeChat,
+        toggleMinimizeChat,
         sendMessage,
         sendTyping,
         addSentMessage,
