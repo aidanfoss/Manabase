@@ -198,6 +198,9 @@
 }
 
 .qty-picker-compact button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   color: var(--dg-muted);
   border: none;
@@ -213,6 +216,17 @@
   color: #ffffff;
 }
 
+.qty-picker-compact button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qty-picker-compact button:focus-visible {
+  outline: 2px solid var(--dg-gold);
+  outline-offset: -2px;
+}
+
+.qty-picker-compact output,
 .qty-picker-compact span {
   font-weight: 700;
   padding: 0 0.5rem;

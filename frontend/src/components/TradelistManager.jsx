@@ -1,6 +1,6 @@
 // src/components/TradelistManager.jsx
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { MagnifyingGlassIcon, XMarkIcon, HandRaisedIcon, BoltIcon, PrinterIcon, ArrowUpTrayIcon, InboxIcon, PencilIcon, BriefcaseIcon, StarIcon, GiftIcon, RocketLaunchIcon, CheckCircleIcon, NoSymbolIcon, ChartBarIcon, UserIcon, ChevronDownIcon, TagIcon, Cog6ToothIcon, ClockIcon, ChatBubbleLeftRightIcon, RectangleStackIcon, ArrowLeftIcon, ArrowsRightLeftIcon, ChevronUpIcon, ExclamationTriangleIcon } from "@heroicons/react/24/solid";
+import { MagnifyingGlassIcon, XMarkIcon, HandRaisedIcon, BoltIcon, PrinterIcon, ArrowUpTrayIcon, InboxIcon, PencilIcon, BriefcaseIcon, StarIcon, GiftIcon, RocketLaunchIcon, CheckCircleIcon, NoSymbolIcon, ChartBarIcon, UserIcon, ChevronDownIcon, TagIcon, Cog6ToothIcon, ClockIcon, ChatBubbleLeftRightIcon, RectangleStackIcon, ArrowLeftIcon, ArrowsRightLeftIcon, ChevronUpIcon, ExclamationTriangleIcon, MinusIcon, PlusIcon } from "@heroicons/react/24/solid";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useChat } from "../context/ChatContext";
 import { useToast } from "../context/ToastContext";
@@ -1036,16 +1036,31 @@ export default function TradelistManager() {
                         return (
                           <tr key={card.id}>
                             <td className="col-qty">
-                              <div className="qty-picker-compact">
-                                <button onClick={() => updateWishlistCardDetails(card, { quantity: Math.max(1, card.quantity - 1) })}>-</button>
-                                <span>{card.quantity}</span>
-                                <button onClick={() => updateWishlistCardDetails(card, { quantity: card.quantity + 1 })}>+</button>
+                              <div className="qty-picker-compact" role="group" aria-label={`Copies of ${card.card_name}`}>
+                                <button
+                                  type="button"
+                                  aria-label={card.quantity <= 1 ? `Remove ${card.card_name} from wishlist` : `Remove a copy of ${card.card_name}`}
+                                  onClick={() => updateWishlistCardDetails(card, { quantity: card.quantity - 1 })}
+                                >
+                                  <MinusIcon aria-hidden="true" />
+                                </button>
+                                <output>{card.quantity}</output>
+                                <button
+                                  type="button"
+                                  aria-label={`Add a copy of ${card.card_name}`}
+                                  onClick={() => updateWishlistCardDetails(card, { quantity: card.quantity + 1 })}
+                                >
+                                  <PlusIcon aria-hidden="true" />
+                                </button>
                               </div>
                             </td>
                             <td className="col-name font-bold">
                               <div
                                 className="proxy-card-cell"
+                                role="button"
+                                tabIndex={0}
                                 onClick={() => setInspectedCard(card)}
+                                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setInspectedCard(card); } }}
                                 style={{ cursor: "pointer" }}
                                 title="Click to inspect card in sidebar"
                               >
@@ -1214,16 +1229,31 @@ export default function TradelistManager() {
                     return (
                       <tr key={card.id}>
                         <td className="col-qty">
-                          <div className="qty-picker-compact">
-                            <button onClick={() => updateCardDetails(card, { quantity: Math.max(1, card.quantity - 1) })}>-</button>
-                            <span>{card.quantity}</span>
-                            <button onClick={() => updateCardDetails(card, { quantity: card.quantity + 1 })}>+</button>
+                          <div className="qty-picker-compact" role="group" aria-label={`Copies of ${card.card_name}`}>
+                            <button
+                              type="button"
+                              aria-label={card.quantity <= 1 ? `Remove ${card.card_name} from tradelist` : `Remove a copy of ${card.card_name}`}
+                              onClick={() => updateCardDetails(card, { quantity: card.quantity - 1 })}
+                            >
+                              <MinusIcon aria-hidden="true" />
+                            </button>
+                            <output>{card.quantity}</output>
+                            <button
+                              type="button"
+                              aria-label={`Add a copy of ${card.card_name}`}
+                              onClick={() => updateCardDetails(card, { quantity: card.quantity + 1 })}
+                            >
+                              <PlusIcon aria-hidden="true" />
+                            </button>
                           </div>
                         </td>
                         <td className="col-name font-bold">
                           <div
                             className="proxy-card-cell"
+                            role="button"
+                            tabIndex={0}
                             onClick={() => setInspectedCard(card)}
+                            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setInspectedCard(card); } }}
                             style={{ cursor: "pointer" }}
                             title="Click to inspect card in sidebar"
                           >
