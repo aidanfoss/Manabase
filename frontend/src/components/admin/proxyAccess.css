@@ -1,0 +1,53 @@
+.proxy-access { min-width: 0; padding: 1.5rem; border: 1px solid var(--dg-line); border-radius: 12px; background: var(--dg-panel); color: var(--dg-text); }
+.proxy-access h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 0.75rem; font-size: 1.55rem; }
+.proxy-access h2 svg { width: 1em; height: 1em; }
+.proxy-access p { max-width: 70ch; margin: 0 0 1rem; color: #d6cbd2; }
+.proxy-access input {
+  width: 100%;
+  max-width: 360px;
+  min-height: 44px;
+  margin-bottom: 1rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--dg-line);
+  border-radius: 6px;
+  background: var(--dg-field);
+  color: var(--dg-text);
+  font: inherit;
+}
+.proxy-access input::placeholder { color: var(--dg-muted); opacity: 1; }
+.proxy-access-scroll { position: relative; max-height: 420px; margin-bottom: 1rem; overflow: auto; }
+.proxy-access table { width: 100%; border-collapse: collapse; text-align: left; }
+.proxy-access th { padding: 0.6rem 1rem 0.6rem 0; color: var(--dg-muted); font-size: 0.85rem; }
+.proxy-access td { padding: 0.6rem 1rem 0.6rem 0; border-top: 1px solid var(--dg-line); }
+.proxy-access th:last-child, .proxy-access td:last-child { padding-right: 0; text-align: right; }
+.proxy-access td small { display: block; color: var(--dg-muted); font-size: 0.8rem; }
+.proxy-access td.allowed { color: #93d3a6; }
+.proxy-access td.forced { color: var(--dg-gold); font-weight: 600; }
+.proxy-access button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--dg-line);
+  border-radius: 6px;
+  background: var(--dg-panel-raised);
+  color: var(--dg-text);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.proxy-access button:hover:not(:disabled) { background: #4a3242; }
+.proxy-access button:disabled { opacity: 0.55; cursor: not-allowed; }
+.proxy-access :focus-visible { outline: 3px solid #f0a078; outline-offset: 2px; }
+.proxy-access-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Stack each row on phones so the button is never scrolled out of view. */
+@media (max-width: 600px) {
+  .proxy-access input { max-width: none; }
+  .proxy-access thead { display: none; }
+  .proxy-access tr { display: block; padding: 0.75rem 0; border-top: 1px solid var(--dg-line); }
+  .proxy-access td, .proxy-access td:last-child { display: block; padding: 0.2rem 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  .proxy-access td:nth-child(1)::before { content: "Proxy list of "; color: var(--dg-muted); }
+  .proxy-access td:nth-child(2)::before { content: "Seen by "; color: var(--dg-muted); }
+  .proxy-access td:last-child { padding-top: 0.5rem; }
+  .proxy-access button { width: 100%; }
+}

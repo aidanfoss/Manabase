@@ -328,8 +328,8 @@ export default function FriendsPage() {
                         </div>
                         <div>
                           <span><PrinterIcon aria-hidden="true" /> Proxy orders</span>
-                          <strong className={f.allow_proxy_orders ? "on" : ""}>
-                            {f.allow_proxy_orders ? "Allowed by you" : "Not allowed"}
+                          <strong className={f.proxy_orders_forced || f.allow_proxy_orders ? "on" : ""}>
+                            {f.proxy_orders_forced ? "Turned on by an admin" : f.allow_proxy_orders ? "Allowed by you" : "Not allowed"}
                           </strong>
                         </div>
                       </div>

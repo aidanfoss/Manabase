@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { Navigate } from "react-router-dom";
+import ProxyAccessPanel from "../components/admin/ProxyAccessPanel";
 import {
   ChartBarIcon,
   UsersIcon,
@@ -15,7 +16,7 @@ import {
 } from "@heroicons/react/24/solid";
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const [stats, setStats] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -101,6 +102,9 @@ export default function AdminDashboard() {
 
   const isAdmin = user && (user.email === "quantumaidan@gmail.com" || user.email === "dev@manabase.com");
 
+  // A saved login is still being checked, so it is too early to send anyone away.
+  if (token && !user) return null;
+
   if (!user || !isAdmin) {
     return <Navigate to="/" replace />;
   }
@@ -138,6 +142,8 @@ export default function AdminDashboard() {
               <StatCard title="Decks Synced" value={stats?.metrics?.totalDecksSynced} />
               <StatCard title="Cards Tracked" value={stats?.metrics?.totalCardsTracked} />
             </div>
+
+            <ProxyAccessPanel />
 
             {/* Prune Candidates Callout Section */}
             <div style={{

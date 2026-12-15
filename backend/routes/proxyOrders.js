@@ -2,6 +2,7 @@
 import express from "express";
 import { db } from "../db/connection.js";
 import { requireAuth } from "../middleware/auth.js";
+import { sharesProxies } from "../utils/proxyAccess.js";
 import { recordFeatureUsage } from "../services/analyticsService.js";
 
 const router = express.Router();
@@ -21,12 +22,12 @@ router.get("/friends-queue", requireAuth, async (req, res) => {
       blockedIds.add(r.user_id === me ? r.blocked_id : r.user_id);
     });
 
-    // Friends who granted allow_proxy_orders = true to me
+    // Friends who share their proxy list with me
     // friends table: user_id is the granter (friend), friend_id is the grantee (me)
     const allowedFriends = await db("friends as f")
       .join("users as u", "f.user_id", "u.id")
       .where("f.friend_id", me)
-      .where("f.allow_proxy_orders", true)
+      .where(sharesProxies("f"))
       .select("u.id", "u.username", "u.avatar_url");
 
     const validFriends = allowedFriends.filter(f => !blockedIds.has(f.id));
@@ -89,11 +90,10 @@ router.post("/confirm", requireAuth, async (req, res) => {
       // Validate that any card for another user is authorized
       const otherUserIds = [...new Set(clientCards.map(c => c.user_id).filter(id => id && id !== me))];
       if (otherUserIds.length > 0) {
-        // Verify allow_proxy_orders = true
         const authorizations = await db("friends")
           .whereIn("user_id", otherUserIds)
           .where("friend_id", me)
-          .where("allow_proxy_orders", true);
+          .where(sharesProxies());
         const authorizedSet = new Set(authorizations.map(a => a.user_id));
 
         const unauthorized = otherUserIds.filter(id => !authorizedSet.has(id));
@@ -107,7 +107,7 @@ router.post("/confirm", requireAuth, async (req, res) => {
       if (include_friends) {
         const allowedFriends = await db("friends as f")
           .where("f.friend_id", me)
-          .where("f.allow_proxy_orders", true)
+          .where(sharesProxies("f"))
           .select("f.user_id");
         allowedUserIds = [me, ...allowedFriends.map(f => f.user_id)];
       }

@@ -87,8 +87,8 @@ function TradeRow({ card, source, sourcesFailed, ...props }) {
           <div className="dg-stepper" role="group" aria-label={`Copies of ${name}`}>
             <button
               type="button"
-              aria-label={`Want one fewer ${name}`}
-              disabled={card.quantity <= 1}
+              aria-label={card.quantity <= 1 ? `Remove ${name} from tradelist` : `Want one fewer ${name}`}
+              // Taking off the last copy removes the card: the list route deletes it at 0.
               onClick={() => props.updateCardDetails(card, { quantity: card.quantity - 1 })}
             >
               <MinusIcon aria-hidden="true" />

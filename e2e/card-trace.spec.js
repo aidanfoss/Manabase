@@ -52,6 +52,10 @@ test.describe('Card trace', () => {
 
     await liliana.getByRole('button', { name: `Want one more ${CARD}` }).click();
     await expect.poll(() => posts).toEqual([expect.objectContaining({ card_name: CARD, list_kind: 'tradelist', quantity: 2 })]);
+
+    // The minus button can take off the last copy, which removes the card.
+    await liliana.getByRole('button', { name: `Remove ${CARD} from tradelist` }).click();
+    await expect.poll(() => posts.at(-1)).toEqual(expect.objectContaining({ card_name: CARD, list_kind: 'tradelist', quantity: 0 }));
   });
 
   test('proxy list names the decks and the copies added by hand', async ({ page }) => {

@@ -221,6 +221,9 @@ export const api = {
   // === Friends & Social ===
   // ---------------------------------------
   getFriends: () => api.json("/friends"),
+  getProxyAccess: (search = "") => api.json(`/admin/proxy-access?q=${encodeURIComponent(search)}`),
+  setProxyAccess: (ownerId, viewerId, forced) =>
+    api.json("/admin/proxy-access", { method: "PUT", body: JSON.stringify({ owner_id: ownerId, viewer_id: viewerId, forced }) }),
   getFriendRequests: () => api.json("/friends/requests"),
   sendFriendRequest: (target) => api.post("/friends/request", { target }),
   acceptFriendRequest: (requestId) => api.post(`/friends/requests/${requestId}/accept`, {}),

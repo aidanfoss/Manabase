@@ -593,8 +593,13 @@ export async function initDB() {
       t.uuid("friend_id").notNullable().references("id").inTable("users").onDelete("CASCADE");
       t.boolean("allow_trading").defaultTo(true);
       t.boolean("allow_proxy_orders").defaultTo(false);
+      t.boolean("proxy_orders_forced").notNullable().defaultTo(false); // set by an admin, wins over allow_proxy_orders
       t.timestamps(true, true);
       t.unique(["user_id", "friend_id"]);
+    });
+  } else if (!(await db.schema.hasColumn("friends", "proxy_orders_forced"))) {
+    await db.schema.alterTable("friends", (t) => {
+      t.boolean("proxy_orders_forced").notNullable().defaultTo(false);
     });
   }
 

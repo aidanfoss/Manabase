@@ -703,7 +703,7 @@
 
 .column-chip {
   font-size: 0.75rem;
-  font-family: 'Fira Code', ui-monospace, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
   background: var(--dg-panel);
   border: 1px solid var(--dg-line);
   color: var(--dg-text);
@@ -856,7 +856,7 @@
   border-radius: 10px;
   padding: 0.85rem;
   color: var(--dg-text);
-  font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, Consolas, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
   font-size: 0.82rem;
   line-height: 1.5;
   resize: vertical;

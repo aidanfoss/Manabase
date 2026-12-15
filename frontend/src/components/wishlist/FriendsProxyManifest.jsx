@@ -167,7 +167,7 @@ export default function FriendsProxyManifest({ onOrderConfirmed }) {
             Friends Proxy Manifest
           </h2>
           <p style={{ margin: 0, color: "var(--dg-muted)", fontSize: "0.9rem", maxWidth: "700px" }}>
-            This manifest combines your proxy wishlist with cards from friends who have explicitly granted you permission to order proxies for them. Friends configure this permission in their <strong>Friends Settings</strong>.
+            This manifest combines your proxy wishlist with cards from friends whose proxy lists are shared with you. Friends control this in their <strong>Friends Settings</strong>, and an admin can turn it on for them.
           </p>
         </div>
 
