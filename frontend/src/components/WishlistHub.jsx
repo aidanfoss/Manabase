@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 import FriendsProxyManifest from "./wishlist/FriendsProxyManifest";
 import ListManager from "./wishlist/ListManager";
 import OrderHistory from "./wishlist/OrderHistory";
@@ -56,10 +57,45 @@ import { useCardOrigins } from "../hooks/useCardOrigins";
 import "../styles/wishlist.css";
 import "../styles/doppelgang.css";
 
+// The card lists this page edits, keyed by the list_kind the /api/lists routes take.
+const LIST_LABELS = {
+  proxy_wishlist: "Required Proxies",
+  optional_proxies: "Optional Proxies",
+  tradelist: "Tradelist",
+};
+const LIST_PARAMS = [...Object.keys(LIST_LABELS), "proxy_arts"];
+const listKindOf = (card) => (card.list_type === "wishlist" ? "proxy_wishlist" : card.list_type);
+
+const HERO = {
+  tradelist: {
+    title: "What do you need for real?",
+    text: "Each row is a card you want a real copy of. See who in your playgroup has one, then trade for it.",
+  },
+  default: {
+    title: "What are you copying?",
+    text: "Each row starts with the real card. Add as many proxies of it as your decks need.",
+  },
+};
+
 export default function WishlistHub() {
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState("lists"); // "lists", "nexus", "trades"
-  const [selectedList, setSelectedList] = useState("proxy_wishlist");
+  const [selectedList, setSelectedList] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get("list");
+    return LIST_PARAMS.includes(requested) ? requested : "proxy_wishlist";
+  });
+  // The card list that adds, imports and clears go to (Art Selections has none)
+  const selectedKind = LIST_LABELS[selectedList] ? selectedList : "proxy_wishlist";
+
+  // Follow ?list= links, including ones clicked while this page is already open
+  const location = useLocation();
+  useEffect(() => {
+    const requested = new URLSearchParams(location.search).get("list");
+    if (LIST_PARAMS.includes(requested)) {
+      setSelectedList(requested);
+      setActiveTab("lists");
+    }
+  }, [location.search]);
   const [showMarketplaceDrawer, setShowMarketplaceDrawer] = useState(false);
   const [drawerCardName, setDrawerCardName] = useState("");
   const [drawerCardList, setDrawerCardList] = useState([]);
@@ -78,7 +114,9 @@ export default function WishlistHub() {
   const [counterOffer, setCounterOffer] = useState([]);
   const [counterDemand, setCounterDemand] = useState([]);
   // Lists data states
-  const { wishlist, setWishlist, optionalProxies, setOptionalProxies, loading, setLoading } = useWishlist();
+  const { wishlist, setWishlist, optionalProxies, setOptionalProxies, tradelist, setTradelist, loading, setLoading } = useWishlist();
+  const listCards = { proxy_wishlist: wishlist, optional_proxies: optionalProxies, tradelist };
+  const selectedCards = listCards[selectedKind];
 
   // Bulk import states
   const [showImportModal, setShowImportModal] = useState(false);
@@ -276,7 +314,7 @@ export default function WishlistHub() {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ cards: chunk, list_kind: selectedList === "optional_proxies" ? "optional_proxies" : "proxy_wishlist" }),
+          body: JSON.stringify({ cards: chunk, list_kind: selectedKind }),
         });
 
         if (res.ok) {
@@ -296,7 +334,7 @@ export default function WishlistHub() {
       fetchPrintsBatch(uniqueNames);
       window.dispatchEvent(new Event("refreshAlerts"));
 
-      alert(` Successfully imported ${totalAdded} total cards into your ${selectedList === "optional_proxies" ? "Optional Proxies" : "Proxy Wishlist"}!`);
+      alert(` Successfully imported ${totalAdded} total cards into your ${LIST_LABELS[selectedKind]}!`);
     } catch (err) {
       console.error("Failed importing cards into list:", err);
       alert("An error occurred during import. Please try again.");
@@ -450,16 +488,24 @@ export default function WishlistHub() {
         setOptionalProxies(newOptionalProxies);
       }
 
+      // Fetch Tradelist (real copies wanted)
+      let newTradelist = [];
+      const resTrade = await fetch("/api/lists/tradelist", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (resTrade.ok) {
+        newTradelist = await resTrade.json() || [];
+        setTradelist(newTradelist);
+      }
+
       loadProxySources();
 
-      const uniqueNames = [...new Set([
-        ...newWishlist.map(c => c.card_name),
-        ...newOptionalProxies.map(c => c.card_name)
-      ])];
+      const allCards = [...newWishlist, ...newOptionalProxies, ...newTradelist];
+      const uniqueNames = [...new Set(allCards.map(c => c.card_name))];
 
       if (uniqueNames.length > 0) {
-        fetchPrintsBatch(uniqueNames, [...newWishlist, ...newOptionalProxies]);
-        fetchRetailPrices([...newWishlist, ...newOptionalProxies]);
+        fetchPrintsBatch(uniqueNames, allCards);
+        fetchRetailPrices(allCards);
       }
 
     } catch (e) {
@@ -597,7 +643,7 @@ export default function WishlistHub() {
 
       const payload = {
         card_name: card.name,
-        list_kind: selectedList === "optional_proxies" ? "optional_proxies" : "proxy_wishlist",
+        list_kind: selectedKind,
         quantity: 1,
         set_code: (card.set || "").toUpperCase(),
         collector_number: card.collector_number || "",
@@ -630,7 +676,7 @@ export default function WishlistHub() {
       const token = localStorage.getItem("token");
       if (!token) return;
 
-      if (targetListKind && targetListKind !== card.list_type && targetListKind !== (card.list_type === "wishlist" ? "proxy_wishlist" : "")) {
+      if (targetListKind && targetListKind !== listKindOf(card)) {
         // We are moving the card to a different list. Delete old card first to avoid duplicates.
         await fetch(`/api/lists/${card.id}`, {
           method: "DELETE",
@@ -640,7 +686,7 @@ export default function WishlistHub() {
 
       const payload = {
         card_name: card.card_name,
-        list_kind: targetListKind || (card.list_type === "optional_proxies" ? "optional_proxies" : "proxy_wishlist"),
+        list_kind: targetListKind || listKindOf(card),
         quantity: updates.quantity !== undefined ? updates.quantity : card.quantity,
         set_code: updates.set_code !== undefined ? updates.set_code : card.set_code,
         collector_number: updates.collector_number !== undefined ? updates.collector_number : card.collector_number,
@@ -862,14 +908,15 @@ export default function WishlistHub() {
   };
 
   const handleClearAll = async () => {
-    if (wishlist.length === 0) return;
-    if (!window.confirm("Are you sure you want to clear all cards from your Proxy Wishlist? This action cannot be undone.")) return;
+    const listName = LIST_LABELS[selectedKind];
+    if (selectedCards.length === 0) return;
+    if (!window.confirm(`Are you sure you want to clear all cards from your ${listName}? This action cannot be undone.`)) return;
 
     const token = localStorage.getItem("token");
     if (!token) return;
 
     try {
-      const ids = wishlist.map((c) => c.id);
+      const ids = selectedCards.map((c) => c.id);
       const res = await fetch("/api/lists/bulk-delete", {
         method: "POST",
         headers: {
@@ -880,7 +927,7 @@ export default function WishlistHub() {
       });
 
       if (res.ok) {
-        showToast("Successfully cleared all cards from your Proxy Wishlist!", "success");
+        showToast(`Successfully cleared all cards from your ${listName}!`, "success");
         await loadLists();
       } else {
         alert("Failed to clear wishlist. Please try again.");
@@ -1300,7 +1347,7 @@ export default function WishlistHub() {
   };
 
   const handleCopyMoxfield = () => {
-    const currentList = wishlist;
+    const currentList = selectedCards;
     if (currentList.length === 0) return;
 
     const listText = currentList.map(c => `${c.quantity} ${c.card_name}`).join("\n");
@@ -1345,8 +1392,8 @@ export default function WishlistHub() {
     <>
     <header className="dg proxy-hero">
       <div className="proxy-hero-inner">
-        <h1>What are you copying?</h1>
-        <p>Each row starts with the real card. Add as many proxies of it as your decks need.</p>
+        <h1>{(HERO[selectedList] || HERO.default).title}</h1>
+        <p>{(HERO[selectedList] || HERO.default).text}</p>
       </div>
     </header>
     <div className="wishlist-page-container">
@@ -1391,6 +1438,7 @@ export default function WishlistHub() {
           setSelectedList={setSelectedList}
           wishlist={wishlist}
           optionalProxies={optionalProxies}
+          tradelist={tradelist}
           userProxyArts={userProxyArts}
           missingArtsCount={missingArtsCount}
           fetchProxyArts={fetchProxyArts}
@@ -1461,7 +1509,7 @@ export default function WishlistHub() {
           <div className="modal-container bulk-import-modal" role="dialog" aria-modal="true" aria-label="Bulk import" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div className="modal-header-title">
-                <h2><InboxIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Bulk Import to Proxy Wishlist</h2>
+                <h2><InboxIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Bulk Import to {LIST_LABELS[selectedKind]}</h2>
                 <p>Paste decklists or drop CSV/text files (Moxfield, ManaBox, Scryfall CSV, Archidekt, etc.)</p>
               </div>
               <button type="button" className="modal-close-btn" aria-label="Close" onClick={() => !importing && setShowImportModal(false)}><XMarkIcon aria-hidden="true" /></button>
@@ -1913,6 +1961,17 @@ export default function WishlistHub() {
                         >
                           <ArrowsRightLeftIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Move to {modalCard.list_type === "wishlist" ? "Optional" : "Required"}
                         </button>
+                        {modalCard.list_type !== "tradelist" && (
+                          <button
+                            className="btn-secondary"
+                            title="Move to your Tradelist to find a real copy"
+                            onClick={() => {
+                              updateCardDetails(modalCard, {}, "tradelist").then(() => setModalCard(null));
+                            }}
+                          >
+                            <HandRaisedIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Need a real one
+                          </button>
+                        )}
                         <button
                           className="btn-secondary"
                           style={{ background: "transparent", borderColor: "#f0968a", color: "#f0968a", marginLeft: "auto" }}

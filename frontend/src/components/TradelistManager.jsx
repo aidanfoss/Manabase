@@ -1,13 +1,11 @@
 // src/components/TradelistManager.jsx
-import React, { useState, useEffect, useMemo, useRef } from "react";
-import { MagnifyingGlassIcon, XMarkIcon, HandRaisedIcon, BoltIcon, PrinterIcon, ArrowUpTrayIcon, InboxIcon, PencilIcon, BriefcaseIcon, StarIcon, GiftIcon, RocketLaunchIcon, CheckCircleIcon, NoSymbolIcon, ChartBarIcon, UserIcon, ChevronDownIcon, TagIcon, Cog6ToothIcon, ClockIcon, ChatBubbleLeftRightIcon, RectangleStackIcon, ArrowLeftIcon, ArrowsRightLeftIcon, ChevronUpIcon, ExclamationTriangleIcon, MinusIcon, PlusIcon } from "@heroicons/react/24/solid";
-import { useLocation, useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { MagnifyingGlassIcon, XMarkIcon, HandRaisedIcon, BoltIcon, ArrowUpTrayIcon, InboxIcon, PencilIcon, BriefcaseIcon, StarIcon, GiftIcon, RocketLaunchIcon, CheckCircleIcon, NoSymbolIcon, ChartBarIcon, UserIcon, ChevronDownIcon, TagIcon, ClockIcon, ChatBubbleLeftRightIcon, RectangleStackIcon, ArrowLeftIcon, ArrowsRightLeftIcon, ChevronUpIcon, ExclamationTriangleIcon } from "@heroicons/react/24/solid";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useChat } from "../context/ChatContext";
 import { useToast } from "../context/ToastContext";
-import CardTrace from "./CardTrace";
 import IouActions from "./chat/IouActions";
 import { formatIouAmount } from "../utils/iou";
-import { useCardOrigins } from "../hooks/useCardOrigins";
 import { api } from "../api/client";
 import "../styles/doppelgang.css";
 import "../styles/tradelist.css";
@@ -17,103 +15,18 @@ const isProxyCard = (card) => Boolean(card?.is_proxy) || card?.list_type === "pr
 const edgeClass = (card) => (isProxyCard(card) ? "edge-copy" : "");
 const ProxyLabel = ({ card }) => (isProxyCard(card) ? <span className="trade-proxy-label">Proxy</span> : null);
 
-const getPrintVariantLabel = (p) => {
-  const parts = [];
-  if (p.collector_number) parts.push(`#${p.collector_number}`);
-  if (p.frame_effects?.includes("showcase")) parts.push("Showcase");
-  else if (p.border_color === "borderless") parts.push("Borderless");
-  else if (p.frame_effects?.includes("extendedart")) parts.push("Extended Art");
-  else if (p.frame === "1997" || p.frame === "1993") parts.push("Retro Frame");
-  else if (p.promo) parts.push("Promo");
-  return parts.length > 0 ? parts.join(" · ") : `#${p.collector_number || "Standard"}`;
-};
-
-const getUniqueSetsFromPrints = (prints = []) => {
-  const seen = new Set();
-  const sets = [];
-  for (const p of prints) {
-    const code = p.set?.toUpperCase();
-    if (code && !seen.has(code)) {
-      seen.add(code);
-      sets.push({
-        set_code: code,
-        set_name: p.set_name || code,
-        released_at: p.released_at
-      });
-    }
-  }
-  return sets;
-};
-
-const getFinishVersionOptions = (cachedPrints, setCode) => {
-  if (!cachedPrints?.prints || !setCode) return [];
-  const setPrints = cachedPrints.prints.filter(
-    (p) => p.set?.toUpperCase() === setCode?.toUpperCase()
-  );
-  if (setPrints.length === 0) return [];
-
-  const options = [];
-  setPrints.forEach((p) => {
-    const variantTag = getPrintVariantLabel(p);
-    const finishes = p.finishes || ["nonfoil", "foil"];
-    const hasNonFoil = finishes.includes("nonfoil");
-    const hasFoil = finishes.includes("foil") || finishes.includes("etched");
-
-    if (hasNonFoil) {
-      const priceStr = p.prices?.usd ? `$${parseFloat(p.prices.usd).toFixed(2)}` : null;
-      options.push({
-        key: `${p.collector_number}:normal`,
-        collector_number: p.collector_number,
-        is_foil: false,
-        label: `${variantTag} - Normal${priceStr ? ` (${priceStr})` : ""}`,
-      });
-    }
-    if (hasFoil) {
-      const priceStr = p.prices?.usd_foil ? `$${parseFloat(p.prices.usd_foil).toFixed(2)}` : (p.prices?.usd_etched ? `$${parseFloat(p.prices.usd_etched).toFixed(2)}` : null);
-      options.push({
-        key: `${p.collector_number}:foil`,
-        collector_number: p.collector_number,
-        is_foil: true,
-        label: `${variantTag} - Foil${priceStr ? ` (${priceStr})` : ""}`,
-      });
-    }
-  });
-
-  return options;
-};
-
-const getCardImageUrl = (card, cardMeta) => {
-  const prints = cardMeta?.prints || [];
-  const activePrint = card?.set_code
-    ? prints.find(
-        (p) =>
-          p.set?.toUpperCase() === card.set_code?.toUpperCase() &&
-          (!card.collector_number || p.collector_number === card.collector_number)
-      ) || prints.find((p) => p.set?.toUpperCase() === card.set_code?.toUpperCase())
-    : (prints[0] || cardMeta);
-
-  if (activePrint) {
-    return activePrint.image_uris?.normal || activePrint.image_uris?.small || activePrint.card_faces?.[0]?.image_uris?.normal || cardMeta?.image_uris?.normal;
-  }
-  return cardMeta?.image_uris?.normal || cardMeta?.image_uris?.small || null;
-};
-
 export default function TradelistManager() {
   const { openChatWithFriend } = useChat();
   const { showToast } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("trading"); // "trading" or "manage"
+  const [activeTab, setActiveTab] = useState("trading"); // "trading", "active" or "history"
   
   // State for Manage My Tradelist
   const [tradelist, setTradelist] = useState([]);
   const [myOwnedCollection, setMyOwnedCollection] = useState([]);
   const [proxyCollection, setProxyCollection] = useState([]);
   const [loadingMyTrade, setLoadingMyTrade] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState([]);
-  const [searching, setSearching] = useState(false);
-  const searchTimeoutRef = useRef(null);
 
   // State for Playgroup Trading
   const [partners, setPartners] = useState([]);
@@ -124,7 +37,6 @@ export default function TradelistManager() {
   // Active Trade States
   const [partnerInventory, setPartnerInventory] = useState([]); // Partner's cards (tradelist & wishlist)
   const [myWishlist, setMyWishlist] = useState([]); // Current user's wishlist
-  const cardOrigins = useCardOrigins(useMemo(() => [tradelist, myWishlist], [tradelist, myWishlist]));
   const [offer, setOffer] = useState([]); // Cards current user is giving
   const [demand, setDemand] = useState([]); // Cards current user is getting
   const [filterPartnerWishlist, setFilterPartnerWishlist] = useState(true);
@@ -236,7 +148,12 @@ export default function TradelistManager() {
   useEffect(() => {
     const urlParams = new URLSearchParams(location.search);
     const tabParam = urlParams.get("tab");
-    if (["trading", "active", "manage", "history"].includes(tabParam)) {
+    if (tabParam === "manage") {
+      // The tradelist is edited with the other want lists now.
+      navigate("/wishlist?list=tradelist", { replace: true });
+      return undefined;
+    }
+    if (["trading", "active", "history"].includes(tabParam)) {
       setActiveTab(tabParam);
     }
 
@@ -401,175 +318,6 @@ export default function TradelistManager() {
       console.error("Failed to load partner inventory:", e);
     } finally {
       setLoadingPartner(false);
-    }
-  };
-
-  // Autocomplete Search for Manage Tab
-  const handleSearchChange = (e) => {
-    const val = e.target.value;
-    setSearchQuery(val);
-
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current);
-    }
-
-    if (val.trim().length < 2) {
-      setSearchResults([]);
-      return;
-    }
-
-    setSearching(true);
-    searchTimeoutRef.current = setTimeout(async () => {
-      try {
-        const results = await api.getCardSearch(val.trim());
-        setSearchResults(results || []);
-      } catch (err) {
-        console.error("Card search failed:", err);
-      } finally {
-        setSearching(false);
-      }
-    }, 300);
-  };
-
-  const addCard = async (card) => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const payload = {
-        card_name: card.name,
-        quantity: 1,
-        set_code: (card.set || "").toUpperCase(),
-        collector_number: card.collector_number || "",
-        is_foil: false,
-      };
-
-      const res = await fetch("/api/collection/tradelist", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (res.ok) {
-        setSearchQuery("");
-        setSearchResults([]);
-        loadTradelist();
-      }
-    } catch (e) {
-      console.error("Failed to add card to tradelist:", e);
-    }
-  };
-
-  const updateCardDetails = async (card, updates) => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const payload = {
-        id: card.id,
-        card_name: card.card_name,
-        quantity: updates.quantity !== undefined ? Math.max(0, updates.quantity) : card.quantity,
-        set_code: updates.set_code !== undefined ? updates.set_code : card.set_code,
-        collector_number: updates.collector_number !== undefined ? updates.collector_number : card.collector_number,
-        is_foil: updates.is_foil !== undefined ? updates.is_foil : card.is_foil,
-      };
-
-      const res = await fetch("/api/collection/tradelist", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (res.ok) {
-        loadTradelist();
-      }
-    } catch (e) {
-      console.error("Failed to update tradelist card:", e);
-    }
-  };
-
-  const deleteCard = async (card) => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const res = await fetch("/api/collection/tradelist", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          id: card.id,
-        }),
-      });
-
-      if (res.ok) {
-        loadTradelist();
-      }
-    } catch (e) {
-      console.error("Failed to remove tradelist card:", e);
-    }
-  };
-
-  const updateWishlistCardDetails = async (card, updates) => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const payload = {
-        id: card.id,
-        card_name: card.card_name,
-        quantity: updates.quantity !== undefined ? Math.max(0, updates.quantity) : card.quantity,
-        set_code: updates.set_code !== undefined ? updates.set_code : card.set_code,
-        collector_number: updates.collector_number !== undefined ? updates.collector_number : card.collector_number,
-        is_foil: updates.is_foil !== undefined ? updates.is_foil : card.is_foil,
-      };
-
-      const res = await fetch("/api/collection/wishlist", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (res.ok) {
-        loadMyWishlist();
-      }
-    } catch (e) {
-      console.error("Failed to update wishlist card:", e);
-    }
-  };
-
-  const deleteWishlistCard = async (card) => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const res = await fetch("/api/collection/wishlist", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          id: card.id,
-        }),
-      });
-
-      if (res.ok) {
-        loadMyWishlist();
-      }
-    } catch (e) {
-      console.error("Failed to remove wishlist card:", e);
     }
   };
 
@@ -844,8 +592,6 @@ export default function TradelistManager() {
   };
 
   // Totals for trade calculations
-  const totalTradelistValue = tradelist.reduce((sum, item) => sum + (getCardPrice(item) * item.quantity), 0);
-  const totalWishlistValue = myWishlist.reduce((sum, item) => sum + (getCardPrice(item) * item.quantity), 0);
   const offerValue = offer.reduce((sum, item) => sum + (getCardPrice(item) * item.quantity), 0);
   const demandValue = demand.reduce((sum, item) => sum + (getCardPrice(item) * item.quantity), 0);
 
@@ -967,392 +713,23 @@ export default function TradelistManager() {
           {activeTrades.length > 0 && <span className="tab-badge">{activeTrades.length}</span>}
         </button>
         <button
-          className={`tab-btn ${activeTab === "manage" ? "active" : ""}`}
-          onClick={() => setActiveTab("manage")}
-        >
-          <Cog6ToothIcon className="inline-icon" /> Manage My Tradelist
-          {tradelist.length > 0 && <span className="tab-badge">{tradelist.length}</span>}
-        </button>
-        <button
           className={`tab-btn ${activeTab === "history" ? "active" : ""}`}
           onClick={() => setActiveTab("history")}
         >
           <ClockIcon className="inline-icon" /> Trade History & Ledger
         </button>
+        <Link
+          className="tab-btn"
+          to="/wishlist?list=tradelist"
+          title="Your Tradelist lives with your other want lists"
+          style={{ marginLeft: "auto", textDecoration: "none" }}
+        >
+          <PencilIcon className="inline-icon" /> Edit My Tradelist
+          {tradelist.length > 0 && <span className="tab-badge">{tradelist.length}</span>}
+        </Link>
       </div>
 
-      {activeTab === "manage" ? (
-        /* MANAGE MY TRADELIST TAB */
-        <>
-          <div className="collection-header">
-            <div>
-              <h2 className="collection-title"><HandRaisedIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Tradelist Manager</h2>
-              <p className="collection-subtitle">
-                Track cards you do not need for proxy orders but would like to trade.
-                {totalTradelistValue > 0 && (
-                  <span className="tradelist-total-badge"> Est. Total Value: {formatPrice(totalTradelistValue)}</span>
-                )}
-              </p>
-            </div>
-          </div>
-
-          <div>
-            <details className="trade-drawer">
-              <summary>
-                <PrinterIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Proxy Wishlist Drawer ({myWishlist.length}{totalWishlistValue > 0 ? ` • Est. Total: ${formatPrice(totalWishlistValue)}` : ""})
-              </summary>
-              <div className="csv-table-wrapper">
-                {myWishlist.length === 0 ? (
-                  <div className="table-empty">Your proxy wishlist is currently empty.</div>
-                ) : (
-                  <table className="csv-table">
-                    <thead>
-                      <tr>
-                        <th className="col-qty">Quantity</th>
-                        <th className="col-name">Card Name</th>
-                        <th className="col-print">Printing</th>
-                        <th className="col-foil">Finish</th>
-                        <th className="col-price">Est. Price</th>
-                        <th className="col-actions">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {myWishlist.map((card) => {
-                        const price = getCardPrice(card);
-                        const lineTotal = price * card.quantity;
-                        const cardMeta = printsCache[card.card_name];
-                        const prints = cardMeta?.prints || [];
-                        const setPrints = card.set_code
-                          ? prints.filter(p => p.set?.toUpperCase() === card.set_code.toUpperCase())
-                          : prints;
-                        const activePrint = setPrints.length > 0
-                          ? (setPrints.find(p => card.collector_number ? p.collector_number === card.collector_number : true) || setPrints[0])
-                          : (prints[0] || cardMeta);
-                        const uniqueSets = getUniqueSetsFromPrints(prints);
-                        const finishOptions = getFinishVersionOptions(cardMeta, card.set_code);
-                        const currentSelectedFinishKey = `${activePrint?.collector_number || card.collector_number || ""}:${card.is_foil ? "foil" : "normal"}`;
-                        const thumbUrl = getCardImageUrl(card, cardMeta);
-
-                        return (
-                          <tr key={card.id}>
-                            <td className="col-qty">
-                              <div className="qty-picker-compact" role="group" aria-label={`Copies of ${card.card_name}`}>
-                                <button
-                                  type="button"
-                                  aria-label={card.quantity <= 1 ? `Remove ${card.card_name} from wishlist` : `Remove a copy of ${card.card_name}`}
-                                  onClick={() => updateWishlistCardDetails(card, { quantity: card.quantity - 1 })}
-                                >
-                                  <MinusIcon aria-hidden="true" />
-                                </button>
-                                <output>{card.quantity}</output>
-                                <button
-                                  type="button"
-                                  aria-label={`Add a copy of ${card.card_name}`}
-                                  onClick={() => updateWishlistCardDetails(card, { quantity: card.quantity + 1 })}
-                                >
-                                  <PlusIcon aria-hidden="true" />
-                                </button>
-                              </div>
-                            </td>
-                            <td className="col-name font-bold">
-                              <div
-                                className="proxy-card-cell"
-                                role="button"
-                                tabIndex={0}
-                                onClick={() => setInspectedCard(card)}
-                                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setInspectedCard(card); } }}
-                                style={{ cursor: "pointer" }}
-                                title="Click to inspect card in sidebar"
-                              >
-                                {thumbUrl ? (
-                                  <img src={thumbUrl} alt={card.card_name} className="proxy-card-thumb" loading="lazy" />
-                                ) : (
-                                  <div className="proxy-card-thumb-placeholder">
-                                    <RectangleStackIcon aria-hidden="true" />
-                                  </div>
-                                )}
-                                <div className="proxy-card-info">
-                                  <span className="proxy-card-name-text">{card.card_name}</span>
-                                  {cardMeta?.type_line && (
-                                    <span className="proxy-card-type-subtext">{cardMeta.type_line}</span>
-                                  )}
-                                </div>
-                              </div>
-                              <CardTrace origin={cardOrigins?.[card.card_name]} listType="wishlist" />
-                            </td>
-                            <td className="col-print">
-                              {uniqueSets.length > 0 ? (
-                                <select
-                                  value={card.set_code ? card.set_code.toUpperCase() : (uniqueSets[0]?.set_code || "")}
-                                  onChange={(e) => {
-                                    const newSet = e.target.value;
-                                    const firstPrintInSet = prints.find(p => p.set?.toUpperCase() === newSet.toUpperCase());
-                                    updateWishlistCardDetails(card, {
-                                      set_code: newSet,
-                                      collector_number: firstPrintInSet?.collector_number || ""
-                                    });
-                                  }}
-                                  className="table-input set-select"
-                                >
-                                  {uniqueSets.map((s) => (
-                                    <option key={s.set_code} value={s.set_code}>
-                                      {s.set_code} - {s.set_name}
-                                    </option>
-                                  ))}
-                                </select>
-                              ) : (
-                                <span className="loading-label">{cardMeta ? "Default Print" : "Loading..."}</span>
-                              )}
-                            </td>
-                            <td className="col-foil">
-                              {finishOptions.length > 0 ? (
-                                <select
-                                  value={currentSelectedFinishKey}
-                                  onChange={(e) => {
-                                    const [collNum, finishType] = e.target.value.split(":");
-                                    const isFoil = finishType === "foil";
-                                    updateWishlistCardDetails(card, {
-                                      collector_number: collNum,
-                                      is_foil: isFoil
-                                    });
-                                  }}
-                                  className="table-input finish-select"
-                                >
-                                  {finishOptions.map((opt) => (
-                                    <option key={opt.key} value={opt.key}>
-                                      {opt.label}
-                                    </option>
-                                  ))}
-                                </select>
-                              ) : (
-                                <label className="switch-container">
-                                  <input
-                                    type="checkbox"
-                                    checked={!!card.is_foil}
-                                    onChange={(e) => updateWishlistCardDetails(card, { is_foil: e.target.checked })}
-                                  />
-                                  <span className="slider round"></span>
-                                  <span className="foil-label">{card.is_foil ? "Foil" : "Normal"}</span>
-                                </label>
-                              )}
-                            </td>
-                            <td className="col-price font-bold">
-                              <span>
-                                <span className="price-tag-emerald">{formatPrice(lineTotal)}</span>
-                                {card.quantity > 1 && <span className="unit-price-sub"> ({formatPrice(price)} ea)</span>}
-                              </span>
-                            </td>
-                            <td className="col-actions">
-                              <button
-                                className="table-delete-btn"
-                                onClick={() => deleteWishlistCard(card)}
-                                title="Remove card"
-                              >
-                                Remove
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            </details>
-          </div>
-
-          <div className="search-bar-row">
-            <div className="search-input-wrapper">
-              <span className="search-icon"><MagnifyingGlassIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /></span>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={handleSearchChange}
-                placeholder="Type card name to add to your tradelist..."
-                className="collection-search-input"
-              />
-              {searching && <span className="search-spinner-inline">Searching...</span>}
-            </div>
-
-            {searchResults.length > 0 && (
-              <div className="search-suggestions-overlay">
-                {searchResults.map((card) => (
-                  <div 
-                    key={card.id} 
-                    className="suggestion-row"
-                    onClick={() => addCard(card)}
-                  >
-                    <span className="name">{card.name}</span>
-                    <span className="set">({card.set ? card.set.toUpperCase() : "N/A"})</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="csv-table-wrapper">
-            {loadingMyTrade && tradelist.length === 0 ? (
-              <div className="table-loading">Loading tradelist...</div>
-            ) : tradelist.length === 0 ? (
-              <div className="table-empty">
-                Your tradelist is currently empty. Quick search cards above to add cards you want to trade!
-              </div>
-            ) : (
-              <table className="csv-table">
-                <thead>
-                  <tr>
-                    <th className="col-qty">Quantity</th>
-                    <th className="col-name">Card Name</th>
-                    <th className="col-print">Printing</th>
-                    <th className="col-foil">Finish</th>
-                    <th className="col-price">Est. Price</th>
-                    <th className="col-actions">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tradelist.map((card) => {
-                    const price = getCardPrice(card);
-                    const lineTotal = price * card.quantity;
-                    const cardMeta = printsCache[card.card_name];
-                    const prints = cardMeta?.prints || [];
-                    const setPrints = card.set_code
-                      ? prints.filter(p => p.set?.toUpperCase() === card.set_code.toUpperCase())
-                      : prints;
-                    const activePrint = setPrints.length > 0
-                      ? (setPrints.find(p => card.collector_number ? p.collector_number === card.collector_number : true) || setPrints[0])
-                      : (prints[0] || cardMeta);
-                    const uniqueSets = getUniqueSetsFromPrints(prints);
-                    const finishOptions = getFinishVersionOptions(cardMeta, card.set_code);
-                    const currentSelectedFinishKey = `${activePrint?.collector_number || card.collector_number || ""}:${card.is_foil ? "foil" : "normal"}`;
-                    const thumbUrl = getCardImageUrl(card, cardMeta);
-
-                    return (
-                      <tr key={card.id}>
-                        <td className="col-qty">
-                          <div className="qty-picker-compact" role="group" aria-label={`Copies of ${card.card_name}`}>
-                            <button
-                              type="button"
-                              aria-label={card.quantity <= 1 ? `Remove ${card.card_name} from tradelist` : `Remove a copy of ${card.card_name}`}
-                              onClick={() => updateCardDetails(card, { quantity: card.quantity - 1 })}
-                            >
-                              <MinusIcon aria-hidden="true" />
-                            </button>
-                            <output>{card.quantity}</output>
-                            <button
-                              type="button"
-                              aria-label={`Add a copy of ${card.card_name}`}
-                              onClick={() => updateCardDetails(card, { quantity: card.quantity + 1 })}
-                            >
-                              <PlusIcon aria-hidden="true" />
-                            </button>
-                          </div>
-                        </td>
-                        <td className="col-name font-bold">
-                          <div
-                            className="proxy-card-cell"
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => setInspectedCard(card)}
-                            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setInspectedCard(card); } }}
-                            style={{ cursor: "pointer" }}
-                            title="Click to inspect card in sidebar"
-                          >
-                            {thumbUrl ? (
-                              <img src={thumbUrl} alt={card.card_name} className="proxy-card-thumb" loading="lazy" />
-                            ) : (
-                              <div className="proxy-card-thumb-placeholder">
-                                <RectangleStackIcon aria-hidden="true" />
-                              </div>
-                            )}
-                            <div className="proxy-card-info">
-                              <span className="proxy-card-name-text">{card.card_name}</span>
-                              {cardMeta?.type_line && (
-                                <span className="proxy-card-type-subtext">{cardMeta.type_line}</span>
-                              )}
-                            </div>
-                          </div>
-                          <CardTrace origin={cardOrigins?.[card.card_name]} listType="tradelist" />
-                        </td>
-                        <td className="col-print">
-                          {uniqueSets.length > 0 ? (
-                            <select
-                              value={card.set_code ? card.set_code.toUpperCase() : (uniqueSets[0]?.set_code || "")}
-                              onChange={(e) => {
-                                const newSet = e.target.value;
-                                const firstPrintInSet = prints.find(p => p.set?.toUpperCase() === newSet.toUpperCase());
-                                updateCardDetails(card, {
-                                  set_code: newSet,
-                                  collector_number: firstPrintInSet?.collector_number || ""
-                                });
-                              }}
-                              className="table-input set-select"
-                            >
-                              {uniqueSets.map((s) => (
-                                <option key={s.set_code} value={s.set_code}>
-                                  {s.set_code} - {s.set_name}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <span className="loading-label">{cardMeta ? "Default Print" : "Loading..."}</span>
-                          )}
-                        </td>
-                        <td className="col-foil">
-                          {finishOptions.length > 0 ? (
-                            <select
-                              value={currentSelectedFinishKey}
-                              onChange={(e) => {
-                                const [collNum, finishType] = e.target.value.split(":");
-                                const isFoil = finishType === "foil";
-                                updateCardDetails(card, {
-                                  collector_number: collNum,
-                                  is_foil: isFoil
-                                });
-                              }}
-                              className="table-input finish-select"
-                            >
-                              {finishOptions.map((opt) => (
-                                <option key={opt.key} value={opt.key}>
-                                  {opt.label}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <label className="switch-container">
-                              <input
-                                type="checkbox"
-                                checked={!!card.is_foil}
-                                onChange={(e) => updateCardDetails(card, { is_foil: e.target.checked })}
-                              />
-                              <span className="slider round"></span>
-                              <span className="foil-label">{card.is_foil ? "Foil" : "Normal"}</span>
-                            </label>
-                          )}
-                        </td>
-                        <td className="col-price font-bold">
-                          <span>
-                            <span className="price-tag-emerald">{formatPrice(lineTotal)}</span>
-                            {card.quantity > 1 && <span className="unit-price-sub"> ({formatPrice(price)} ea)</span>}
-                          </span>
-                        </td>
-                        <td className="col-actions">
-                          <button
-                            className="table-delete-btn"
-                            onClick={() => deleteCard(card)}
-                            title="Remove card"
-                          >
-                            Remove
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </>
-      ) : activeTab === "active" ? (
+      {activeTab === "active" ? (
         /* ACTIVE TRADES HUB TAB */
         <div className="active-trades">
           {/* Header & Filter Row */}

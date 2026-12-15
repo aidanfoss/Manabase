@@ -311,7 +311,7 @@ function TopNav({ user, showLogin, setShowLogin }) {
           </button>
 
           <div className="desktop-nav-links" style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
-            <Link className="nav-link" to="/wishlist">Proxy</Link>
+            <Link className="nav-link" to="/wishlist" title="Proxies to print and real cards to trade for">Wishlist</Link>
             <Link className="nav-link" to="/trade">Trade</Link>
             <Link className="nav-link" to="/friends" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
               Friends
@@ -455,7 +455,7 @@ function TopNav({ user, showLogin, setShowLogin }) {
         <div className="mobile-menu-overlay">
           <div className="mobile-menu-content">
             <Link className="mobile-nav-link" to="/" onClick={() => setMobileMenuOpen(false)}>Home</Link>
-            <Link className="mobile-nav-link" to="/wishlist" onClick={() => setMobileMenuOpen(false)}>Proxy</Link>
+            <Link className="mobile-nav-link" to="/wishlist" onClick={() => setMobileMenuOpen(false)}>Wishlist</Link>
             <Link className="mobile-nav-link" to="/trade" onClick={() => setMobileMenuOpen(false)}>Trade</Link>
             <Link className="mobile-nav-link" to="/friends" onClick={() => setMobileMenuOpen(false)}>
               Friends {totalSocialAlerts > 0 ? `(${totalSocialAlerts})` : ""}

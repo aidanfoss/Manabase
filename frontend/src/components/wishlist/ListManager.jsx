@@ -17,10 +17,26 @@ import {
   HandRaisedIcon,
   ChevronDownIcon
 } from "@heroicons/react/24/solid";
+import { Link } from "react-router-dom";
 
 import { useWishlist } from "../../context/WishlistProvider";
 import ProxyArtSettings from "../ProxyArtSettings";
 import ProxyRows from "./ProxyRows";
+import TradeRows from "./TradeRows";
+
+// What each list is for, shown under the list tabs.
+const LIST_HELP = {
+  proxy_wishlist: "Cards your decks need. A proxy is fine, so these go into your print orders.",
+  optional_proxies: "Nice-to-have proxies. Print them when you have room in an order.",
+  tradelist: "Cards you want a real copy of. Your playgroup sees these when you trade.",
+  proxy_arts: "Custom art for the proxies you print.",
+};
+
+const SEARCH_PLACEHOLDER = {
+  proxy_wishlist: "Search card to add to Required Proxies...",
+  optional_proxies: "Search card to add to Optional Proxies...",
+  tradelist: "Search card to add to your Tradelist...",
+};
 
 const ProxyDropdown = ({ id, isOpen, toggleOpen, triggerLabel, triggerIcon: TriggerIcon, children, disabled }) => {
   const containerRef = useRef(null);
@@ -58,11 +74,13 @@ const ProxyDropdown = ({ id, isOpen, toggleOpen, triggerLabel, triggerIcon: Trig
 export default function ListManager({...props}) {
   let contextWishlist = [];
   let contextOptionalProxies = [];
+  let contextTradelist = [];
   try {
     const context = useWishlist();
     if (context) {
       contextWishlist = context.wishlist || [];
       contextOptionalProxies = context.optionalProxies || [];
+      contextTradelist = context.tradelist || [];
     }
   } catch (e) {
     // Context not available, fallback to props
@@ -70,8 +88,12 @@ export default function ListManager({...props}) {
 
   const wishlist = props.wishlist ?? contextWishlist;
   const optionalProxies = props.optionalProxies ?? contextOptionalProxies;
-  const activeList = props.selectedList === "optional_proxies" ? optionalProxies : wishlist;
+  const tradelist = props.tradelist ?? contextTradelist;
+  const isTradelist = props.selectedList === "tradelist";
+  const isCardList = isTradelist || props.selectedList === "proxy_wishlist" || props.selectedList === "optional_proxies";
+  const activeList = isTradelist ? tradelist : props.selectedList === "optional_proxies" ? optionalProxies : wishlist;
   const cheapCardsList = props.cheapCardsList || [];
+  const tradeValue = activeList.reduce((sum, c) => sum + (Number(c.market_price) || 0) * c.quantity, 0);
 
   const [isOpen, setIsOpen] = useState(null);
 
@@ -104,6 +126,13 @@ export default function ListManager({...props}) {
           <span className="subtab-badge">{optionalProxies.length}</span>
         </button>
         <button
+          className={`subtab-btn ${isTradelist ? "active" : ""}`}
+          onClick={() => props.setSelectedList("tradelist")}
+        >
+          <HandRaisedIcon className="inline-icon" /> Tradelist
+          <span className="subtab-badge">{tradelist.length}</span>
+        </button>
+        <button
           className={`subtab-btn ${props.selectedList === "proxy_arts" ? "active" : ""}`}
           onClick={() => props.setSelectedList("proxy_arts")}
         >
@@ -113,15 +142,9 @@ export default function ListManager({...props}) {
         </button>
         <button
           className="subtab-btn"
-          onClick={() => window.location.href = "/trade"}
-        >
-          <HandRaisedIcon className="inline-icon" /> Trade Hub
-        </button>
-        <button
-          className="subtab-btn"
           onClick={() => {
             props.setDrawerCardName("");
-            props.setDrawerCardList(wishlist);
+            props.setDrawerCardList(isTradelist ? tradelist : wishlist);
             props.setShowMarketplaceDrawer(true);
           }}
           title="Compare LotusVault local store stock vs ManaPool live cart shipping estimates"
@@ -130,8 +153,14 @@ export default function ListManager({...props}) {
         </button>
       </div>
 
-       {/* Search bar */}
-      {(props.selectedList === "proxy_wishlist" || props.selectedList === "optional_proxies") && (
+      {LIST_HELP[props.selectedList] && (
+        <p className="list-help-text" style={{ margin: "-0.75rem 0 0", color: "var(--dg-muted)", fontSize: "0.9rem" }}>
+          {LIST_HELP[props.selectedList]}
+        </p>
+      )}
+
+      {/* Search bar */}
+      {isCardList && (
         <>
           <div className="search-bar-row">
             <div className="search-input-wrapper">
@@ -140,7 +169,7 @@ export default function ListManager({...props}) {
                 type="text"
                 value={props.searchQuery}
                 onChange={props.handleSearchChange}
-                placeholder="Search card to add to proxy wishlist..."
+                placeholder={SEARCH_PLACEHOLDER[props.selectedList]}
                 className="collection-search-input"
               />
               {props.searching && <span className="search-spinner-inline">Searching...</span>}
@@ -175,9 +204,9 @@ export default function ListManager({...props}) {
                   </span>
                 </div>
                 <div className="summary-stat-card">
-                  <span className="label">Est. Cost</span>
+                  <span className="label">{isTradelist ? "Est. Value" : "Est. Cost"}</span>
                   <span className="val">
-                    ${(copyCount * unitCost).toFixed(2)}
+                    ${(isTradelist ? tradeValue : copyCount * unitCost).toFixed(2)}
                   </span>
                 </div>
               </div>
@@ -192,8 +221,12 @@ export default function ListManager({...props}) {
                   disabled={activeList.length === 0}
                 >
                   <button className="proxy-dropdown-item" onClick={props.handleCopyMoxfield}><ClipboardDocumentListIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Copy Decklist</span></button>
-                  <button className="proxy-dropdown-item" onClick={props.handleDownloadMpcCsv}><DocumentArrowDownIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Download CSV</span></button>
-                  <button className="proxy-dropdown-item" onClick={props.handleDownloadMyMpcXml}><WrenchScrewdriverIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Download XML</span></button>
+                  {!isTradelist && (
+                    <>
+                      <button className="proxy-dropdown-item" onClick={props.handleDownloadMpcCsv}><DocumentArrowDownIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Download CSV</span></button>
+                      <button className="proxy-dropdown-item" onClick={props.handleDownloadMyMpcXml}><WrenchScrewdriverIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Download XML</span></button>
+                    </>
+                  )}
                 </ProxyDropdown>
 
                 <ProxyDropdown
@@ -204,8 +237,12 @@ export default function ListManager({...props}) {
                   triggerIcon={WrenchScrewdriverIcon}
                 >
                   <button className="proxy-dropdown-item" onClick={() => props.setShowImportModal(true)}><InboxIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Bulk Import</span></button>
-                  <button className="proxy-dropdown-item" onClick={() => props.setShowPrintMode(true)} disabled={activeList.length === 0}><PrinterIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Print Sheets</span></button>
-                  <button className="proxy-dropdown-item" onClick={props.handleSetAllAnyPrinting} disabled={activeList.length === 0}><ArrowPathIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Clear Printing Rules</span></button>
+                  {!isTradelist && (
+                    <>
+                      <button className="proxy-dropdown-item" onClick={() => props.setShowPrintMode(true)} disabled={activeList.length === 0}><PrinterIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Print Sheets</span></button>
+                      <button className="proxy-dropdown-item" onClick={props.handleSetAllAnyPrinting} disabled={activeList.length === 0}><ArrowPathIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Clear Printing Rules</span></button>
+                    </>
+                  )}
                 </ProxyDropdown>
 
                 <ProxyDropdown
@@ -216,9 +253,13 @@ export default function ListManager({...props}) {
                   triggerIcon={TagIcon}
                   disabled={activeList.length === 0}
                 >
-                  <button className="proxy-dropdown-item" style={{ color: "#8fd3a5" }} onClick={openOrderReview}><CheckCircleIcon className="dropdown-item-icon" /> <span className="dropdown-item-title" style={{ color: "#8fd3a5" }}>Confirm Order</span></button>
-                  <button className="proxy-dropdown-item" onClick={() => props.setShowCheapModal(true)}><TagIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Remove Cheap</span></button>
-                  <div className="proxy-dropdown-divider" />
+                  {!isTradelist && (
+                    <>
+                      <button className="proxy-dropdown-item" style={{ color: "#8fd3a5" }} onClick={openOrderReview}><CheckCircleIcon className="dropdown-item-icon" /> <span className="dropdown-item-title" style={{ color: "#8fd3a5" }}>Confirm Order</span></button>
+                      <button className="proxy-dropdown-item" onClick={() => props.setShowCheapModal(true)}><TagIcon className="dropdown-item-icon" /> <span className="dropdown-item-title">Remove Cheap</span></button>
+                      <div className="proxy-dropdown-divider" />
+                    </>
+                  )}
                   <button className="proxy-dropdown-item danger" onClick={props.handleClearAll}><TrashIcon className="dropdown-item-icon" /> <span className="dropdown-item-title danger-text">Clear All</span></button>
                 </ProxyDropdown>
               </div>
@@ -248,6 +289,7 @@ export default function ListManager({...props}) {
                 </label>
               </div>
 
+              {!isTradelist && (
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
                 <button
                   className="proxy-btn"
@@ -268,6 +310,7 @@ export default function ListManager({...props}) {
                   <TrashIcon className="inline-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Purge Cheap Cards
                 </button>
               </div>
+              )}
             </div>
 
             {/* Grid cards */}
@@ -275,6 +318,14 @@ export default function ListManager({...props}) {
               <div className="empty-wishlist-box">
                 This list is empty. Search cards above to add them.
               </div>
+            ) : isTradelist ? (
+              <>
+                <TradeRows cards={activeList} {...props} />
+                <div className="dg dg-order">
+                  <p>{copyCount} real {copyCount === 1 ? "card" : "cards"} wanted, worth about ${tradeValue.toFixed(2)}</p>
+                  <Link className="dg-btn copy" to="/trade">Find trades</Link>
+                </div>
+              </>
             ) : (
               <>
                 <ProxyRows cards={activeList} {...props} />

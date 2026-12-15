@@ -471,10 +471,10 @@ export default function LandingDashboard({ onSelectPreset }) {
               <span>Trade Matchmaker</span>
               <RocketLaunchIcon className="btn-icon-sm" />
             </button>
-            <button className="box-cta-btn btn-secondary" onClick={() => navigate("/trade")}>
+            <button className="box-cta-btn btn-secondary" onClick={(e) => { e.stopPropagation(); navigate("/wishlist?list=tradelist"); }}>
               <span>Manage Tradelist</span>
             </button>
-            <button className="box-cta-btn btn-secondary" onClick={() => navigate("/trade")}>
+            <button className="box-cta-btn btn-secondary" onClick={(e) => { e.stopPropagation(); navigate("/trade?tab=active"); }}>
               <span>Active Trades</span>
             </button>
           </div>
