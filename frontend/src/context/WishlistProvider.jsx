@@ -6,6 +6,7 @@ const WishlistContext = createContext(null);
 export function WishlistProvider({ children }) {
   const [wishlist, setWishlist] = useState([]);
   const [optionalProxies, setOptionalProxies] = useState([]);
+  const [tradelist, setTradelist] = useState([]); // real copies wanted via trade
   const [loading, setLoading] = useState(false);
   const [printsCache, setPrintsCache] = useState({});
   const [selectedPrints, setSelectedPrints] = useState({});
@@ -60,6 +61,8 @@ export function WishlistProvider({ children }) {
         setWishlist,
         optionalProxies,
         setOptionalProxies,
+        tradelist,
+        setTradelist,
         loading,
         setLoading,
         printsCache,

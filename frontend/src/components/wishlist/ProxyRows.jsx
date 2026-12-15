@@ -19,7 +19,7 @@ const MAX_COPIES_SHOWN = 6;
 const money = (value) => `$${Number(value).toFixed(2)}`;
 const isPrice = (value) => value !== null && value !== undefined && !isNaN(Number(value));
 
-function RetailPrices({ retail, loading, showLotus, showManaPool, showTcgPlayer }) {
+export function RetailPrices({ retail, loading, showLotus, showManaPool, showTcgPlayer }) {
   if (!showLotus && !showManaPool && !showTcgPlayer) return null;
   const pending = loading ? "..." : "--";
   const lotus = !retail ? pending : retail.lotusInStock && isPrice(retail.lotusPrice) ? money(retail.lotusPrice) : "Out of stock";
