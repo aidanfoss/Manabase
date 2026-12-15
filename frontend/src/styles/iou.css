@@ -1,24 +1,5 @@
 /* Chat drawer, IOU form, chat card and ledger rows */
 
-.chat-drawer {
-  position: fixed;
-  right: 1.5rem;
-  bottom: 1rem;
-  z-index: 9999;
-  display: flex;
-  flex-direction: column;
-  width: 380px;
-  height: 540px;
-  max-height: calc(100dvh - 5rem);
-  box-sizing: border-box;
-  border: 1px solid var(--dg-line);
-  border-radius: 10px;
-  background: var(--dg-ink);
-  color: var(--dg-text);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-}
-
 .chat-header {
   display: flex;
   align-items: center;
@@ -532,12 +513,5 @@
   .iou-direction button,
   .iou-suggestions button {
     min-height: 44px;
-  }
-
-  .chat-drawer {
-    right: 0.5rem;
-    bottom: 0.5rem;
-    left: 0.5rem;
-    width: auto;
   }
 }

@@ -140,7 +140,18 @@ export default function TradelistManager() {
   useEffect(() => {
     if (activeTab !== "history") return undefined;
     window.addEventListener("iousChanged", loadHistoryAndLedger);
-    return () => window.removeEventListener("iousChanged", loadHistoryAndLedger);
+    window.addEventListener("tradesChanged", loadHistoryAndLedger);
+    return () => {
+      window.removeEventListener("iousChanged", loadHistoryAndLedger);
+      window.removeEventListener("tradesChanged", loadHistoryAndLedger);
+    };
+  }, [activeTab]);
+
+  // A trade log arriving in chat means a trade changed, so refresh the open trades
+  useEffect(() => {
+    if (activeTab !== "active") return undefined;
+    window.addEventListener("tradesChanged", loadActiveTrades);
+    return () => window.removeEventListener("tradesChanged", loadActiveTrades);
   }, [activeTab]);
 
   // Open the tab or trade partner named in the URL. Keyed on location so links
