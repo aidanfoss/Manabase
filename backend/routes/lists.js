@@ -40,9 +40,10 @@ router.get("/:type", requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/lists - Add/Update item in list
+// POST /api/lists - Add/Update item in list. With `id`, updates that exact row:
+// a card can be on a list more than once, one row per printing a deck asked for.
 router.post("/", requireAuth, async (req, res) => {
-  const { card_name, list_kind, quantity, set_code, collector_number, is_foil, target_owner_id, any_printing } = req.body;
+  const { id, card_name, list_kind, quantity, set_code, collector_number, is_foil, target_owner_id, any_printing } = req.body;
   const listType = list_kind === "proxy_wishlist" ? "wishlist" : list_kind;
 
   if (!["wishlist", "tradelist", "optional_proxies"].includes(listType)) {
@@ -57,7 +58,13 @@ router.post("/", requireAuth, async (req, res) => {
     // Find existing based on user, name, list type, and (if trade sandbox) target owner
     const matchCriteria = { user_id: req.user.id, card_name, list_type: listType };
 
-    const existing = await db("user_cards").where(matchCriteria).first();
+    const existing = id
+      ? await db("user_cards").where({ id, user_id: req.user.id, list_type: listType }).first()
+      : await db("user_cards").where(matchCriteria).first();
+
+    if (id && !existing) {
+      return res.status(404).json({ error: "Card row not found on this list." });
+    }
 
     if (existing) {
       const [updated] = await db("user_cards")

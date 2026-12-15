@@ -676,7 +676,8 @@ export default function WishlistHub() {
       const token = localStorage.getItem("token");
       if (!token) return;
 
-      if (targetListKind && targetListKind !== listKindOf(card)) {
+      const moving = targetListKind && targetListKind !== listKindOf(card);
+      if (moving) {
         // We are moving the card to a different list. Delete old card first to avoid duplicates.
         await fetch(`/api/lists/${card.id}`, {
           method: "DELETE",
@@ -685,6 +686,8 @@ export default function WishlistHub() {
       }
 
       const payload = {
+        // Same list: change this exact row, since a card can have a row per printing
+        id: moving ? undefined : card.id,
         card_name: card.card_name,
         list_kind: targetListKind || listKindOf(card),
         quantity: updates.quantity !== undefined ? updates.quantity : card.quantity,

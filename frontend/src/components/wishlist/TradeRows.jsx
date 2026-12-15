@@ -33,10 +33,40 @@ function getStatus(source, sourcesFailed) {
     : `${friend.username} has one`;
 }
 
+const printingLabel = (row) => `${row.set_code ? row.set_code.toUpperCase() : "Any set"}${row.is_foil ? " foil" : ""}`;
+
+// Deck syncs keep one row per printing a deck asked for, so a card can be on the
+// tradelist more than once. Show each card once, with every row's copies.
+function groupByCard(cards) {
+  const groups = new Map();
+  for (const row of cards) {
+    const group = groups.get(row.card_name);
+    if (group) {
+      group.rows.push(row);
+      group.card = { ...group.card, quantity: group.card.quantity + row.quantity };
+    } else {
+      groups.set(row.card_name, { card: { ...row }, rows: [row] });
+    }
+  }
+  return [...groups.values()];
+}
+
 // One card on the tradelist: a real copy the user still needs. Laid out like a
 // proxy row, but the copies are dashed because none of them exist yet.
-function TradeRow({ card, source, sourcesFailed, ...props }) {
+function TradeRow({ card, rows, source, sourcesFailed, ...props }) {
   const name = card.card_name;
+  const [firstRow] = rows;
+  const lastRow = rows[rows.length - 1];
+  const printings = [...new Set(rows.map(printingLabel))];
+
+  const removeAll = async () => {
+    for (const row of rows) await props.deleteCard(row);
+  };
+  // Move every copy over as one row on Required Proxies.
+  const proxyInstead = async () => {
+    await props.updateCardDetails(firstRow, { quantity: card.quantity }, "proxy_wishlist");
+    for (const row of rows.slice(1)) await props.deleteCard(row);
+  };
   const image = getCardImageUrl(card, props.printsCache[name]);
   const shown = Math.min(card.quantity, MAX_COPIES_SHOWN);
   const friend = source?.friends[0];
@@ -45,11 +75,11 @@ function TradeRow({ card, source, sourcesFailed, ...props }) {
   const movePreview = (e) => props.setHoverPosition({ x: e.clientX + 16, y: e.clientY - 120 });
   const openDetails = () => {
     props.setHoveredCard(null);
-    props.setModalCard(card);
+    props.setModalCard(firstRow);
   };
   const preview = {
     onMouseEnter: (e) => {
-      props.setHoveredCard(card);
+      props.setHoveredCard(firstRow);
       movePreview(e);
     },
     onMouseMove: movePreview,
@@ -66,6 +96,7 @@ function TradeRow({ card, source, sourcesFailed, ...props }) {
         <div>
           <h3>{name}</h3>
           <p>{getStatus(source, sourcesFailed)}</p>
+          {printings.length > 1 && <p className="dg-printings">Printings: {printings.join(", ")}</p>}
           {friend && (
             <div className="dg-row-links">
               <Link className="dg-btn" to={`/trade?partner=${encodeURIComponent(friend.id)}`}>Trade with {friend.username}</Link>
@@ -88,8 +119,8 @@ function TradeRow({ card, source, sourcesFailed, ...props }) {
             <button
               type="button"
               aria-label={card.quantity <= 1 ? `Remove ${name} from tradelist` : `Want one fewer ${name}`}
-              // Taking off the last copy removes the card: the list route deletes it at 0.
-              onClick={() => props.updateCardDetails(card, { quantity: card.quantity - 1 })}
+              // Take from the last row; at 0 the list route deletes that row.
+              onClick={() => props.updateCardDetails(lastRow, { quantity: lastRow.quantity - 1 })}
             >
               <MinusIcon aria-hidden="true" />
             </button>
@@ -98,7 +129,7 @@ function TradeRow({ card, source, sourcesFailed, ...props }) {
               type="button"
               className="more"
               aria-label={`Want one more ${name}`}
-              onClick={() => props.updateCardDetails(card, { quantity: card.quantity + 1 })}
+              onClick={() => props.updateCardDetails(firstRow, { quantity: firstRow.quantity + 1 })}
             >
               <PlusIcon aria-hidden="true" />
             </button>
@@ -126,14 +157,14 @@ function TradeRow({ card, source, sourcesFailed, ...props }) {
               type="button"
               title="Proxy it instead: move to Required Proxies"
               aria-label={`Move ${name} to Required Proxies`}
-              onClick={() => props.updateCardDetails(card, {}, "proxy_wishlist")}
+              onClick={proxyInstead}
             >
               <PrinterIcon aria-hidden="true" />
             </button>
             <button type="button" title="Card details" aria-label={`Show details for ${name}`} onClick={openDetails}>
               <InformationCircleIcon aria-hidden="true" />
             </button>
-            <button type="button" title="Remove card" aria-label={`Remove ${name} from this list`} onClick={() => props.deleteCard(card)}>
+            <button type="button" title="Remove card" aria-label={`Remove ${name} from this list`} onClick={removeAll}>
               <TrashIcon aria-hidden="true" />
             </button>
           </div>
@@ -150,16 +181,16 @@ export default function TradeRows({ cards, proxySources, sourcesFailed, ...props
   const fromFriend = [];
   const nobody = [];
   const owned = [];
-  for (const card of cards) {
+  for (const { card, rows } of groupByCard(cards)) {
     const source = proxySources[card.card_name];
     let group = fromFriend; // also holds cards whose sources have not loaded yet
     if (source?.real_qty > 0) group = owned;
     else if (source && source.friends.length === 0) group = nobody;
-    group.push({ card, source });
+    group.push({ card, rows, source });
   }
 
-  const renderRow = ({ card, source }) => (
-    <TradeRow key={card.id} card={card} source={source} sourcesFailed={sourcesFailed} {...props} />
+  const renderRow = ({ card, rows, source }) => (
+    <TradeRow key={card.card_name} card={card} rows={rows} source={source} sourcesFailed={sourcesFailed} {...props} />
   );
 
   return (

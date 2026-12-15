@@ -24,6 +24,9 @@ import ProxyArtSettings from "../ProxyArtSettings";
 import ProxyRows from "./ProxyRows";
 import TradeRows from "./TradeRows";
 
+// A card can have a row per printing, so count names rather than rows.
+const countCards = (list) => new Set(list.map((c) => c.card_name)).size;
+
 // What each list is for, shown under the list tabs.
 const LIST_HELP = {
   proxy_wishlist: "Cards your decks need. A proxy is fine, so these go into your print orders.",
@@ -130,7 +133,7 @@ export default function ListManager({...props}) {
           onClick={() => props.setSelectedList("tradelist")}
         >
           <HandRaisedIcon className="inline-icon" /> Tradelist
-          <span className="subtab-badge">{tradelist.length}</span>
+          <span className="subtab-badge">{countCards(tradelist)}</span>
         </button>
         <button
           className={`subtab-btn ${props.selectedList === "proxy_arts" ? "active" : ""}`}
@@ -195,7 +198,7 @@ export default function ListManager({...props}) {
               <div className="stat-cards-row">
                 <div className="summary-stat-card">
                   <span className="label">Unique Cards</span>
-                  <span className="val">{activeList.length}</span>
+                  <span className="val">{countCards(activeList)}</span>
                 </div>
                 <div className="summary-stat-card">
                   <span className="label">Total Quantity</span>

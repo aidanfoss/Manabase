@@ -58,6 +58,34 @@ test.describe('Card trace', () => {
     await expect.poll(() => posts.at(-1)).toEqual(expect.objectContaining({ card_name: CARD, list_kind: 'tradelist', quantity: 0 }));
   });
 
+  test('tradelist shows a card once when two decks asked for different printings', async ({ page }) => {
+    const KNIGHT = 'Knight of the White Orchid';
+    const posts = [];
+    await page.route(/\/api\/lists\/tradelist$/, (route) => route.fulfill({ json: [
+      { ...row('k1', KNIGHT, 'tradelist'), set_code: 'ZEN' },
+      { ...row('k2', KNIGHT, 'tradelist'), set_code: 'C21' },
+    ] }));
+    await page.route(/\/api\/collection\/wishlist\/sources$/, (route) => route.fulfill({ json: {
+      [KNIGHT]: { real_qty: 0, free_qty: 0, in_decks: [], friends: [], decks: ['Shtola Clones', 'You did this to each other'] },
+    } }));
+    await page.route(/\/api\/lists$/, (route) => {
+      posts.push(route.request().postDataJSON());
+      return route.fulfill({ json: {} });
+    });
+    await page.goto('/wishlist?list=tradelist');
+
+    const knights = page.getByTestId('trade-row').filter({ hasText: KNIGHT });
+    await expect(knights).toHaveCount(1);
+    await expect(knights.locator('.dg-stepper output')).toHaveText('2');
+    await expect(knights.getByText('Printings: ZEN, C21')).toBeVisible();
+    await expect(knights.locator('.dg-copies')).toContainText('Shtola Clones');
+    await expect(knights.locator('.dg-copies')).toContainText('You did this to each other');
+
+    // Edits go to one exact row, not whichever row has the card's name.
+    await knights.getByRole('button', { name: `Want one fewer ${KNIGHT}` }).click();
+    await expect.poll(() => posts).toEqual([expect.objectContaining({ id: 'k2', list_kind: 'tradelist', quantity: 0 })]);
+  });
+
   test('proxy list names the decks and the copies added by hand', async ({ page }) => {
     await page.route(/\/api\/lists\/proxy_wishlist$/, (route) => route.fulfill({ json: [row('c', 'Sol Ring', 'wishlist', 3)] }));
     await page.route(/\/api\/collection\/wishlist$/, (route) => route.fulfill({ json: [row('c', 'Sol Ring', 'wishlist', 3)] }));
