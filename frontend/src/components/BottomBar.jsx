@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { CurrencyDollarIcon, GlobeAmericasIcon, PuzzlePieceIcon, ArchiveBoxIcon, ClipboardDocumentIcon, DocumentArrowDownIcon } from "@heroicons/react/24/solid";
 
 import { resolveDisplayPrice } from "../utils/pricing";
+import { toFrontFaceName } from "../utils/cardHelpers";
 
 
 export default function BottomBar({ data }) {
@@ -69,9 +70,9 @@ export default function BottomBar({ data }) {
             const text = all.map(c => {
               const setCode = (c.set || c.prints?.[0]?.set || "").toUpperCase();
               const collector = c.collector_number || c.prints?.[0]?.collector_number || "";
-              if (setCode && collector) return `1 ${c.name} (${setCode}) ${collector}`;
-              if (setCode) return `1 ${c.name} (${setCode})`;
-              return `1 ${c.name}`;
+              if (setCode && collector) return `1 ${toFrontFaceName(c.name)} (${setCode}) ${collector}`;
+              if (setCode) return `1 ${toFrontFaceName(c.name)} (${setCode})`;
+              return `1 ${toFrontFaceName(c.name)}`;
             }).join('\n');
             navigator.clipboard.writeText(text);
             alert("Copied entire decklist to clipboard!");
@@ -89,9 +90,9 @@ export default function BottomBar({ data }) {
             const text = all.map(c => {
               const setCode = (c.set || c.prints?.[0]?.set || "").toUpperCase();
               const collector = c.collector_number || c.prints?.[0]?.collector_number || "";
-              if (setCode && collector) return `1 ${c.name} (${setCode}) ${collector}`;
-              if (setCode) return `1 ${c.name} (${setCode})`;
-              return `1 ${c.name}`;
+              if (setCode && collector) return `1 ${toFrontFaceName(c.name)} (${setCode}) ${collector}`;
+              if (setCode) return `1 ${toFrontFaceName(c.name)} (${setCode})`;
+              return `1 ${toFrontFaceName(c.name)}`;
             }).join('\n');
             const blob = new Blob([text], { type: "text/plain" });
             const url = URL.createObjectURL(blob);

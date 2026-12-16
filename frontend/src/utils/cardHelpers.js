@@ -260,3 +260,12 @@ export function formatMpcTextList(flatQueue, printsCache = {}, defaultCardBack =
 
   return sections.join("\n\n");
 }
+
+/**
+ * Returns only the front-face portion of a card name ("A // B" -> "A").
+ * Used for plain-text list exports: TCGplayer Mass Entry (and Moxfield) match
+ * on the front-face name and flag the full "A // B" form as unrecognized.
+ */
+export function toFrontFaceName(name) {
+  return String(name || "").split(" // ")[0].trim();
+}
