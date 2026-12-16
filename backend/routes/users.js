@@ -1,7 +1,7 @@
 // backend/routes/users.js
 import express from "express";
 import { db } from "../db/connection.js";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, isAdminEmail } from "../middleware/auth.js";
 
 const router = express.Router();
 
@@ -21,7 +21,8 @@ router.get("/me", requireAuth, async (req, res) => {
       archidekt_id: user.archidekt_id,
       archidekt_tag_mappings: typeof user.archidekt_tag_mappings === 'string' ? JSON.parse(user.archidekt_tag_mappings) : (user.archidekt_tag_mappings || {}),
       avatar_url: user.avatar_url || null,
-      default_card_back: user.default_card_back || "b:black lotus"
+      default_card_back: user.default_card_back || "b:black lotus",
+      is_admin: isAdminEmail(user.email)
     });
   } catch (err) {
     console.error(" Error fetching current user:", err.message);

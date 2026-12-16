@@ -980,17 +980,19 @@ h2 {
 
     /* 3. Mobile Menu Overlay */
     .mobile-menu-overlay {
+        /* Sit below the sticky nav so the close (X) toggle stays reachable */
         position: fixed;
-        top: 0;
+        top: 64px;
         left: 0;
-        width: 100vw;
-        height: 100vh;
+        right: 0;
+        bottom: 0;
         background: var(--dg-ink);
-        z-index: 9999;
+        z-index: 99;
         display: flex;
         flex-direction: column;
-        justify-content: center;
         align-items: center;
+        overflow-y: auto;
+        overscroll-behavior: contain;
     }
     
     .mobile-menu-content {

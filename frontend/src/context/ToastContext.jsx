@@ -1,8 +1,24 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
-import { CheckCircleIcon, ExclamationTriangleIcon, BoltIcon } from "@heroicons/react/24/solid";
+import { CheckCircleIcon, ExclamationTriangleIcon, XCircleIcon, InformationCircleIcon, XMarkIcon } from "@heroicons/react/24/solid";
 
+const TOAST_ICONS = {
+  success: CheckCircleIcon,
+  error: XCircleIcon,
+  warning: ExclamationTriangleIcon,
+  info: InformationCircleIcon,
+};
 
-
+/**
+ * Guess a toast type for legacy window.alert() calls. Errors are checked first
+ * so a message like "Failed to save" is never shown as a success.
+ */
+export function classifyAlertMessage(msg) {
+  const s = String(msg).toLowerCase();
+  if (/\b(fail(ed|ure)?|error|invalid|could not|couldn't|unable|denied|not found)\b/.test(s)) return "error";
+  if (/\b(please|warning|must|required)\b/.test(s)) return "warning";
+  if (/\b(success(fully)?|saved|copied|joined|added|removed|updated|deleted|sent|imported|created)\b/.test(s)) return "success";
+  return "info";
+}
 
 const ToastContext = createContext(null);
 
@@ -30,13 +46,9 @@ export function ToastProvider({ children }) {
     window.alert = (msg) => {
       if (!msg) return;
       const strMsg = String(msg);
-      let type = "info";
-      if (strMsg.includes("Success") || strMsg.includes("") || strMsg.includes("copied") || strMsg.includes("joined")) {
-        type = "success";
-      } else if (strMsg.includes("Failed") || strMsg.includes("Error") || strMsg.includes("error") || strMsg.includes("Invalid")) {
-        type = "error";
-      }
-      showToast(strMsg, type);
+      const type = classifyAlertMessage(strMsg);
+      // Errors stay up longer so they can be read.
+      showToast(strMsg, type, type === "error" ? 6000 : 3500);
     };
 
     return () => {
@@ -47,19 +59,29 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="top-toast-container">
-        {toasts.map((t) => (
-          <div key={t.id} className={`top-toast-banner ${t.type}`} onClick={() => removeToast(t.id)}>
-            <div className="toast-icon">
-              {t.type === "success" && ""}
-              {t.type === "error" && "️"}
-              {t.type === "warning" && ""}
-              {t.type === "info" && "ℹ️"}
+      <div className="top-toast-container" aria-live="polite">
+        {toasts.map((t) => {
+          const Icon = TOAST_ICONS[t.type] || InformationCircleIcon;
+          return (
+            <div
+              key={t.id}
+              className={`top-toast-banner ${t.type}`}
+              role={t.type === "error" ? "alert" : "status"}
+              onClick={() => removeToast(t.id)}
+            >
+              <Icon className="toast-icon" aria-hidden="true" />
+              <div className="toast-message">{t.message}</div>
+              <button
+                type="button"
+                className="toast-close"
+                aria-label="Dismiss notification"
+                onClick={(e) => { e.stopPropagation(); removeToast(t.id); }}
+              >
+                <XMarkIcon aria-hidden="true" />
+              </button>
             </div>
-            <div className="toast-message">{t.message}</div>
-            <button className="toast-close" onClick={(e) => { e.stopPropagation(); removeToast(t.id); }}></button>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

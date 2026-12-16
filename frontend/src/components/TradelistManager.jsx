@@ -10,6 +10,7 @@ import NeedReasons from "./trade/NeedReasons";
 import IouActions from "./chat/IouActions";
 import { formatIouAmount } from "../utils/iou";
 import { api } from "../api/client";
+import Avatar from "./Avatar";
 import "../styles/doppelgang.css";
 import "../styles/tradelist.css";
 
@@ -1197,11 +1198,7 @@ export default function TradelistManager() {
                     >
                       <div className="ledger-card-header">
                         <div className="user-avatar-badge">
-                          <img 
-                            src={`https://api.dicebear.com/7.x/identicon/svg?seed=${userLedger.partner_username}`} 
-                            alt={userLedger.partner_username} 
-                            className="avatar-img"
-                          />
+                          <Avatar name={userLedger.partner_username} size={42} className="avatar-img" />
                           <div className="user-text-info">
                             <h3 className="partner-name">{userLedger.partner_username}</h3>
                             <span className="partner-email">{userLedger.partner_email}</span>

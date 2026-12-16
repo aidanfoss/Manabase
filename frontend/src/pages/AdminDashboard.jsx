@@ -100,7 +100,7 @@ export default function AdminDashboard() {
     setDrilldownUsers([]);
   };
 
-  const isAdmin = user && (user.email === "quantumaidan@gmail.com" || user.email === "dev@manabase.com");
+  const isAdmin = Boolean(user?.is_admin);
 
   // A saved login is still being checked, so it is too early to send anyone away.
   if (token && !user) return null;
