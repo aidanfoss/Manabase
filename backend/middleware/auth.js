@@ -42,13 +42,15 @@ export function optionalAuth(req, _res, next) {
   next();
 }
 
+export function isAdminEmail(email) {
+  const isMainAdmin = email === "quantumaidan@gmail.com";
+  const isDevAdmin = process.env.ENABLE_DEV_LOGIN === "true" && email === "dev@manabase.com";
+  return isMainAdmin || isDevAdmin;
+}
+
 export function requireAdmin(req, res, next) {
   requireAuth(req, res, () => {
-    const email = req.user.email;
-    const isMainAdmin = email === "quantumaidan@gmail.com";
-    const isDevAdmin = process.env.ENABLE_DEV_LOGIN === "true" && email === "dev@manabase.com";
-
-    if (isMainAdmin || isDevAdmin) {
+    if (isAdminEmail(req.user.email)) {
       next();
     } else {
       res.status(403).json({ error: "Admin access required" });

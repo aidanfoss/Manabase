@@ -1,8 +1,10 @@
 // src/App.jsx
 import React, { useState, useRef, useEffect } from "react";
-import { CubeIcon, FolderIcon, MoonIcon, MapPinIcon, BellIcon, ArrowPathRoundedSquareIcon, Bars3Icon, XMarkIcon, ChevronDownIcon, SparklesIcon } from "@heroicons/react/24/solid";
+import { CubeIcon, FolderIcon, MapPinIcon, BellIcon, ArrowPathRoundedSquareIcon, Bars3Icon, XMarkIcon, ChevronDownIcon, SparklesIcon, UserGroupIcon, Squares2X2Icon, ArrowRightOnRectangleIcon } from "@heroicons/react/24/solid";
+import NavDropdown from "./components/nav/NavDropdown";
+import Avatar from "./components/Avatar";
 
-import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation, Link } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation, Link, NavLink } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import LoginForm from "./components/LoginForm";
 import BuilderView from "./components/BuilderView";
@@ -197,6 +199,7 @@ function TopNav({ user, showLogin, setShowLogin }) {
   const { login, logout } = useAuth();
   const { unreadMessagesCount, pendingRequestsCount } = useChat();
   const navigate = useNavigate();
+  const location = useLocation();
   const [tradeAlerts, setTradeAlerts] = useState(0);
   const [iouAlerts, setIouAlerts] = useState(0);
   const [wishlistAlerts, setWishlistAlerts] = useState(0);
@@ -296,13 +299,16 @@ function TopNav({ user, showLogin, setShowLogin }) {
   }, [user]);
 
   const displayName = user?.username || user?.email || "Guest";
-  const avatar = user?.avatar_url || `https://api.dicebear.com/7.x/identicon/svg?seed=${displayName}`;
+  const isAdmin = Boolean(user?.is_admin);
+  const navClass = ({ isActive }) => `nav-link${isActive ? " active" : ""}`;
+  const mobileClass = ({ isActive }) => `mobile-nav-link${isActive ? " active" : ""}`;
+  const buildActive = ["/builder", "/presets", "/packages"].some((p) => location.pathname.startsWith(p));
 
   return (
     <>
       <nav className="top-nav">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
-          <button className="logo-branding" onClick={() => navigate("/")} style={{ color: 'white', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+        <div className="nav-left">
+          <button className="logo-branding" onClick={() => navigate("/")} aria-label="Manabase home">
             <svg width="34" height="30" viewBox="0 0 38 34" aria-hidden="true">
               <rect x="14" y="3" width="20" height="28" rx="3" fill="none" stroke="var(--dg-copy)" strokeWidth="2.5" />
               <rect x="3" y="3" width="20" height="28" rx="3" fill="var(--dg-real)" />
@@ -310,81 +316,50 @@ function TopNav({ user, showLogin, setShowLogin }) {
             <span>Manabase</span>
           </button>
 
-          <div className="desktop-nav-links" style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
-            <Link className="nav-link" to="/wishlist" title="Proxies to print and real cards to trade for">Wishlist</Link>
-            <Link className="nav-link" to="/trade">Trade</Link>
-            <Link className="nav-link" to="/friends" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+          <div className="desktop-nav-links">
+            <NavLink className={navClass} to="/wishlist" title="Proxies to print and real cards to trade for">Wishlist</NavLink>
+            <NavLink className={navClass} to="/trade">Trade</NavLink>
+            <NavLink className={navClass} to="/friends">
               Friends
-              {totalSocialAlerts > 0 && (
-                <span
-                  style={{
-                    backgroundColor: '#ef4444',
-                    color: '#ffffff',
-                    borderRadius: '10px',
-                    padding: '1px 6px',
-                    fontSize: '0.7rem',
-                    fontWeight: 'bold',
-                  }}
-                >
-                  {totalSocialAlerts}
-                </span>
-              )}
-            </Link>
-            <Link className="nav-link" to="/collection">Collection</Link>
-            <Link className="nav-link" to="/decks">Decks</Link>
-            <Link className="nav-link" to="/updater">Updater</Link>
+              {totalSocialAlerts > 0 && <span className="nav-badge" aria-label={`${totalSocialAlerts} new`}>{totalSocialAlerts}</span>}
+            </NavLink>
+            <NavLink className={navClass} to="/collection">Collection</NavLink>
+            <NavLink className={navClass} to="/decks">Decks</NavLink>
+            <NavLink className={navClass} to="/updater">Updater</NavLink>
 
-            {(user?.email === "quantumaidan@gmail.com" || user?.email === "dev@manabase.com") && (
-              <Link className="nav-link" style={{ color: '#fbbf24', fontWeight: 'bold' }} to="/admin">Admin</Link>
+            <NavDropdown
+              triggerClassName={`nav-link dropdown-trigger${buildActive ? " active" : ""}`}
+              trigger={<>Build <ChevronDownIcon className="nav-chevron" aria-hidden="true" /></>}
+            >
+              <NavLink className="nav-dropdown-item" to="/builder">
+                <CubeIcon className="dropdown-icon" aria-hidden="true" /> Deckbuilder
+              </NavLink>
+              <NavLink className="nav-dropdown-item" to="/presets">
+                <MapPinIcon className="dropdown-icon" aria-hidden="true" /> Land Presets
+              </NavLink>
+              <NavLink className="nav-dropdown-item" to="/packages">
+                <FolderIcon className="dropdown-icon" aria-hidden="true" /> Custom Packages
+              </NavLink>
+            </NavDropdown>
+
+            {isAdmin && (
+              <NavLink className={({ isActive }) => `nav-link nav-link-admin${isActive ? " active" : ""}`} to="/admin">Admin</NavLink>
             )}
-
-            <div className="nav-dropdown-container">
-              <button className="nav-link dropdown-trigger" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}>
-                Build <ChevronDownIcon style={{ width: '0.8em', height: '0.8em', marginLeft: '4px' }} />
-              </button>
-              <div className="nav-dropdown-menu">
-                <Link className="nav-dropdown-item" to="/builder">
-                  <CubeIcon className="dropdown-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '6px' }} /> Deckbuilder
-                </Link>
-                <Link className="nav-dropdown-item" to="/presets">
-                  <MapPinIcon className="dropdown-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '6px' }} /> Land Presets
-                </Link>
-                <Link className="nav-dropdown-item" to="/packages">
-                  <FolderIcon className="dropdown-icon" style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '6px' }} /> Custom Packages
-                </Link>
-              </div>
-            </div>
           </div>
         </div>
 
-        <div className="nav-controls-right" style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-          <div className="desktop-icons" style={{ display: 'flex', gap: '1rem', color: '#cbd5e1', fontSize: '1.2rem', cursor: 'pointer', alignItems: 'center' }}>
-            <MoonIcon title="Toggle Dark Mode" style={{ width: '1.2em', height: '1.2em' }} />
-            <MapPinIcon title="Pins" style={{ width: '1.2em', height: '1.2em' }} />
-            <div className="nav-dropdown-container">
-              <button className="nav-link dropdown-trigger" style={{ position: 'relative', display: 'flex', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }} title="Notifications">
-                <BellIcon style={{ width: '1.2em', height: '1.2em', color: '#cbd5e1' }} />
-                {totalNotifications > 0 && (
-                  <div style={{
-                    position: 'absolute',
-                    top: '-8px',
-                    right: '-10px',
-                    background: '#ef4444',
-                    color: 'white',
-                    borderRadius: '50%',
-                    width: '18px',
-                    height: '18px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '0.7rem',
-                    fontWeight: 'bold'
-                  }}>
-                    {totalNotifications}
-                  </div>
-                )}
-              </button>
-              <div className="nav-dropdown-menu" style={{ right: 0, left: 'auto', minWidth: '220px', top: '100%' }}>
+        <div className="nav-controls-right">
+          {user && (
+            <div className="desktop-icons">
+              <NavDropdown
+                align="right"
+                label={totalNotifications > 0 ? `Notifications (${totalNotifications} new)` : "Notifications"}
+                triggerClassName="nav-icon-btn dropdown-trigger"
+                trigger={<>
+                  <BellIcon className="nav-icon" aria-hidden="true" />
+                  {totalNotifications > 0 && <span className="nav-badge nav-badge-floating">{totalNotifications}</span>}
+                </>}
+              >
                 {unreadMessagesCount > 0 && (
                   <Link className="nav-dropdown-item" to="/friends">
                     {unreadMessagesCount} unread message{unreadMessagesCount !== 1 ? 's' : ''}
@@ -397,7 +372,7 @@ function TopNav({ user, showLogin, setShowLogin }) {
                 )}
                 {tradeAlerts > 0 && (
                   <Link className="nav-dropdown-item" to="/trade">
-                    You have {tradeAlerts} pending trade{tradeAlerts !== 1 ? 's' : ''}
+                    {tradeAlerts} pending trade{tradeAlerts !== 1 ? 's' : ''}
                   </Link>
                 )}
                 {iouAlerts > 0 && (
@@ -407,31 +382,47 @@ function TopNav({ user, showLogin, setShowLogin }) {
                 )}
                 {wishlistAlerts > 0 && (
                   <Link className="nav-dropdown-item" to="/alerts/wishlist-overlap">
-                    {wishlistAlerts} wishlist card{wishlistAlerts !== 1 ? 's' : ''} in your collection!
+                    {wishlistAlerts} wishlist card{wishlistAlerts !== 1 ? 's' : ''} already in your collection
                   </Link>
                 )}
                 {totalNotifications === 0 && (
-                  <div className="nav-dropdown-item" style={{ color: '#94a3b8', cursor: 'default' }}>
-                    No new notifications
-                  </div>
+                  <div className="nav-dropdown-empty">No new notifications</div>
                 )}
-              </div>
+              </NavDropdown>
             </div>
-          </div>
+          )}
 
-          <div className="nav-profile desktop-profile" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div className="nav-profile desktop-profile">
             {user ? (
               <>
-                <button style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }} onClick={logout} title="Log out">
-                  <img src={avatar} alt="Profile" className="nav-avatar" />
-                </button>
+                <NavDropdown
+                  align="right"
+                  label="Account menu"
+                  triggerClassName="nav-avatar-btn dropdown-trigger"
+                  trigger={<Avatar src={user.avatar_url} name={displayName} size={36} className="nav-avatar" />}
+                >
+                  <div className="nav-dropdown-header">
+                    <span className="nav-dropdown-header-label">Signed in as</span>
+                    <span className="nav-dropdown-header-name">{displayName}</span>
+                  </div>
+                  <Link className="nav-dropdown-item" to="/friends">
+                    <UserGroupIcon className="dropdown-icon" aria-hidden="true" /> Friends &amp; profile
+                  </Link>
+                  <Link className="nav-dropdown-item" to="/collection">
+                    <Squares2X2Icon className="dropdown-icon" aria-hidden="true" /> My collection
+                  </Link>
+                  <div className="nav-dropdown-divider" role="separator" />
+                  <button type="button" className="nav-dropdown-item nav-dropdown-danger" onClick={logout}>
+                    <ArrowRightOnRectangleIcon className="dropdown-icon" aria-hidden="true" /> Log out
+                  </button>
+                </NavDropdown>
                 {isTestUser && (
                   <button
                     className="cycle-user-btn"
                     onClick={handleCycleUser}
                     title={`Cycle to ${nextTestUser.username}`}
                   >
-                    <ArrowPathRoundedSquareIcon style={{ width: '1.2em', height: '1.2em', verticalAlign: 'middle', marginRight: '4px' }} /> Switch: {nextTestUser.username}
+                    <ArrowPathRoundedSquareIcon className="nav-inline-icon" aria-hidden="true" /> Switch: {nextTestUser.username}
                   </button>
                 )}
               </>
@@ -440,35 +431,36 @@ function TopNav({ user, showLogin, setShowLogin }) {
                 className="login-btn"
                 onClick={() => setShowLogin((v) => !v)}
               >
-                {showLogin ? "Close Login" : "Log in / Sign up"}
+                {showLogin ? "Close" : "Log in / Sign up"}
               </button>
             )}
           </div>
 
-          <button className="mobile-menu-toggle" aria-label="Menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)} style={{ cursor: 'pointer', color: 'white', background: 'none', border: 'none', display: 'none' }}>
-            {mobileMenuOpen ? <XMarkIcon style={{ width: '2rem', height: '2rem' }} /> : <Bars3Icon style={{ width: '2rem', height: '2rem' }} />}
+          <button className="mobile-menu-toggle" aria-label={mobileMenuOpen ? "Close menu" : "Open menu"} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+            {mobileMenuOpen ? <XMarkIcon className="mobile-menu-icon" aria-hidden="true" /> : <Bars3Icon className="mobile-menu-icon" aria-hidden="true" />}
           </button>
         </div>
       </nav>
 
       {mobileMenuOpen && (
         <div className="mobile-menu-overlay">
-          <div className="mobile-menu-content">
-            <Link className="mobile-nav-link" to="/" onClick={() => setMobileMenuOpen(false)}>Home</Link>
-            <Link className="mobile-nav-link" to="/wishlist" onClick={() => setMobileMenuOpen(false)}>Wishlist</Link>
-            <Link className="mobile-nav-link" to="/trade" onClick={() => setMobileMenuOpen(false)}>Trade</Link>
-            <Link className="mobile-nav-link" to="/friends" onClick={() => setMobileMenuOpen(false)}>
-              Friends {totalSocialAlerts > 0 ? `(${totalSocialAlerts})` : ""}
-            </Link>
-            <Link className="mobile-nav-link" to="/collection" onClick={() => setMobileMenuOpen(false)}>Collection</Link>
-            <Link className="mobile-nav-link" to="/decks" onClick={() => setMobileMenuOpen(false)}>Decks</Link>
-            <Link className="mobile-nav-link" to="/updater" onClick={() => setMobileMenuOpen(false)}>Deck Updater</Link>
-            <Link className="mobile-nav-link" to="/builder" onClick={() => setMobileMenuOpen(false)}>Deckbuilder</Link>
-            <Link className="mobile-nav-link" to="/presets" onClick={() => setMobileMenuOpen(false)}>Land Presets</Link>
-            <Link className="mobile-nav-link" to="/packages" onClick={() => setMobileMenuOpen(false)}>Custom Packages</Link>
+          <nav className="mobile-menu-content" aria-label="Main" onClick={(e) => { if (e.target.closest("a")) setMobileMenuOpen(false); }}>
+            <NavLink className={mobileClass} to="/" end>Home</NavLink>
+            <NavLink className={mobileClass} to="/wishlist">Wishlist</NavLink>
+            <NavLink className={mobileClass} to="/trade">Trade</NavLink>
+            <NavLink className={mobileClass} to="/friends">
+              Friends {totalSocialAlerts > 0 && <span className="nav-badge">{totalSocialAlerts}</span>}
+            </NavLink>
+            <NavLink className={mobileClass} to="/collection">Collection</NavLink>
+            <NavLink className={mobileClass} to="/decks">Decks</NavLink>
+            <NavLink className={mobileClass} to="/updater">Updater</NavLink>
+            <div className="mobile-nav-group-label">Build</div>
+            <NavLink className={mobileClass} to="/builder">Deckbuilder</NavLink>
+            <NavLink className={mobileClass} to="/presets">Land Presets</NavLink>
+            <NavLink className={mobileClass} to="/packages">Custom Packages</NavLink>
 
-            {(user?.email === "quantumaidan@gmail.com" || user?.email === "dev@manabase.com") && (
-              <Link className="mobile-nav-link" style={{ color: '#fbbf24' }} to="/admin" onClick={() => setMobileMenuOpen(false)}>Admin Dashboard</Link>
+            {isAdmin && (
+              <NavLink className={({ isActive }) => `mobile-nav-link nav-link-admin${isActive ? " active" : ""}`} to="/admin">Admin</NavLink>
             )}
 
             <div className="mobile-nav-divider"></div>
@@ -476,7 +468,7 @@ function TopNav({ user, showLogin, setShowLogin }) {
             {user ? (
               <>
                 <div className="mobile-profile-section">
-                  <img src={avatar} alt="Profile" className="nav-avatar" />
+                  <Avatar src={user.avatar_url} name={displayName} size={36} className="nav-avatar" />
                   <span className="mobile-nav-name">{displayName}</span>
                 </div>
                 <button className="mobile-action-btn" onClick={() => { logout(); setMobileMenuOpen(false); }}>Log out</button>
@@ -484,7 +476,7 @@ function TopNav({ user, showLogin, setShowLogin }) {
             ) : (
               <button className="mobile-action-btn" onClick={() => { setShowLogin(true); setMobileMenuOpen(false); }}>Log in / Sign up</button>
             )}
-          </div>
+          </nav>
         </div>
       )}
     </>
