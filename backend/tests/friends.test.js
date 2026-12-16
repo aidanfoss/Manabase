@@ -72,30 +72,6 @@ describe("Friends & Social API", () => {
     expect(reqsB.body.incoming[0].sender_id).toBe(userAId);
   });
 
-  it("should send a friend request using the target's friend code", async () => {
-    const codeRes = await request(app)
-      .get("/api/friends/code")
-      .set("Authorization", `Bearer ${userBToken}`);
-    expect(codeRes.status).toBe(200);
-    const code = codeRes.body.friend_code;
-    expect(code).toMatch(/^[A-Z0-9]+$/);
-
-    // Searching by the exact code finds the user
-    const searchRes = await request(app)
-      .get(`/api/friends/search?q=${code.toLowerCase()}`)
-      .set("Authorization", `Bearer ${userAToken}`);
-    expect(searchRes.status).toBe(200);
-    expect(searchRes.body.some((u) => u.id === userBId)).toBe(true);
-
-    // Codes are shared verbally, so lower-case input must still match
-    const sendRes = await request(app)
-      .post("/api/friends/request")
-      .set("Authorization", `Bearer ${userAToken}`)
-      .send({ target: ` ${code.toLowerCase()} ` });
-    expect(sendRes.status).toBe(201);
-    expect(sendRes.body.request.receiver_id).toBe(userBId);
-  });
-
   it("should accept a friend request and create reciprocal friend rows", async () => {
     // A requests B
     await request(app)

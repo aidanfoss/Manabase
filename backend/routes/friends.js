@@ -125,8 +125,7 @@ router.post("/request", requireAuth, async (req, res) => {
       .where(function () {
         this.where("id", trimmed)
           .orWhere("username", trimmed)
-          .orWhere("email", trimmed.toLowerCase())
-          .orWhere("friend_code", trimmed.toUpperCase());
+          .orWhere("email", trimmed.toLowerCase());
       })
       .first();
 
@@ -377,8 +376,7 @@ router.get("/search", requireAuth, async (req, res) => {
       .whereNot("id", me)
       .where(function () {
         this.where("username", "like", `%${q}%`)
-          .orWhere("email", "like", `%${q}%`)
-          .orWhere("friend_code", q.toUpperCase());
+          .orWhere("email", "like", `%${q}%`);
       })
       .select("id", "username", "email", "avatar_url")
       .limit(10);

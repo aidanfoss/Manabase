@@ -1,7 +1,6 @@
 // src/App.jsx
 import React, { useState, useRef, useEffect } from "react";
-import { CubeIcon, FolderIcon, MapPinIcon, BellIcon, ArrowPathRoundedSquareIcon, Bars3Icon, XMarkIcon, ChevronDownIcon, SparklesIcon, UserGroupIcon, Squares2X2Icon, ArrowRightOnRectangleIcon, ChatBubbleLeftRightIcon, RectangleStackIcon, Cog6ToothIcon, QuestionMarkCircleIcon } from "@heroicons/react/24/solid";
-import FriendCodeChip from "./components/friends/FriendCodeChip";
+import { CubeIcon, FolderIcon, MapPinIcon, BellIcon, ArrowPathRoundedSquareIcon, Bars3Icon, XMarkIcon, ChevronDownIcon, SparklesIcon, UserGroupIcon, Squares2X2Icon, ArrowRightOnRectangleIcon } from "@heroicons/react/24/solid";
 import NavDropdown from "./components/nav/NavDropdown";
 import Avatar from "./components/Avatar";
 
@@ -403,38 +402,16 @@ function TopNav({ user, showLogin, setShowLogin }) {
                   trigger={<Avatar src={user.avatar_url} name={displayName} size={36} className="nav-avatar" />}
                 >
                   <div className="nav-dropdown-header">
-                    <Avatar src={user.avatar_url} name={displayName} size={40} className="nav-dropdown-header-avatar" />
-                    <div className="nav-dropdown-header-text">
-                      <span className="nav-dropdown-header-name">{displayName}</span>
-                      {user.email && user.email !== displayName && (
-                        <span className="nav-dropdown-header-label">{user.email}</span>
-                      )}
-                    </div>
+                    <span className="nav-dropdown-header-label">Signed in as</span>
+                    <span className="nav-dropdown-header-name">{displayName}</span>
                   </div>
-                  <FriendCodeChip compact />
-                  <div className="nav-dropdown-divider" role="separator" />
-                  <Link className="nav-dropdown-item" to="/friends?tab=friends">
-                    <UserGroupIcon className="dropdown-icon" aria-hidden="true" /> Friends
-                    {pendingRequestsCount > 0 && <span className="nav-badge nav-dropdown-badge" aria-label={`${pendingRequestsCount} pending requests`}>{pendingRequestsCount}</span>}
+                  <Link className="nav-dropdown-item" to="/friends">
+                    <UserGroupIcon className="dropdown-icon" aria-hidden="true" /> Friends &amp; profile
                   </Link>
-                  <Link className="nav-dropdown-item" to="/friends?tab=messages">
-                    <ChatBubbleLeftRightIcon className="dropdown-icon" aria-hidden="true" /> Messages
-                    {unreadMessagesCount > 0 && <span className="nav-badge nav-dropdown-badge" aria-label={`${unreadMessagesCount} unread`}>{unreadMessagesCount}</span>}
-                  </Link>
-                  <div className="nav-dropdown-divider" role="separator" />
                   <Link className="nav-dropdown-item" to="/collection">
                     <Squares2X2Icon className="dropdown-icon" aria-hidden="true" /> My collection
                   </Link>
-                  <Link className="nav-dropdown-item" to="/decks">
-                    <RectangleStackIcon className="dropdown-icon" aria-hidden="true" /> My decks
-                  </Link>
-                  <Link className="nav-dropdown-item" to="/wishlist?tab=settings">
-                    <Cog6ToothIcon className="dropdown-icon" aria-hidden="true" /> Proxy settings
-                  </Link>
                   <div className="nav-dropdown-divider" role="separator" />
-                  <Link className="nav-dropdown-item" to="/faq">
-                    <QuestionMarkCircleIcon className="dropdown-icon" aria-hidden="true" /> Help &amp; FAQ
-                  </Link>
                   <button type="button" className="nav-dropdown-item nav-dropdown-danger" onClick={logout}>
                     <ArrowRightOnRectangleIcon className="dropdown-icon" aria-hidden="true" /> Log out
                   </button>
@@ -494,12 +471,6 @@ function TopNav({ user, showLogin, setShowLogin }) {
                   <Avatar src={user.avatar_url} name={displayName} size={36} className="nav-avatar" />
                   <span className="mobile-nav-name">{displayName}</span>
                 </div>
-                <FriendCodeChip compact />
-                <Link className="mobile-nav-link" to="/friends?tab=messages">
-                  Messages {unreadMessagesCount > 0 && <span className="nav-badge">{unreadMessagesCount}</span>}
-                </Link>
-                <Link className="mobile-nav-link" to="/wishlist?tab=settings">Proxy settings</Link>
-                <NavLink className={mobileClass} to="/faq">Help &amp; FAQ</NavLink>
                 <button className="mobile-action-btn" onClick={() => { logout(); setMobileMenuOpen(false); }}>Log out</button>
               </>
             ) : (

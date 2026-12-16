@@ -113,17 +113,6 @@ export async function initDB() {
     }
   }
 
-  // Friend codes, for new and existing databases alike
-  // (migrations/20231127_add_friend_code_to_users.js is never run). SQLite cannot
-  // add a UNIQUE column with ALTER TABLE, so uniqueness comes from an index.
-  const hasFriendCode = await db.schema.hasColumn("users", "friend_code");
-  if (!hasFriendCode) {
-    await db.schema.table("users", (t) => {
-      t.string("friend_code", 8).nullable();
-    });
-  }
-  await db.raw("CREATE UNIQUE INDEX IF NOT EXISTS users_friend_code_unique ON users (friend_code)");
-
   // Create user_archidekt_decks table
   const hasUserDecks = await db.schema.hasTable("user_archidekt_decks");
   if (!hasUserDecks) {

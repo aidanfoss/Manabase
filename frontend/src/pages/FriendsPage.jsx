@@ -17,9 +17,7 @@ import {
   CheckCircleIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/24/solid";
-import { useLocation } from "react-router-dom";
 import { api } from "../api/client";
-import FriendCodeChip from "../components/friends/FriendCodeChip";
 import { useAuth } from "../context/AuthContext";
 import { useChat } from "../context/ChatContext";
 import { useToast } from "../context/ToastContext";
@@ -59,15 +57,6 @@ export default function FriendsPage() {
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState("friends"); // "friends", "requests", "messages", "blocked"
-
-  // Open the tab named in ?tab= (used by the account menu), also when already on this page
-  const location = useLocation();
-  useEffect(() => {
-    const requested = new URLSearchParams(location.search).get("tab");
-    if (["friends", "requests", "messages", "blocked"].includes(requested)) {
-      setActiveTab(requested);
-    }
-  }, [location.search]);
 
   // Friends state
   const [friends, setFriends] = useState([]);
@@ -368,17 +357,15 @@ export default function FriendsPage() {
               <div>
                 <h2>Add a friend</h2>
                 <p className="friends-muted">
-                  Search for other collectors by username, email or friend code to send a friend request.
+                  Search for other collectors by their username or email to send a friend request.
                 </p>
               </div>
-
-              <FriendCodeChip />
 
               <div className="friends-search">
                 <MagnifyingGlassIcon aria-hidden="true" />
                 <input
                   type="text"
-                  placeholder="Username, email or friend code..."
+                  placeholder="Enter exact username or email..."
                   value={searchUsersQuery}
                   onChange={(e) => setSearchUsersQuery(e.target.value)}
                 />

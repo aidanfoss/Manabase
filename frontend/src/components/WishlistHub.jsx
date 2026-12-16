@@ -92,15 +92,10 @@ export default function WishlistHub() {
   // Follow ?list= links, including ones clicked while this page is already open
   const location = useLocation();
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const requested = params.get("list");
+    const requested = new URLSearchParams(location.search).get("list");
     if (LIST_PARAMS.includes(requested)) {
       setSelectedList(requested);
       setActiveTab("lists");
-    }
-    // ?tab=settings is linked from the account menu
-    if (params.get("tab") === "settings") {
-      setActiveTab("settings");
     }
   }, [location.search]);
   const [showMarketplaceDrawer, setShowMarketplaceDrawer] = useState(false);
