@@ -52,7 +52,8 @@ export default function NavDropdown({ trigger, label, triggerClassName = "nav-li
         {trigger}
       </button>
       <div id={menuId} className={`nav-dropdown-menu align-${align}`} onClick={(e) => {
-        if (e.target.closest("a, button")) setOpen(false);
+        // Links and buttons close the menu, unless they sit inside [data-keep-open]
+        if (e.target.closest("a, button") && !e.target.closest("[data-keep-open]")) setOpen(false);
       }}>
         {children}
       </div>

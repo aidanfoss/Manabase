@@ -1002,8 +1002,31 @@ button.nav-dropdown-item {
 
 .nav-dropdown-header {
     display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem 0.65rem;
+}
+
+.nav-dropdown-header-text {
+    display: flex;
     flex-direction: column;
-    padding: 0.5rem 1rem 0.65rem;
+    min-width: 0;
+}
+
+.nav-dropdown-header-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Account menu is wider than the Build menu */
+.nav-profile .nav-dropdown-menu {
+    min-width: 270px;
+    max-width: min(320px, calc(100vw - 2rem));
+}
+
+.nav-dropdown-badge {
+    margin-left: auto;
 }
 
 .nav-dropdown-header-label {
@@ -1190,4 +1213,75 @@ button.nav-dropdown-item {
         transition: none;
         animation: none;
     }
+}
+
+/* === Friend code chip (account menu, mobile menu, Friends page) === */
+.friend-code-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px dashed var(--dg-line);
+    border-radius: 10px;
+    background: var(--dg-field);
+}
+
+.friend-code-chip.compact {
+    margin: 0 0.25rem 0.25rem;
+    padding: 0.4rem 0.5rem 0.4rem 0.75rem;
+}
+
+.friend-code-label {
+    font-size: 0.8rem;
+    color: var(--dg-muted);
+}
+
+.friend-code-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.friend-code-value code {
+    font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, Consolas, monospace;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--dg-copy);
+    user-select: all;
+}
+
+.friend-code-copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--dg-muted);
+    cursor: pointer;
+}
+
+.friend-code-copy svg {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
+.friend-code-copy:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+.friend-code-copy:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.mobile-menu-content .friend-code-chip {
+    width: min(320px, 90%);
+    box-sizing: border-box;
 }
