@@ -1,5 +1,6 @@
 import React from "react";
 import Card from "./Card";
+import { toFrontFaceName } from "../utils/cardHelpers";
 
 // What to do next when no cards are showing
 function emptyPrompt(selected) {
@@ -23,9 +24,9 @@ export default function MainContent({ data, status, error, userCollection = [], 
         const lines = cards.map((c) => {
             const setCode = (c.set || c.prints?.[0]?.set || "").toUpperCase();
             const collector = c.collector_number || c.prints?.[0]?.collector_number || "";
-            if (setCode && collector) return `1 ${c.name} (${setCode}) ${collector}`;
-            if (setCode) return `1 ${c.name} (${setCode})`;
-            return `1 ${c.name}`;
+            if (setCode && collector) return `1 ${toFrontFaceName(c.name)} (${setCode}) ${collector}`;
+            if (setCode) return `1 ${toFrontFaceName(c.name)} (${setCode})`;
+            return `1 ${toFrontFaceName(c.name)}`;
         });
         const blob = new Blob([lines.join("\n")], { type: "text/plain" });
         const url = URL.createObjectURL(blob);
@@ -42,9 +43,9 @@ export default function MainContent({ data, status, error, userCollection = [], 
             .map((c) => {
                 const setCode = (c.set || c.prints?.[0]?.set || "").toUpperCase();
                 const collector = c.collector_number || c.prints?.[0]?.collector_number || "";
-                if (setCode && collector) return `1 ${c.name} (${setCode}) ${collector}`;
-                if (setCode) return `1 ${c.name} (${setCode})`;
-                return `1 ${c.name}`;
+                if (setCode && collector) return `1 ${toFrontFaceName(c.name)} (${setCode}) ${collector}`;
+                if (setCode) return `1 ${toFrontFaceName(c.name)} (${setCode})`;
+                return `1 ${toFrontFaceName(c.name)}`;
             })
             .join("\n");
         navigator.clipboard.writeText(text);

@@ -41,7 +41,7 @@ import {
 
 import { api } from "../api/client";
 import { parseImportInput } from "../utils/csvImporter";
-import { isDoubleFacedCard, getCardFrontName, getCardBackName, formatMpcTextList } from "../utils/cardHelpers";
+import { isDoubleFacedCard, getCardFrontName, getCardBackName, formatMpcTextList, toFrontFaceName } from "../utils/cardHelpers";
 import {
   getPrintVariantLabel,
   getUniqueSetsFromPrints,
@@ -1373,7 +1373,7 @@ export default function WishlistHub() {
     const currentList = selectedCards;
     if (currentList.length === 0) return;
 
-    const listText = currentList.map(c => `${c.quantity} ${c.card_name}`).join("\n");
+    const listText = currentList.map(c => `${c.quantity} ${toFrontFaceName(c.card_name)}`).join("\n");
     navigator.clipboard.writeText(listText);
     alert("Decklist copied to clipboard!");
   };

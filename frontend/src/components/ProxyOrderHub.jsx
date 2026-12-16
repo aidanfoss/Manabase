@@ -5,7 +5,7 @@ import { ClipboardDocumentListIcon, PrinterIcon, LightBulbIcon, GlobeAmericasIco
 
 import { resolveDisplayPrice } from "../utils/pricing";
 import { parseImportInput } from "../utils/csvImporter";
-import { isDoubleFacedCard, getCardFrontName, getCardBackName, formatMpcTextList } from "../utils/cardHelpers";
+import { isDoubleFacedCard, getCardFrontName, getCardBackName, formatMpcTextList, toFrontFaceName } from "../utils/cardHelpers";
 import MarketplacePriceDrawer from "./MarketplacePriceDrawer";
 import "../styles/proxy-hub.css";
 
@@ -359,7 +359,7 @@ export default function ProxyOrderHub({ data }) {
   const copyMoxfield = () => {
     const text = configuredCards
       .filter((c) => c.qty > 0)
-      .map((c) => `${c.qty} ${c.name}`)
+      .map((c) => `${c.qty} ${toFrontFaceName(c.name)}`)
       .join("\n");
     navigator.clipboard.writeText(text);
     alert("Copied Moxfield-compatible decklist to clipboard!");
@@ -370,12 +370,12 @@ export default function ProxyOrderHub({ data }) {
       .filter((c) => c.qty > 0)
       .map((c) => {
         if (c.setCode && c.collector) {
-          return `${c.qty} ${c.name} (${c.setCode}) ${c.collector}`;
+          return `${c.qty} ${toFrontFaceName(c.name)} (${c.setCode}) ${c.collector}`;
         }
         if (c.setCode) {
-          return `${c.qty} ${c.name} (${c.setCode})`;
+          return `${c.qty} ${toFrontFaceName(c.name)} (${c.setCode})`;
         }
-        return `${c.qty} ${c.name}`;
+        return `${c.qty} ${toFrontFaceName(c.name)}`;
       })
       .join("\n");
     navigator.clipboard.writeText(text);
