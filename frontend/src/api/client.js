@@ -226,6 +226,7 @@ export const api = {
     api.json("/admin/proxy-access", { method: "PUT", body: JSON.stringify({ owner_id: ownerId, viewer_id: viewerId, forced }) }),
   getFriendRequests: () => api.json("/friends/requests"),
   sendFriendRequest: (target) => api.post("/friends/request", { target }),
+  getFriendCode: () => api.json("/friends/code"),
   acceptFriendRequest: (requestId) => api.post(`/friends/requests/${requestId}/accept`, {}),
   declineFriendRequest: (requestId) => api.post(`/friends/requests/${requestId}/decline`, {}),
   cancelFriendRequest: (requestId) => api.json(`/friends/requests/${requestId}`, { method: "DELETE" }),
