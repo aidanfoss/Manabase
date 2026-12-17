@@ -204,6 +204,48 @@ describe('Deck Updater Routes & Dismissals', () => {
       expect(res.body.preferencesApplied).toBeDefined();
     });
 
+    it('should ignore sideboard/maybeboard lands even when the deck counts them toward its lists', async () => {
+      const card = (name) => ({ name, quantity: 1, list: null });
+      const main = ['Forest', 'Mountain', 'Gruul Turf'].map(card);
+
+      // Control: Guildgate in the mainboard is suggested as a cut
+      await db('user_archidekt_decks').insert({
+        user_id: userId,
+        deck_id: '77776',
+        deck_name: 'Mainboard Guildgate',
+        commander: 'Grand Warlord Radha',
+        cards: JSON.stringify(['Forest', 'Mountain', 'Gruul Turf', 'Gruul Guildgate']),
+        boards: JSON.stringify({ main: [...main, card('Gruul Guildgate')], sideboard: [], maybeboard: [] }),
+        source: 'archidekt'
+      });
+      const controlRes = await request(app)
+        .get('/api/deck-updater/analyze-lands?deckId=77776')
+        .set('Authorization', `Bearer ${token}`);
+      expect(controlRes.status).toBe(200);
+      expect(controlRes.body.cuts.map(c => c.name)).toContain('Gruul Guildgate');
+
+      // Guildgate only in the sideboard/maybeboard, with both boards included in the deck's lists
+      await db('user_archidekt_decks').insert({
+        user_id: userId,
+        deck_id: '77777',
+        deck_name: 'Sideboard Guildgate',
+        commander: 'Grand Warlord Radha',
+        cards: JSON.stringify(['Forest', 'Mountain', 'Gruul Turf', 'Gruul Guildgate', 'Rugged Highlands']),
+        boards: JSON.stringify({ main, sideboard: [card('Gruul Guildgate')], maybeboard: [card('Rugged Highlands')] }),
+        exclude_sideboard: false,
+        exclude_maybeboard: false,
+        exclude_side_and_maybeboards: false,
+        source: 'archidekt'
+      });
+      const res = await request(app)
+        .get('/api/deck-updater/analyze-lands?deckId=77777')
+        .set('Authorization', `Bearer ${token}`);
+      expect(res.status).toBe(200);
+      const cutNames = res.body.cuts.map(c => c.name);
+      expect(cutNames).not.toContain('Gruul Guildgate');
+      expect(cutNames).not.toContain('Rugged Highlands');
+    });
+
     it('should analyze all decks with custom preferences via POST /analyze-all', async () => {
       await db('user_archidekt_decks').insert({
         user_id: userId,
