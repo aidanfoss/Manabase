@@ -22,6 +22,66 @@ async function fetchLiveDeck(deck, tagMappings = {}) {
   return { boards: getArchidektBoards(data, tagMappings), commander: getArchidektCommander(data) };
 }
 
+function parseJson(value) {
+  if (!value) return null;
+  try {
+    return typeof value === "string" ? JSON.parse(value) : value;
+  } catch {
+    return null;
+  }
+}
+
+const mainboardNames = (boards) =>
+  boards && Array.isArray(boards.main) ? boards.main.map((card) => card.name) : null;
+
+/**
+ * Card names the upgrader analyzes: the mainboard only. Sideboard and maybeboard
+ * cards are never part of the deck here, whatever the deck's exclusion settings
+ * (those only decide what goes on the user's lists).
+ */
+async function resolveMainboardCards(deck, userId, { forceRefresh = false, logPrefix = "[DeckUpdater]" } = {}) {
+  let commanderName = deck.commander && typeof deck.commander === "string" && deck.commander.trim() ? deck.commander.trim() : null;
+  if (commanderName && ["none", "unknown", "n/a", "no commander", "null", "undefined"].includes(commanderName.toLowerCase())) {
+    commanderName = null;
+  }
+
+  if (!forceRefresh) {
+    const cachedMain = mainboardNames(parseJson(deck.boards));
+    if (cachedMain) return { deckCardNames: cachedMain, commanderName };
+
+    // Rows from before boards were stored: `cards` is mainboard-only when both boards are excluded
+    const cached = parseJson(deck.cards);
+    const exclusions = getDeckExclusions(deck);
+    if (Array.isArray(cached) && exclusions.sideboard && exclusions.maybeboard) {
+      return { deckCardNames: cached, commanderName };
+    }
+  }
+
+  try {
+    const user = await db("users").where({ id: userId }).first();
+    const live = await fetchLiveDeck(deck, getTagMappings(user, deck.source));
+    if (!commanderName && live.commander) commanderName = live.commander;
+
+    // Heal/update the DB cache
+    await db("user_archidekt_decks")
+      .where({ id: deck.id })
+      .update({
+        cards: JSON.stringify(getActiveCardNames(live.boards, getDeckExclusions(deck))),
+        boards: JSON.stringify(live.boards),
+        commander: commanderName
+      });
+    return { deckCardNames: mainboardNames(live.boards) || [], commanderName };
+  } catch (e) {
+    console.warn(`${logPrefix} Could not fetch live deck ${deck.deck_id} (${deck.source || "archidekt"}), falling back to cache: ${e.message}`);
+    const cachedMain = mainboardNames(parseJson(deck.boards));
+    if (cachedMain) return { deckCardNames: cachedMain, commanderName };
+    const cached = parseJson(deck.cards);
+    if (Array.isArray(cached)) return { deckCardNames: cached, commanderName };
+    const items = await db("user_archidekt_deck_items").where({ user_id: userId, deck_id: String(deck.deck_id) });
+    return { deckCardNames: items.map((i) => i.card_name), commanderName };
+  }
+}
+
 const DEFAULT_LAND_PREFERENCES = {
   budgetTier: "all",
   maxPricePerLand: null,
@@ -239,52 +299,10 @@ async function runAnalyzeAll(req, res, customPreferences = null) {
     const allUniqueCardNames = new Set();
 
     for (const deck of decks) {
-      let deckCardNames = [];
-      let commanderName = deck.commander && typeof deck.commander === "string" && deck.commander.trim() ? deck.commander.trim() : null;
-      if (commanderName && ["none", "unknown", "n/a", "no commander", "null", "undefined"].includes(commanderName.toLowerCase())) {
-        commanderName = null;
-      }
-
-      const forceRefresh = req.query.refresh === "true";
-
-      // If the deck is missing the 'cards' JSON array (e.g. older sync) or refresh was requested, fetch directly to heal/update it
-      if (!deck.cards || forceRefresh) {
-        try {
-          const user = await db("users").where({ id: userId }).first();
-          const live = await fetchLiveDeck(deck, getTagMappings(user, deck.source));
-          deckCardNames = getActiveCardNames(live.boards, getDeckExclusions(deck));
-          if (!commanderName && live.commander) commanderName = live.commander;
-
-          // Heal/update the DB cache
-          await db("user_archidekt_decks")
-            .where({ id: deck.id })
-            .update({
-              cards: JSON.stringify(deckCardNames),
-              boards: JSON.stringify(live.boards),
-              commander: commanderName
-            });
-        } catch (e) {
-          console.warn(`[DeckUpdater:AnalyzeAll] Could not heal/refresh cache for deck ${deck.deck_id}: ${e.message}`);
-          if (deck.cards) {
-            try {
-              deckCardNames = typeof deck.cards === 'string' ? JSON.parse(deck.cards) : deck.cards;
-            } catch {
-              deckCardNames = [];
-            }
-          } else {
-            // Fallback to deck items just in case
-            const items = await db("user_archidekt_deck_items").where({ user_id: userId, deck_id: deck.deck_id });
-            deckCardNames = items.map(i => i.card_name);
-          }
-        }
-      } else {
-        try {
-          deckCardNames = typeof deck.cards === 'string' ? JSON.parse(deck.cards) : deck.cards;
-        } catch (e) {
-          console.warn(`[DeckUpdater:AnalyzeAll] Failed to parse cards JSON for deck ${deck.deck_id}: ${e.message}`);
-          deckCardNames = [];
-        }
-      }
+      let { deckCardNames, commanderName } = await resolveMainboardCards(deck, userId, {
+        forceRefresh: req.query.refresh === "true",
+        logPrefix: "[DeckUpdater:AnalyzeAll]"
+      });
 
       if (!Array.isArray(deckCardNames)) {
         deckCardNames = [];
@@ -497,15 +515,9 @@ router.get("/analyze-lands", requireAuth, async (req, res) => {
       return res.status(404).json({ error: "Deck not found" });
     }
 
-    let deckCardNames = [];
-    let commanderName = deck.commander;
-
-    if (deck.cards) {
-       deckCardNames = typeof deck.cards === 'string' ? JSON.parse(deck.cards) : deck.cards;
-    } else {
-       const items = await db("user_archidekt_deck_items").where({ user_id: userId, deck_id: String(deckId) });
-       deckCardNames = items.map(i => i.card_name);
-    }
+    const { deckCardNames, commanderName } = await resolveMainboardCards(deck, userId, {
+      logPrefix: "[DeckUpdater:AnalyzeLands]"
+    });
 
     const userDismissals = await db("user_deck_dismissals").where({ user_id: userId, deck_id: String(deckId) });
     const dismissalsSet = new Set(userDismissals.map(d => d.suggestion_id));
@@ -545,26 +557,10 @@ router.get("/:deckId", requireAuth, async (req, res, next) => {
       return res.status(404).json({ error: "Deck not found" });
     }
 
-    let deckCardNames = [];
-    let commanderName = deck.commander;
-
-    try {
-      const live = await fetchLiveDeck(deck);
-      deckCardNames = getActiveCardNames(live.boards, getDeckExclusions(deck));
-      if (!commanderName) commanderName = live.commander;
-    } catch (e) {
-      console.warn(`Could not fetch live deck ${deckId} (${deck.source || "archidekt"}), falling back to DB cache/items.`);
-      if (deck.cards) {
-        try {
-          deckCardNames = typeof deck.cards === 'string' ? JSON.parse(deck.cards) : deck.cards;
-        } catch {
-          deckCardNames = [];
-        }
-      } else {
-        const items = await db("user_archidekt_deck_items").where({ user_id: userId, deck_id: String(deckId) });
-        deckCardNames = items.map(i => i.card_name);
-      }
-    }
+    const { deckCardNames, commanderName } = await resolveMainboardCards(deck, userId, {
+      forceRefresh: true,
+      logPrefix: "[DeckUpdater]"
+    });
 
     const strictlyBetter = getStrictlyBetterUpgrades(deckCardNames);
     const edhrec = await getEDHRecSuggestions(commanderName, deckCardNames);
