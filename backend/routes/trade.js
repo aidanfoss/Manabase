@@ -691,30 +691,15 @@ router.post("/:id/action", requireAuth, async (req, res) => {
 
       await db.transaction(async (trx) => {
         const items = await trx("trade_items").where({ trade_id: id });
-        
+
         for (const item of items) {
           const giverId = item.user_id;
           const receiverId = giverId === trade.sender_id ? trade.receiver_id : trade.sender_id;
           const qty = item.quantity;
 
-          // Decrement giver's tradelist
-          const giverTrade = await trx("user_cards")
-            .where({ user_id: giverId, card_name: item.card_name, list_type: "tradelist" })
-            .first();
-          if (giverTrade) {
-            const newQty = Math.max(0, giverTrade.quantity - qty);
-            if (newQty <= 0) await trx("user_cards").where({ id: giverTrade.id }).delete();
-            else await trx("user_cards").where({ id: giverTrade.id }).update({ quantity: newQty, updated_at: trx.fn.now() });
-          }
-
-          // Decrement giver's owned list
-          const giverOwned = await trx("user_cards")
-            .where({ user_id: giverId, card_name: item.card_name, list_type: "owned" })
-            .first();
-          if (giverOwned) {
-            const newQty = Math.max(0, giverOwned.quantity - qty);
-            if (newQty <= 0) await trx("user_cards").where({ id: giverOwned.id }).delete();
-            else await trx("user_cards").where({ id: giverOwned.id }).update({ quantity: newQty, updated_at: trx.fn.now() });
+          // Remove from giver's lists, unless they already did it manually
+          if (!item.giver_removed) {
+            await removeFromGiverCollection(trx, giverId, item.card_name, qty);
           }
 
           // Add/Increment receiver's owned collection
@@ -734,15 +719,10 @@ router.post("/:id/action", requireAuth, async (req, res) => {
             });
           }
 
-          // If receiver had it in wishlist or tradelist (cards wanted), decrement/remove it
-          const receiverWish = await trx("user_cards")
-            .where({ user_id: receiverId, card_name: item.card_name })
-            .whereIn("list_type", ["wishlist", "tradelist"])
-            .first();
-          if (receiverWish) {
-            const newQty = Math.max(0, receiverWish.quantity - qty);
-            if (newQty <= 0) await trx("user_cards").where({ id: receiverWish.id }).delete();
-            else await trx("user_cards").where({ id: receiverWish.id }).update({ quantity: newQty, updated_at: trx.fn.now() });
+          // If receiver had it in wishlist or tradelist (cards wanted), decrement/remove it,
+          // unless they already did it manually
+          if (!item.receiver_removed) {
+            await removeFromReceiverWishlist(trx, receiverId, item.card_name, qty);
           }
         }
 
@@ -757,6 +737,80 @@ router.post("/:id/action", requireAuth, async (req, res) => {
   } catch (err) {
     console.error(" Failed to process trade action:", err);
     res.status(500).json({ error: "Failed to process trade action" });
+  }
+});
+
+// Decrement a user_cards row by qty, deleting it when it reaches zero. Returns true if the row existed.
+async function decrementUserCard(trx, row, qty) {
+  if (!row) return false;
+  const newQty = Math.max(0, row.quantity - qty);
+  if (newQty <= 0) await trx("user_cards").where({ id: row.id }).delete();
+  else await trx("user_cards").where({ id: row.id }).update({ quantity: newQty, updated_at: trx.fn.now() });
+  return true;
+}
+
+// Giver side of a trade: the card leaves their tradelist and owned collection.
+async function removeFromGiverCollection(trx, userId, cardName, qty) {
+  const tradeRow = await trx("user_cards").where({ user_id: userId, card_name: cardName, list_type: "tradelist" }).first();
+  const ownedRow = await trx("user_cards").where({ user_id: userId, card_name: cardName, list_type: "owned" }).first();
+  const removedTrade = await decrementUserCard(trx, tradeRow, qty);
+  const removedOwned = await decrementUserCard(trx, ownedRow, qty);
+  return removedTrade || removedOwned;
+}
+
+// Receiver side of a trade: the card comes off their wishlist (or tradelist of wanted cards).
+async function removeFromReceiverWishlist(trx, userId, cardName, qty) {
+  const wishRow = await trx("user_cards")
+    .where({ user_id: userId, card_name: cardName })
+    .whereIn("list_type", ["wishlist", "tradelist"])
+    .first();
+  return decrementUserCard(trx, wishRow, qty);
+}
+
+// POST /api/trade/:id/items/:itemId/remove-from-lists
+// On an accepted trade, lets the current user take one card off their own lists ahead of completion:
+// a card they give comes out of their collection, a card they receive comes off their wishlist.
+router.post("/:id/items/:itemId/remove-from-lists", requireAuth, async (req, res) => {
+  const { id, itemId } = req.params;
+  const me = req.user.id;
+
+  try {
+    const trade = await db("trades").where({ id }).first();
+    if (!trade) return res.status(404).json({ error: "Trade not found" });
+    if (trade.sender_id !== me && trade.receiver_id !== me) {
+      return res.status(403).json({ error: "Not authorized" });
+    }
+    if (trade.status !== "accepted") {
+      return res.status(400).json({ error: "Only accepted trades can be updated this way" });
+    }
+
+    const item = await db("trade_items").where({ id: itemId, trade_id: id }).first();
+    if (!item) return res.status(404).json({ error: "Trade item not found" });
+
+    const isGiver = item.user_id === me;
+    const flag = isGiver ? "giver_removed" : "receiver_removed";
+    const listLabel = isGiver ? "collection" : "wishlist";
+    if (item[flag]) {
+      return res.status(409).json({ error: `Already removed from your ${listLabel}` });
+    }
+
+    const removed = await db.transaction(async (trx) => {
+      const found = isGiver
+        ? await removeFromGiverCollection(trx, me, item.card_name, item.quantity)
+        : await removeFromReceiverWishlist(trx, me, item.card_name, item.quantity);
+      if (found) {
+        await trx("trade_items").where({ id: itemId }).update({ [flag]: true, updated_at: trx.fn.now() });
+      }
+      return found;
+    });
+
+    if (!removed) {
+      return res.status(404).json({ error: `${item.card_name} is not in your ${listLabel}` });
+    }
+    res.json({ success: true, list: listLabel });
+  } catch (err) {
+    console.error(" Failed to remove trade item from lists:", err);
+    res.status(500).json({ error: "Failed to update your lists" });
   }
 });
 

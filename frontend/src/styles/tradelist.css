@@ -1027,3 +1027,106 @@ button.arcane-slot.filled:hover .arcane-slot-img { opacity: 0.6; }
   .mini-card-img,
   .arcane-inv-card { transition: none; }
 }
+
+/* === Trade builder: inventory name search === */
+.inventory-search-wrapper {
+  flex: 1 1 220px;
+  max-width: 340px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  background: var(--dg-field);
+  border: 1px solid var(--dg-line);
+  border-radius: 8px;
+}
+.trade-page .inventory-search-wrapper:focus-within { border-color: #f0a078; }
+.inventory-search-icon { width: 16px; height: 16px; flex: none; color: var(--dg-muted); }
+.inventory-search-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--dg-text);
+  padding: 0.5rem 0;
+  font-size: 0.88rem;
+}
+.inventory-search-input::placeholder { color: var(--dg-muted); }
+.inventory-search-clear {
+  display: grid;
+  place-items: center;
+  padding: 0.15rem;
+  background: none;
+  border: none;
+  color: var(--dg-muted);
+  cursor: pointer;
+}
+.inventory-search-clear:hover { color: var(--dg-text); }
+.inventory-search-clear svg { width: 16px; height: 16px; }
+.inventory-search-show-all {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--dg-gold);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* === Active trades: per-card remove from collection / wishlist === */
+.trade-line-right { display: flex; align-items: center; gap: 0.6rem; flex: none; }
+.trade-line-name { min-width: 0; overflow-wrap: anywhere; }
+.trade-item-remove-btn,
+.trade-item-removed-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.trade-item-remove-btn {
+  padding: 0.15rem 0.5rem;
+  background: transparent;
+  border: 1px solid rgba(224, 92, 80, 0.5);
+  border-radius: 6px;
+  color: #f0968c;
+  cursor: pointer;
+}
+.trade-item-remove-btn:hover:not(:disabled) { background: #a93c32; border-color: #a93c32; color: #ffffff; }
+.trade-item-remove-btn:disabled { opacity: 0.6; cursor: wait; }
+.trade-item-removed-label { color: #7fcf9b; }
+.trade-item-remove-btn svg,
+.trade-item-removed-label svg { width: 14px; height: 14px; }
+
+/* Confirm dialog */
+.trade-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 9, 13, 0.75);
+}
+.trade-confirm-dialog {
+  width: 100%;
+  max-width: 440px;
+  padding: 1.5rem;
+  background: var(--dg-panel);
+  border: 1px solid var(--dg-line);
+  border-radius: 10px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  color: var(--dg-text);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.trade-confirm-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; }
+.trade-confirm-header h3 { margin: 0; font-size: 1.15rem; }
+.trade-confirm-icon { width: 24px; height: 24px; flex: none; color: #f0968c; }
+.trade-confirm-dialog p { margin: 0 0 0.75rem; }
+.trade-confirm-note { color: var(--dg-muted); font-size: 0.85rem; }
+.trade-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem; }

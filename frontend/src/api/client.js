@@ -180,6 +180,7 @@ export const api = {
   executeTrade: (partnerId, offer, demand) => api.post("/trade/propose", { partnerId, offer, demand }),
   getActiveTrades: () => api.json("/trade/active"),
   tradeAction: (tradeId, action, offer = null, demand = null) => api.post(`/trade/${tradeId}/action`, { action, offer, demand }),
+  removeTradeItemFromLists: (tradeId, itemId) => api.post(`/trade/${tradeId}/items/${itemId}/remove-from-lists`, {}),
   getTradeHistory: () => api.json("/trade/history"),
   getTradeLedger: () => api.json("/trade/ledger"),
   logIou: (payload) => api.post("/trade/ious", payload),
