@@ -1,6 +1,6 @@
 // src/components/TradelistManager.jsx
-import React, { useState, useEffect, useMemo } from "react";
-import { MagnifyingGlassIcon, XMarkIcon, HandRaisedIcon, BoltIcon, ArrowUpTrayIcon, InboxIcon, PencilIcon, BriefcaseIcon, StarIcon, GiftIcon, RocketLaunchIcon, CheckCircleIcon, NoSymbolIcon, ChartBarIcon, UserIcon, ChevronDownIcon, TagIcon, ClockIcon, ChatBubbleLeftRightIcon, RectangleStackIcon, ArrowLeftIcon, ArrowsRightLeftIcon, ChevronUpIcon, ExclamationTriangleIcon } from "@heroicons/react/24/solid";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { MagnifyingGlassIcon, XMarkIcon, HandRaisedIcon, BoltIcon, ArrowUpTrayIcon, InboxIcon, PencilIcon, BriefcaseIcon, StarIcon, GiftIcon, RocketLaunchIcon, CheckCircleIcon, NoSymbolIcon, ChartBarIcon, UserIcon, ChevronDownIcon, TagIcon, ClockIcon, ChatBubbleLeftRightIcon, RectangleStackIcon, ArrowLeftIcon, ArrowsRightLeftIcon, ChevronUpIcon, ExclamationTriangleIcon, MinusCircleIcon } from "@heroicons/react/24/solid";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useChat } from "../context/ChatContext";
 import { useToast } from "../context/ToastContext";
@@ -46,6 +46,7 @@ export default function TradelistManager() {
   const [demand, setDemand] = useState([]); // Cards current user is getting
   const [filterPartnerWishlist, setFilterPartnerWishlist] = useState(true);
   const [filterMyWishlist, setFilterMyWishlist] = useState(true);
+  const [inventorySearch, setInventorySearch] = useState("");
   const [loadingPartner, setLoadingPartner] = useState(false);
   const [executingTrade, setExecutingTrade] = useState(false);
   const [tradeMessage, setTradeMessage] = useState("");
@@ -109,6 +110,76 @@ export default function TradelistManager() {
         setExecutingTrade(false);
       }
     }
+  };
+
+  // On an accepted trade: remove a card I'm giving from my collection, or a card I'm receiving from my wishlist.
+  const [removingTradeItemId, setRemovingTradeItemId] = useState(null);
+  const [pendingRemoval, setPendingRemoval] = useState(null); // { trade, item, isGiving } awaiting confirmation
+  const keepCardBtnRef = useRef(null);
+
+  useEffect(() => {
+    if (!pendingRemoval) return;
+    keepCardBtnRef.current?.focus();
+    const onKey = (e) => { if (e.key === "Escape") setPendingRemoval(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pendingRemoval]);
+
+  const handleConfirmRemoval = async () => {
+    if (!pendingRemoval) return;
+    const { trade, item, isGiving } = pendingRemoval;
+    await handleRemoveTradeItemFromLists(trade.id, item, isGiving);
+    setPendingRemoval(null);
+  };
+
+  const handleRemoveTradeItemFromLists = async (tradeId, item, isGiving) => {
+    setRemovingTradeItemId(item.id);
+    try {
+      await api.removeTradeItemFromLists(tradeId, item.id);
+      const flag = isGiving ? "giver_removed" : "receiver_removed";
+      const markRemoved = (list) => list.map(i => i.id === item.id ? { ...i, [flag]: true } : i);
+      setActiveTrades(prev => prev.map(t => t.id === tradeId
+        ? { ...t, offer: markRemoved(t.offer), demand: markRemoved(t.demand), items: markRemoved(t.items || []) }
+        : t));
+      loadMatches();
+      showToast(`Removed ${item.card_name} from your ${isGiving ? "collection" : "wishlist"}.`, "success");
+    } catch (e) {
+      console.error("Failed to remove trade card from lists:", e);
+      showToast(e.message || "Failed to update your lists.", "error");
+    } finally {
+      setRemovingTradeItemId(null);
+    }
+  };
+
+  // A card row in an active trade's "You Give" / "You Receive" list.
+  // On accepted trades it carries a button to take the card off my collection (giving) or wishlist (receiving).
+  const renderActiveTradeItemRow = (trade, item, idx, isGiving) => {
+    const alreadyRemoved = isGiving ? item.giver_removed : item.receiver_removed;
+    const listLabel = isGiving ? "collection" : "wishlist";
+    return (
+      <div key={item.id || idx} className="trade-line">
+        <span className="trade-line-name">{item.card_name} {item.quantity > 1 ? `x${item.quantity}` : ""} {item.is_foil ? "(foil)" : ""}</span>
+        <span className="trade-line-right">
+          {trade.status === "accepted" && (
+            alreadyRemoved ? (
+              <span className="trade-item-removed-label" title={`Already removed from your ${listLabel}`}>
+                <CheckCircleIcon /> Removed from {listLabel}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="trade-item-remove-btn"
+                disabled={removingTradeItemId === item.id}
+                onClick={() => setPendingRemoval({ trade, item, isGiving })}
+              >
+                <MinusCircleIcon /> {removingTradeItemId === item.id ? "Removing..." : `Remove from ${listLabel}`}
+              </button>
+            )
+          )}
+          <span className="trade-muted">{formatPrice((item.market_price || 0) * (item.quantity || 1))}</span>
+        </span>
+      </div>
+    );
   };
 
   const loadHistoryAndLedger = async () => {
@@ -657,6 +728,9 @@ export default function TradelistManager() {
   const myCombinedInventory = [...myOwnedCollection, ...proxyCollection];
   const partnerCollection = partnerInventory.filter(c => c.list_type === "owned" || c.list_type === "proxy");
 
+  // Number of cards matching the name search before the wishlist filter is applied,
+  // so we can tell the user when the wishlist filter is hiding search hits.
+  let inventorySearchMatchCount = 0;
   const activeDisplayedInventory = (() => {
     let baseList = [];
     if (activeInventoryTab === "partner_owned") {
@@ -668,6 +742,12 @@ export default function TradelistManager() {
     } else if (activeInventoryTab === "mine_proxy") {
       baseList = proxyCollection;
     }
+
+    const query = inventorySearch.trim().toLowerCase();
+    if (query) {
+      baseList = baseList.filter(item => item.card_name.toLowerCase().includes(query));
+    }
+    inventorySearchMatchCount = baseList.length;
 
     return baseList.filter(item => {
       if (activeInventoryTab.startsWith("mine")) {
@@ -1043,12 +1123,7 @@ export default function TradelistManager() {
                           {trade.offer.length === 0 ? (
                             <span className="trade-muted">No cards offered</span>
                           ) : (
-                            trade.offer.map((item, idx) => (
-                              <div key={idx} className="trade-line">
-                                <span>{item.card_name} {item.quantity > 1 ? `x${item.quantity}` : ""} {item.is_foil ? "(foil)" : ""}</span>
-                                <span className="trade-muted">{formatPrice((item.market_price || 0) * (item.quantity || 1))}</span>
-                              </div>
-                            ))
+                            trade.offer.map((item, idx) => renderActiveTradeItemRow(trade, item, idx, true))
                           )}
                         </div>
 
@@ -1066,12 +1141,7 @@ export default function TradelistManager() {
                           {trade.demand.length === 0 ? (
                             <span className="trade-muted">No cards requested</span>
                           ) : (
-                            trade.demand.map((item, idx) => (
-                              <div key={idx} className="trade-line">
-                                <span>{item.card_name} {item.quantity > 1 ? `x${item.quantity}` : ""} {item.is_foil ? "(foil)" : ""}</span>
-                                <span className="trade-muted">{formatPrice((item.market_price || 0) * (item.quantity || 1))}</span>
-                              </div>
-                            ))
+                            trade.demand.map((item, idx) => renderActiveTradeItemRow(trade, item, idx, false))
                           )}
                         </div>
                       </div>
@@ -1758,6 +1828,27 @@ export default function TradelistManager() {
                               </>
                             )}
                           </label>
+                          <div className="inventory-search-wrapper">
+                            <MagnifyingGlassIcon className="inventory-search-icon" />
+                            <input
+                              type="text"
+                              value={inventorySearch}
+                              onChange={(e) => setInventorySearch(e.target.value)}
+                              placeholder="Search by card name..."
+                              className="inventory-search-input"
+                              aria-label="Search inventory by card name"
+                            />
+                            {inventorySearch && (
+                              <button
+                                type="button"
+                                className="inventory-search-clear"
+                                onClick={() => setInventorySearch("")}
+                                aria-label="Clear search"
+                              >
+                                <XMarkIcon />
+                              </button>
+                            )}
+                          </div>
                           <span className="count-label">{activeDisplayedInventory.length} cards found</span>
                         </div>
 
@@ -1765,7 +1856,22 @@ export default function TradelistManager() {
                           <div className="arcane-loader">Loading partner inventory...</div>
                         ) : activeDisplayedInventory.length === 0 ? (
                           <div className="arcane-empty-box py-6">
-                            No cards found. Try unchecking the wishlist filter!
+                            {inventorySearch.trim() && inventorySearchMatchCount > 0 ? (
+                              <>
+                                {inventorySearchMatchCount} card{inventorySearchMatchCount !== 1 ? "s" : ""} match "{inventorySearch.trim()}" but {inventorySearchMatchCount !== 1 ? "are" : "is"} hidden by the wishlist filter.{" "}
+                                <button
+                                  type="button"
+                                  className="inventory-search-show-all"
+                                  onClick={() => activeInventoryTab.startsWith("mine") ? setFilterPartnerWishlist(false) : setFilterMyWishlist(false)}
+                                >
+                                  Show them
+                                </button>
+                              </>
+                            ) : inventorySearch.trim() ? (
+                              <>No cards match "{inventorySearch.trim()}".</>
+                            ) : (
+                              <>No cards found. Try unchecking the wishlist filter!</>
+                            )}
                           </div>
                         ) : (
                           <div className="arcane-inv-grid">
@@ -1880,6 +1986,58 @@ export default function TradelistManager() {
 
         </div>
       )}
+
+      {/* Confirm removing a traded card from my collection / wishlist */}
+      {pendingRemoval && (() => {
+        const { trade, item, isGiving } = pendingRemoval;
+        const listLabel = isGiving ? "collection" : "wishlist";
+        const qtyText = item.quantity > 1 ? `${item.quantity} copies of ` : "";
+        const busy = removingTradeItemId === item.id;
+        return (
+          <div className="trade-confirm-overlay" onClick={() => !busy && setPendingRemoval(null)}>
+            <div
+              className="trade-confirm-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="trade-confirm-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="trade-confirm-header">
+                <ExclamationTriangleIcon className="trade-confirm-icon" />
+                <h3 id="trade-confirm-title">Remove from your {listLabel}?</h3>
+              </div>
+              <p>
+                This removes {qtyText}<strong>{item.card_name}</strong> from your {listLabel}
+                {isGiving ? ` because you're giving it to @${trade.partner_username}.` : ` because you're getting it from @${trade.partner_username}.`}
+              </p>
+              <p className="trade-confirm-note">
+                It won't be removed again when the trade is marked as completed. If the trade is cancelled,
+                you'll need to add it back yourself.
+              </p>
+              <div className="trade-confirm-actions">
+                <button
+                  type="button"
+                  ref={keepCardBtnRef}
+                  className="arcane-btn secondary compact"
+                  onClick={() => setPendingRemoval(null)}
+                  disabled={busy}
+                >
+                  Keep it
+                </button>
+                <button
+                  type="button"
+                  className="arcane-btn compact danger"
+                  onClick={handleConfirmRemoval}
+                  disabled={busy}
+                >
+                  <MinusCircleIcon className="trade-btn-icon" />
+                  {busy ? "Removing..." : `Remove from ${listLabel}`}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
     </>
   );

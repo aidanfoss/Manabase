@@ -750,6 +750,10 @@ export async function initDB() {
       t.string("collector_number").defaultTo("");
       t.boolean("is_foil").defaultTo(false);
       t.decimal("price", 10, 2).defaultTo(0);
+      // Set when a party removes this card from their own lists before the trade is completed,
+      // so "complete" doesn't remove it a second time.
+      t.boolean("giver_removed").defaultTo(false);    // giver removed it from their collection
+      t.boolean("receiver_removed").defaultTo(false); // receiver removed it from their wishlist
       t.timestamps(true, true);
     });
 // console.log(" Created trade_items table");
@@ -760,6 +764,14 @@ export async function initDB() {
         t.decimal("price", 10, 2).defaultTo(0);
       });
 // console.log(" Added price column to trade_items table");
+    }
+    for (const col of ["giver_removed", "receiver_removed"]) {
+      const hasCol = await db.schema.hasColumn("trade_items", col);
+      if (!hasCol) {
+        await db.schema.alterTable("trade_items", (t) => {
+          t.boolean(col).defaultTo(false);
+        });
+      }
     }
   }
 

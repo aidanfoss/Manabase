@@ -257,4 +257,117 @@ describe('Trade API History & Ledger', () => {
     expect(pendingRes.status).toBe(200);
     expect(pendingRes.body.count).toBeGreaterThanOrEqual(1);
   });
+
+  describe('remove-from-lists on accepted trades', () => {
+    // Builds an accepted trade directly in the DB (avoids the live Scryfall price lookup in /propose):
+    // A gives Sol Ring (x1) to B, B gives Rhystic Study (x1) to A.
+    async function setupAcceptedTrade(prefix) {
+      const regA = await request(app).post('/api/auth/register')
+        .send({ email: `${prefix}a@example.com`, username: `${prefix}a`, password: 'password123' });
+      const regB = await request(app).post('/api/auth/register')
+        .send({ email: `${prefix}b@example.com`, username: `${prefix}b`, password: 'password123' });
+      const aId = regA.body.user.id;
+      const bId = regB.body.user.id;
+
+      await db('user_cards').insert([
+        { user_id: aId, card_name: 'Sol Ring', list_type: 'owned', quantity: 2 },
+        { user_id: aId, card_name: 'Rhystic Study', list_type: 'wishlist', quantity: 1 },
+        { user_id: bId, card_name: 'Rhystic Study', list_type: 'owned', quantity: 1 },
+        { user_id: bId, card_name: 'Sol Ring', list_type: 'wishlist', quantity: 1 },
+      ]);
+
+      await db('trades').insert({ sender_id: aId, receiver_id: bId, status: 'accepted' });
+      const trade = await db('trades').where({ sender_id: aId, receiver_id: bId }).first();
+      await db('trade_items').insert([
+        { trade_id: trade.id, user_id: aId, card_name: 'Sol Ring', quantity: 1 },
+        { trade_id: trade.id, user_id: bId, card_name: 'Rhystic Study', quantity: 1 },
+      ]);
+      const giveItem = await db('trade_items').where({ trade_id: trade.id, user_id: aId }).first();
+      const receiveItem = await db('trade_items').where({ trade_id: trade.id, user_id: bId }).first();
+
+      return { tokenA: regA.body.token, tokenB: regB.body.token, aId, bId, trade, giveItem, receiveItem };
+    }
+
+    const card = (userId, name, listType) =>
+      db('user_cards').where({ user_id: userId, card_name: name, list_type: listType }).first();
+
+    it('removes a given card from my collection and a received card from my wishlist', async () => {
+      const { tokenA, aId, trade, giveItem, receiveItem } = await setupAcceptedTrade('rmlists');
+
+      const giveRes = await request(app)
+        .post(`/api/trade/${trade.id}/items/${giveItem.id}/remove-from-lists`)
+        .set('Authorization', `Bearer ${tokenA}`);
+      expect(giveRes.status).toBe(200);
+      expect(giveRes.body.list).toBe('collection');
+      expect((await card(aId, 'Sol Ring', 'owned')).quantity).toBe(1);
+
+      const recvRes = await request(app)
+        .post(`/api/trade/${trade.id}/items/${receiveItem.id}/remove-from-lists`)
+        .set('Authorization', `Bearer ${tokenA}`);
+      expect(recvRes.status).toBe(200);
+      expect(recvRes.body.list).toBe('wishlist');
+      expect(await card(aId, 'Rhystic Study', 'wishlist')).toBeUndefined();
+
+      // A second click is rejected rather than removing another copy
+      const again = await request(app)
+        .post(`/api/trade/${trade.id}/items/${giveItem.id}/remove-from-lists`)
+        .set('Authorization', `Bearer ${tokenA}`);
+      expect(again.status).toBe(409);
+      expect((await card(aId, 'Sol Ring', 'owned')).quantity).toBe(1);
+
+      // The active trades list reports the removal so the UI can show it
+      const active = await request(app).get('/api/trade/active').set('Authorization', `Bearer ${tokenA}`);
+      const t = active.body.find(x => x.id === trade.id);
+      expect(!!t.offer[0].giver_removed).toBe(true);
+      expect(!!t.demand[0].receiver_removed).toBe(true);
+    });
+
+    it('does not remove the cards a second time when the trade is completed', async () => {
+      const { tokenA, tokenB, aId, bId, trade, giveItem } = await setupAcceptedTrade('rmcomplete');
+
+      await request(app)
+        .post(`/api/trade/${trade.id}/items/${giveItem.id}/remove-from-lists`)
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(200);
+
+      const completeRes = await request(app)
+        .post(`/api/trade/${trade.id}/action`)
+        .set('Authorization', `Bearer ${tokenB}`)
+        .send({ action: 'complete' });
+      expect(completeRes.status).toBe(200);
+
+      // A had 2 Sol Rings, gave 1: still 1 left (not 0)
+      expect((await card(aId, 'Sol Ring', 'owned')).quantity).toBe(1);
+      // Everything else still happens on completion
+      expect((await card(bId, 'Sol Ring', 'owned')).quantity).toBe(1);
+      expect(await card(bId, 'Sol Ring', 'wishlist')).toBeUndefined();
+      expect((await card(aId, 'Rhystic Study', 'owned')).quantity).toBe(1);
+      expect(await card(aId, 'Rhystic Study', 'wishlist')).toBeUndefined();
+    });
+
+    it('rejects trades that are not accepted, outsiders, and cards not on my lists', async () => {
+      const { tokenA, tokenB, trade, giveItem, receiveItem } = await setupAcceptedTrade('rmguard');
+
+      // B receives Sol Ring; take it off B's wishlist first so the "not on my list" path is hit.
+      await db('user_cards').where({ card_name: 'Sol Ring', list_type: 'wishlist' }).delete();
+      const missing = await request(app)
+        .post(`/api/trade/${trade.id}/items/${giveItem.id}/remove-from-lists`)
+        .set('Authorization', `Bearer ${tokenB}`);
+      expect(missing.status).toBe(404);
+      expect((await db('trade_items').where({ id: giveItem.id }).first()).receiver_removed).toBeFalsy();
+
+      const outsider = await request(app).post('/api/auth/register')
+        .send({ email: 'rmguardc@example.com', username: 'rmguardc', password: 'password123' });
+      const forbidden = await request(app)
+        .post(`/api/trade/${trade.id}/items/${receiveItem.id}/remove-from-lists`)
+        .set('Authorization', `Bearer ${outsider.body.token}`);
+      expect(forbidden.status).toBe(403);
+
+      await db('trades').where({ id: trade.id }).update({ status: 'proposed' });
+      const notAccepted = await request(app)
+        .post(`/api/trade/${trade.id}/items/${receiveItem.id}/remove-from-lists`)
+        .set('Authorization', `Bearer ${tokenA}`);
+      expect(notAccepted.status).toBe(400);
+    });
+  });
 });
